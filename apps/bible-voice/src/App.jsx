@@ -101,14 +101,14 @@ export function Output() {
     return () => { bc.close(); window.removeEventListener('storage', onStorage); };
   }, []);
 
-  // Слайд як у Стандартизаторі: 21:9, відступи 5% / 3%, текст до 56 pt на висоту 5.714″ (13.6% висоти),
+  // Слайд як у Стандартизаторі: 21:9, відступи 3% / 3%, текст до 48 pt на висоту 5.714″ (11.7% висоти),
   // підпис праворуч унизу — 20 pt (4.9% висоти). Підбираємо найбільший розмір, за якого вірш вміщається.
   const fit = useCallback(() => {
     const t = textRef.current, box = boxRef.current, stage = stageRef.current;
     if (!t || !box || !stage) return;
     const sh = stage.clientHeight;
     if (refRef.current) refRef.current.style.fontSize = Math.round(sh * 0.0486) + 'px';
-    let lo = 10, hi = Math.max(12, Math.round(sh * 0.136)) + 1;
+    let lo = 10, hi = Math.max(12, Math.round(sh * 0.1167)) + 1;   // 48 pt на висоту 5.714″ — як пісні
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
       t.style.fontSize = mid + 'px';

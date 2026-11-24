@@ -98,3 +98,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .verse-card{background:#fff;color:#111;border:1px solid var(--line2)}
 .verse-card-head,.verse-card-bottom{color:#8a8279}
 .stage--empty{background:#000}
+/* синхронно зі Стандартизатором: відступи 3%, інтервал 1.15 */
+.stage .screen-inner{inset:3% 3%}
+.stage .screen-text{line-height:1.15}

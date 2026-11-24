@@ -160,6 +160,13 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
 .inline .btn { width:auto; margin-top:0; padding:0 18px; }
 
 [hidden] { display:none !important; }
+.advice { display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+.advice-item { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line2); border-left:3px solid #d9a13b; padding:10px 12px; background:var(--bg); }
+.advice-item.bad { border-left-color:var(--red); }
+.advice-item b { display:block; font-size:14px; }
+.advice-item small { color:var(--muted); font-size:12.5px; }
+.advice-item .btn { width:auto; margin:0; padding:10px 14px; white-space:nowrap; flex:none; }
+.advice-note { color:var(--muted); font-size:12px; max-width:200px; text-align:right; }
 .opts.light .dark-only { display:none; }
 
 /* ---------- планшет / телефон ---------- */
@@ -236,6 +243,7 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
     <input id="title" type="text" placeholder="Напр.: Велика Божа любов" autocomplete="off">
     <label class="f" for="text">Текст</label>
     <textarea id="text" placeholder="Перший куплет…&#10;&#10;Приспів:&#10;Текст приспіву…&#10;&#10;Другий куплет…&#10;&#10;Приспів"></textarea>
+    <div id="advice" class="advice" hidden></div>
     <div class="hint">Порожній рядок — новий слайд. «Приспів:» на початку — це приспів.
       Просто «Приспів» окремим блоком — повторити попередній приспів.</div>
   </section>
@@ -277,6 +285,7 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
       <div class="row"><span>Тема слайдів</span><select id="theme"><option value="light">Світла — білий фон, чорний текст</option><option value="dark">Темна — фото природи</option></select></div>
       <div class="row dark-only"><span>Затемнення фото</span>
         <input id="overlay" type="range" min="0" max="100" step="5"><b id="overlayVal"></b></div>
+      <div class="row"><span>Розмір тексту (однаковий для всіх пісень)</span><select id="fontSize"><option value="40">40</option><option value="44">44</option><option value="48">48 — рекомендовано</option><option value="52">52</option><option value="56">56</option></select></div>
       <div class="row"><span>Шрифт</span><select id="family"></select></div>
       <div class="row"><span>Товщина тексту</span><select id="weight"></select></div>
       <div class="row"><span>Товщина приспіву</span><select id="chorusWeight"></select></div>
@@ -321,8 +330,9 @@ var W = 13.333333, H = 13.333333 * 9 / 21;        // 21:9, дюйми
 var MAX_SIZE = 56, MIN_SIZE = 28, WIDTH_SAFETY = 1.04;
 // Відстань між рядками: TARGET_LINE розмірів шрифту. У файл вона пишеться у відсотках
 // від «природної» висоти рядка шрифту (base) — так її однаково розуміють Keynote і PowerPoint.
-var LINE_HEIGHT = 1.25;
-var V_PAD = 0.05, H_PAD = 0.03;
+var LINE_HEIGHT = 1.15;
+var V_PAD = 0.03, H_PAD = 0.03;
+var RECOMMENDED_LINES = 5;                           // більше — пропонуємо розділити
 var CHORUS_LABEL = 'Приспів', CHORUS_LABEL_SIZE = 20;
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
@@ -347,7 +357,7 @@ function fontInfo(weight) {
   return { file: f[0], face: f[1], bold: f[2], synthetic: !!f[3], weight: best, linePct: LINE_HEIGHT / fam.base };
 }
 var WEIGHT_NAMES = {100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
-var DEFAULTS = { theme: 'light', family: 'Mariupol', overlay: 90, weight: 400, chorusWeight: 700, photos: true, sky: true, titleSlide: false };
+var DEFAULTS = { theme: 'light', fontSize: 48, family: 'Mariupol', overlay: 90, weight: 400, chorusWeight: 700, photos: true, sky: true, titleSlide: false };
 
 var L = '\\p{L}*';
 var KEYWORDS = {
@@ -492,30 +502,100 @@ function measure(text, size, weight) {
 }
 
 /* ===================== РОЗБІР ТЕКСТУ ===================== */
+function blockLines(block) {
+  return block.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+              .filter(function (l) { return l && !SECTION_RE.test(l); });
+}
+/* Приспів може складатися з кількох частин: «Приспів:» + текст, порожній рядок, ще «Приспів:» + текст.
+   Порожній «Приспів:» далі в пісні повторює всі частини. */
 function parseText(raw) {
   var blocks = raw.replace(/\r/g, '').split(/\n\s*\n/);
-  var slides = [], lastChorus = null;
+  var slides = [], chorusParts = [], prevWasChorus = false;
   blocks.forEach(function (block) {
-    var lines = block.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
-                     .filter(function (l) { return l && !SECTION_RE.test(l); });
+    var lines = blockLines(block);
     if (!lines.length) return;
-    var chorus = false;
     if (CHORUS_RE.test(lines[0])) {
-      chorus = true;
       var rest = lines[0].replace(CHORUS_RE, '').trim();
       if (rest) lines[0] = rest.charAt(0).toUpperCase() + rest.slice(1); else lines.shift();
-      if (!lines.length) {                      // «Приспів» без тексту — повтор
-        if (lastChorus) slides.push({ lines: lastChorus.slice(), chorus: true });
+      if (!lines.length) {                      // «Приспів» без тексту — повтор усіх частин
+        chorusParts.forEach(function (part) { slides.push({ lines: part.slice(), chorus: true }); });
+        prevWasChorus = false;
         return;
       }
-      lastChorus = lines.slice();
-    } else if (lastChorus && lines.join('\n') === lastChorus.join('\n')) {
-      chorus = true;
+      if (!prevWasChorus) chorusParts = [];     // новий приспів
+      chorusParts.push(lines.slice());
+      slides.push({ lines: lines, chorus: true });
+      prevWasChorus = true;
+      return;
     }
-    slides.push({ lines: lines, chorus: chorus });
+    var key = lines.join('\n');
+    var same = chorusParts.some(function (part) { return part.join('\n') === key; });
+    slides.push({ lines: lines, chorus: same });
+    prevWasChorus = false;
   });
   return slides;
 }
+
+/* Поради щодо поділу: блоки довші за RECOMMENDED_LINES (з урахуванням переносів). */
+function splitPoint(n, chorus) {
+  if (n < 4) return 0;                                  // ділимо лише так, щоб в обох частинах було ≥ 2 рядки
+  if (chorus && n >= 6) return n - 4;                   // кінцівку приспіву (4 рядки) — окремо: її часто повторюють
+  return Math.ceil(n / 2);
+}
+function analyzeBlocks(raw, size) {
+  var a = textArea(), out = [];
+  raw.replace(/\r/g, '').split(/\n\s*\n/).forEach(function (block, idx) {
+    var lines = blockLines(block);
+    if (!lines.length) return;
+    var chorus = CHORUS_RE.test(lines[0]);
+    if (chorus) {
+      var rest = lines[0].replace(CHORUS_RE, '').trim();
+      if (rest) lines[0] = rest; else lines.shift();
+    }
+    if (!lines.length) return;
+    var w = chorus ? settings.chorusWeight : settings.weight;
+    var shown = 0;
+    lines.forEach(function (l) { shown += wrapLine(l, size, w, a.w).length; });
+    if (shown <= RECOMMENDED_LINES) return;
+    var capacity = Math.floor(a.h / (size * LINE_HEIGHT) + 1e-6);
+    out.push({ idx: idx, chorus: chorus, first: lines[0], n: lines.length, shown: shown,
+      overflow: shown > capacity, at: splitPoint(lines.length, chorus) });
+  });
+  return out;
+}
+function applySplit(idx, chorus, at) {
+  var blocks = $('text').value.replace(/\r/g, '').split(/\n\s*\n/);
+  var raw = blocks[idx].split('\n');
+  // рахуємо рядки тексту (без «Приспів:» і порожніх), щоб знайти місце межі в оригіналі
+  var count = 0, cut = -1, labelOnly = chorus && CHORUS_RE.test(raw[0] || '') && !raw[0].replace(CHORUS_RE, '').trim();
+  for (var i = 0; i < raw.length; i++) {
+    var t = raw[i].trim();
+    if (!t || SECTION_RE.test(t) || (i === 0 && labelOnly)) continue;
+    count++;
+    if (count === at) { cut = i + 1; break; }
+  }
+  if (cut < 0) return;
+  var first = raw.slice(0, cut).join('\n'), second = raw.slice(cut).join('\n').replace(/^\s*\n/, '');
+  blocks[idx] = first + '\n\n' + (chorus ? 'Приспів:\n' : '') + second;
+  $('text').value = blocks.join('\n\n');
+  schedulePreview();
+}
+function renderAdvice(raw, size) {
+  var box = $('advice');
+  if (!box) return;
+  var list = analyzeBlocks(raw, size);
+  if (!list.length) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = list.map(function (b) {
+    var what = (b.chorus ? 'Приспів' : 'Блок') + ' «' + escAttr(b.first.slice(0, 32)) + (b.first.length > 32 ? '…' : '') + '»';
+    var why = b.overflow ? 'не вміщається на слайд — шрифт цього слайда буде менший'
+                         : 'на екрані ' + b.shown + ' рядків, рекомендовано до ' + RECOMMENDED_LINES;
+    var btn = b.at ? '<button class="btn" data-split="' + b.idx + '" data-at="' + b.at + '" data-chorus="' + (b.chorus ? 1 : 0) + '">Розділити ' +
+      b.at + ' + ' + (b.n - b.at) + '</button>' : '<span class="advice-note">Скоротіть рядки або розділіть вручну порожнім рядком</span>';
+    return '<div class="advice-item' + (b.overflow ? ' bad' : '') + '"><div><b>' + what + '</b><small>' + why + '</small></div>' + btn + '</div>';
+  }).join('');
+}
+function escAttr(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
 /* ===================== ПЕРЕНОСИ І РОЗМІР ===================== */
 function tokens(text) {
@@ -690,17 +770,18 @@ async function buildSlides(slides, title, progress) {
   progress('Завантажую шрифт…');
   await Promise.all([loadFont(settings.weight), loadFont(settings.chorusWeight)]);
 
-  var size = MAX_SIZE;
-  slides.forEach(function (s) {
-    if (s.lines.length) size = Math.min(size, bestSize(s.lines, s.chorus ? settings.chorusWeight : settings.weight));
-  });
+  // Один розмір для всіх пісень. Довгий рядок переноситься, а не зменшує шрифт.
+  // Лише слайд, що фізично не вміщається, отримує менший розмір (і про нього попереджаємо).
+  var size = settings.fontSize || 48;
   var a = textArea();
   var picker = new PhotoPicker();
   var picks = [];
   slides.forEach(function (s) {
     var w = s.chorus ? settings.chorusWeight : settings.weight;
     s.weight = w;
-    s.wrapped = s.lines.map(function (l) { return wrapLine(l, size, w, a.w); });
+    s.size = size;
+    while (s.size > 16 && !fits(s.lines, s.size, w, true)) s.size--;
+    s.wrapped = s.lines.map(function (l) { return wrapLine(l, s.size, w, a.w); });
     s.photo = null;
     picks.push(settings.photos && settings.theme !== 'light' && s.lines.length ? picker.pick(chooseCategory(s.lines.join(' '), settings.sky)) : null);
   });
@@ -717,6 +798,7 @@ async function buildSlides(slides, title, progress) {
 
 /* ---------- попередній перегляд ---------- */
 function drawPreview(canvas, s, size) {
+  size = s.size || size;
   var cssW = canvas.clientWidth || 600, dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssW * H / W * dpr);
   var ctx = canvas.getContext('2d');
@@ -756,7 +838,7 @@ async function refreshPreview() {
   if (currentTab === 'batch') return;
   var seq = ++buildSeq;
   if (!$('text').value.trim()) {
-    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; return;
+    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; renderAdvice('', 48); return;
   }
   status('Готую слайди…');
   try {
@@ -768,7 +850,9 @@ async function refreshPreview() {
       var c = document.createElement('canvas'); box.appendChild(c); drawPreview(c, s, b.size);
     });
     $('save').disabled = !b.slides.length;
-    status(b.slides.length + ' слайд(ів) • розмір тексту ' + b.size);
+    var small = b.slides.filter(function (s) { return s.size < b.size; }).length;
+    status(b.slides.length + ' слайд(ів) • розмір тексту ' + b.size + (small ? ' • ' + small + ' слайд(и) менші — див. поради' : ''));
+    renderAdvice($('text').value, b.size);
   } catch (e) {
     status('Помилка: ' + (e && e.message || e));
   }
@@ -801,7 +885,7 @@ function makePptx(b) {
     slide.addText(runs, {
       x: W * H_PAD, y: H * V_PAD, w: W * (1 - 2 * H_PAD), h: H * (1 - 2 * V_PAD),
       margin: 0, align: 'center', valign: 'middle', fontFace: f.face, bold: f.bold,
-      fontSize: b.size, color: ink, lineSpacingMultiple: Math.round(f.linePct * 100) / 100,
+      fontSize: s.size || b.size, color: ink, lineSpacingMultiple: Math.round(f.linePct * 100) / 100,
       paraSpaceBefore: 0, paraSpaceAfter: 0, fit: 'none', wrap: true
     });
     if (s.chorus) {
@@ -1237,6 +1321,7 @@ function applySettingsToUI() {
   $('theme').value = settings.theme; $('optsBox').querySelector('.opts').classList.toggle('light', settings.theme === 'light');
   $('overlay').value = settings.overlay; $('overlayVal').textContent = settings.overlay + '%';
   $('family').value = settings.family; fillWeights();
+  $('fontSize').value = String(settings.fontSize || 48);
   $('photos').checked = settings.photos; $('sky').checked = settings.sky; $('titleSlide').checked = settings.titleSlide;
 }
 var saveTimer = null;
@@ -1252,6 +1337,7 @@ function readSettingsFromUI(e) {
   if (themeChanged && settings.theme === 'dark') prefetch();
   settings.overlay = +$('overlay').value; $('overlayVal').textContent = settings.overlay + '%';
   settings.weight = +$('weight').value; settings.chorusWeight = +$('chorusWeight').value;
+  settings.fontSize = +$('fontSize').value || 48;
   settings.photos = $('photos').checked; settings.sky = $('sky').checked; settings.titleSlide = $('titleSlide').checked;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function () { try { localStorage.setItem('settings', JSON.stringify(settings)); } catch (e) {} }, 300);
@@ -1328,11 +1414,16 @@ function setupKeyAndInstall() {
     status('Без інтернету: перегляд працює, зберегти можна буде пізніше');
   }
   prefetch();
-  ['theme', 'family', 'overlay', 'weight', 'chorusWeight', 'photos', 'sky', 'titleSlide'].forEach(function (id) {
+  ['theme', 'fontSize', 'family', 'overlay', 'weight', 'chorusWeight', 'photos', 'sky', 'titleSlide'].forEach(function (id) {
     $(id).addEventListener('input', readSettingsFromUI);
     $(id).addEventListener('change', readSettingsFromUI);
   });
   $('text').addEventListener('input', schedulePreview);
+  $('advice').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-split]'); if (!b) return;
+    e.preventDefault();
+    applySplit(+b.dataset.split, b.dataset.chorus === '1', +b.dataset.at);
+  });
   $('title').addEventListener('input', schedulePreview);
   $('save').addEventListener('click', function () { if (currentTab === 'prog') sendProgram(); else if (currentTab === 'batch') saveBatch(); else save(); });
   $('tabProgBtn').addEventListener('click', function () { switchTab('prog'); });
