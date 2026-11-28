@@ -114,3 +114,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .mic-hint{margin:0;color:#e6b35a;font-size:13px;line-height:1.5}
 .mic-ok{margin:0;color:var(--faint);font-size:12px}
 .speaker-badge{margin-top:10px;font-size:12.5px;color:#7fb39a;border:1px solid rgba(127,179,154,.4);padding:8px 12px}
+.around{margin:14px 0 4px;border:1px solid rgba(255,255,255,.12)}
+.around-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.around-row{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:inherit;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
+.around-row:last-child{border-bottom:0}
+.around-row:hover{background:rgba(255,255,255,.06)}
+.around-row b{flex:0 0 56px;font-variant-numeric:tabular-nums;opacity:.75}
+.around-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.around-row.current{background:rgba(127,179,154,.16);box-shadow:inset 3px 0 #7fb39a}
+.around-row.current b,.around-row.current span{opacity:1}

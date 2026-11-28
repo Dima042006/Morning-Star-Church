@@ -395,6 +395,15 @@ export default function App() {
     setPreview(n);
     if (liveRef.current) publish(n);
   };
+  // сусідні вірші: 5 до і 5 після того, що в ефірі (або в перегляді)
+  const around = (() => {
+    const cur = live || preview;
+    if (!bible || !cur) return [];
+    const before = [], after = [];
+    for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, -1)); i++) before.unshift(v);
+    for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, 1)); i++) after.push(v);
+    return [...before, { ...cur, current: true }, ...after];
+  })();
   const openLive = async () => setStatus(await openOnProjector());
   const [screens, setScreens] = useState(null);
   const [screenSel, setScreenSel] = useState(() => localStorage.getItem(SCREEN_KEY) || '');
@@ -524,6 +533,13 @@ export default function App() {
                     <button className="dark" disabled={!live && !preview} onClick={() => step(-1)}>◀ Попередній вірш <kbd>{keyName(keys.prev)}</kbd></button>
                     <button className="dark" disabled={!live && !preview} onClick={() => step(1)}>Наступний вірш ▶ <kbd>{keyName(keys.next)}</kbd></button>
                   </div>
+                  {around.length ? <div className="around">
+                    <div className="around-head">Поруч · клік — одразу в LIVE</div>
+                    {around.map((v) => (
+                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '')} onClick={() => { setPreview(v); publish(v); }} title={v.text}>
+                        <b>{v.label.replace(/^.* (?=\d+:\d+$)/, '')}</b><span>{v.text}</span>
+                      </button>))}
+                  </div> : null}
                   <div className="live-controls">
                     <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button>
                     <button className="outline" onClick={clear}>Очистити LIVE <kbd>{keyName(keys.clear)}</kbd></button>
