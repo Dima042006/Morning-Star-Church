@@ -113,3 +113,4 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .mic-meter span{display:block;height:100%;background:linear-gradient(90deg,#7fb39a 0 70%,#d9a13b 70% 90%,var(--red) 90%);transition:width .1s linear}
 .mic-hint{margin:0;color:#e6b35a;font-size:13px;line-height:1.5}
 .mic-ok{margin:0;color:var(--faint);font-size:12px}
+.speaker-badge{margin-top:10px;font-size:12.5px;color:#7fb39a;border:1px solid rgba(127,179,154,.4);padding:8px 12px}

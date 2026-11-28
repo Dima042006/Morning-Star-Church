@@ -196,13 +196,18 @@ export default function App() {
   aiRef.current = ai;
   const previewRef = useRef(null);
   previewRef.current = preview;
+  // Режим спікера: презентер на кафедрі. «Вперед» — показати останній знайдений вірш (або наступний),
+  // «назад» — прибрати з екрана. Слухання вмикається саме.
+  const [bibleReady, setBibleReady] = useState(false);
+  const [speakerMode, setSpeakerMode] = useState(() => localStorage.getItem('bv-speaker') === 'on');
+  const speakerRef = useRef(speakerMode); speakerRef.current = speakerMode;
   const liveRef = useRef(null);
   liveRef.current = live;
 
   useEffect(() => {
     channel.current = new BroadcastChannel(LIVE_KEY);
     loadBible('./ogienko.json')
-      .then((b) => { setBible(b); searchRef.current = makeSearch(b); setStatus('Готово. Біблія Огієнка: 66 книг'); })
+      .then((b) => { setBible(b); searchRef.current = makeSearch(b); setStatus('Готово. Біблія Огієнка: 66 книг'); setBibleReady(true); })
       .catch((e) => setStatus('Помилка: ' + e.message));
     return () => channel.current?.close();
   }, []);
@@ -368,6 +373,12 @@ export default function App() {
     channel.current?.postMessage(v);
     setStatus(`У LIVE: ${v.label}`);
   };
+  // у режимі спікера слухання вмикається саме, щойно завантажилась Біблія
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (speakerMode && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
+  });
+
   const clear = () => {
     setLive(null);
     localStorage.setItem(LIVE_KEY, 'null');
@@ -404,8 +415,16 @@ export default function App() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.repeat) return;
       if (runKey(e.code)) e.preventDefault();
     };
+    const speakerNext = () => {
+      if (!listeningRef.current) start();
+      const p = previewRef.current, l = liveRef.current;
+      if (p && (!l || p.label !== l.label)) publish(p);      // новий знайдений вірш — на екран
+      else if (l) step(1);                                   // уже показаний — наступний вірш
+    };
     const runKey = (code) => {
-      const acts = { start, stop, publish: () => publish(previewRef.current), clear, next: () => step(1), prev: () => step(-1) };
+      const sp = speakerRef.current;
+      const acts = { start, stop, publish: () => publish(previewRef.current), clear,
+        next: sp ? speakerNext : () => step(1), prev: sp ? clear : () => step(-1) };
       const name = Object.keys(keys).find((k) => keys[k] === code) || (!Object.values(keys).includes(code) && ARROWS[code]);
       if (!name || !acts[name]) return false;
       acts[name]();
@@ -475,6 +494,7 @@ export default function App() {
                   <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ів 3 16 · пс 23 · або уривок своїми словами" />
                   <button type="submit" disabled={!bible}>Знайти ↗</button>
                 </form>
+                {speakerMode ? <div className="speaker-badge">● Режим спікера: «вперед» на презентері — показати вірш, «назад» — прибрати</div> : null}
                 <div className="status">↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
                 <div className="panel-head result-head"><div><span className="step">02 / РЕЗУЛЬТАТИ</span><h2>Знайдені вірші</h2></div>
                   <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
@@ -519,6 +539,13 @@ export default function App() {
                   <div className="key-line" key={k}><div><b>{KEY_LABELS[k]}</b><small>{keyName(keys[k])}</small></div>
                     <button className="outline" onClick={() => setCapture(k)}>{capture === k ? 'Натисніть кнопку…' : 'Призначити'}</button></div>))}
                 <p className="hint">Презентер: «вперед/назад» = PgDn/PgUp — гортають вірші; кнопка «чорний екран» (.) — очищає LIVE. Працює і коли активне вікно LIVE на проєкторі. Стрілки ← → теж гортають. Кнопки не спрацьовують, поки курсор у полі введення.</p>
+              </section>
+              <section className="panel"><span className="step">РЕЖИМ СПІКЕРА</span><h2>Презентер на кафедрі</h2>
+                <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
+                <label className="key-line"><div><b>Увімкнути режим спікера</b><small>{speakerMode ? 'увімкнено' : 'вимкнено — презентер гортає вірші як звичайно'}</small></div>
+                  <input type="checkbox" checked={speakerMode} onChange={(e) => { const on = e.target.checked; setSpeakerMode(on); localStorage.setItem('bv-speaker', on ? 'on' : 'off'); if (on && !listeningRef.current && bible) start(); }} /></label>
+                <div className="format"><b>Кнопки презентера в цьому режимі</b>
+                  <code>«Вперед» — показати щойно названий вірш; ще раз — наступний вірш · «Назад» — прибрати з екрана</code></div>
               </section>
               <section className="panel"><span className="step">02 / ПРОЄКТОР</span><h2>Екран для LIVE</h2>
                 <p className="settings-copy">Chrome спитає дозвіл «Керувати вікнами на всіх екранах» — дозвольте. Тоді кнопка «На проєктор» сама відкриває вірш на другому екрані.</p>
