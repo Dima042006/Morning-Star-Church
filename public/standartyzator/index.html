@@ -381,7 +381,7 @@ var NO_BREAK_AFTER = new Set(('і й та а але або чи що щоб як
   'the a an and or but of to in on at by for with from as').split(' '));
 var PUNCT = /^[«»"'„“”()\[\],.;:!?…]+|[«»"'„“”()\[\],.;:!?…]+$/g;
 var CHORUS_RE = /^\s*(приспів|припев|рефрен|chorus|refrain)\s*\d*\s*[:.\-–—]?\s*/i;
-var SECTION_RE = /^\s*(куплет|verse|бридж|bridge|мост|кода|coda|інтро|intro|аутро|outro|тег|tag)\s*\d*\s*[:.\-–—]?\s*$/i;
+var SECTION_RE = /^\s*(?:(куплет|verse|бридж|bridge|мост|кода|coda|інтро|intro|аутро|outro|тег|tag)\s*\d*|\d{1,2})\s*[:.\-–—)]?\s*$/i;  // «Куплет 2», «Бридж:», просто «2.»
 
 /* ===================== СТАН ===================== */
 var setup = null, settings = Object.assign({}, DEFAULTS);
@@ -537,10 +537,23 @@ function parseText(raw) {
 }
 
 /* Поради щодо поділу: блоки довші за RECOMMENDED_LINES (з урахуванням переносів). */
-function splitPoint(n, chorus) {
-  if (n < 4) return 0;                                  // ділимо лише так, щоб в обох частинах було ≥ 2 рядки
-  if (chorus && n >= 6) return n - 4;                   // кінцівку приспіву (4 рядки) — окремо: її часто повторюють
-  return Math.ceil(n / 2);
+// Де різати блок: lines — рядки з листка, rows — скільки рядків кожен займає на екрані.
+// Шукаємо найрівніший поділ, але не розриваємо «купку» коротких рядків (1–2 слова: «Амінь / Святий / Навіки»)
+// і не лишаємо на слайді один короткий рядок.
+function isShortLine(l) { return l.split(/\s+/).filter(Boolean).length <= 2; }
+function splitPoint(lines, rows, chorus) {
+  var n = lines.length, total = rows.reduce(function (a, b) { return a + b; }, 0), best = 0, bestCost = 1e9, a = 0;
+  for (var k = 1; k < n; k++) {
+    a += rows[k - 1];
+    var b = total - a;
+    if (a < 2 || b < 2) continue;                       // на кожному слайді — щонайменше 2 рядки на екрані
+    var cost = Math.abs(a - b);
+    if (isShortLine(lines[k - 1]) && isShortLine(lines[k])) cost += 3;   // розірвали купку коротких рядків
+    cost += 2 * Math.max(0, a - RECOMMENDED_LINES) + 2 * Math.max(0, b - RECOMMENDED_LINES);
+    if (chorus && n >= 6 && n - k === 4) cost -= 1;     // кінцівка приспіву з 4 рядків — часто повторюється
+    if (cost < bestCost) { bestCost = cost; best = k; }
+  }
+  return best;
 }
 function analyzeBlocks(raw, size) {
   var a = textArea(), out = [];
@@ -554,12 +567,12 @@ function analyzeBlocks(raw, size) {
     }
     if (!lines.length) return;
     var w = chorus ? settings.chorusWeight : settings.weight;
-    var shown = 0;
-    lines.forEach(function (l) { shown += wrapLine(l, size, w, a.w).length; });
+    var rows = lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
+    var shown = rows.reduce(function (x, y) { return x + y; }, 0);
     if (shown <= RECOMMENDED_LINES) return;
     var capacity = Math.floor(a.h / (size * LINE_HEIGHT) + 1e-6);
     out.push({ idx: idx, chorus: chorus, first: lines[0], n: lines.length, shown: shown,
-      overflow: shown > capacity, at: splitPoint(lines.length, chorus) });
+      overflow: shown > capacity, at: splitPoint(lines, rows, chorus) });
   });
   return out;
 }
