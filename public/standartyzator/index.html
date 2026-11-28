@@ -601,7 +601,7 @@ function renderAdvice(raw, size) {
   box.hidden = false;
   box.innerHTML = list.map(function (b) {
     var what = (b.chorus ? 'Приспів' : 'Блок') + ' «' + escAttr(b.first.slice(0, 32)) + (b.first.length > 32 ? '…' : '') + '»';
-    var why = b.overflow ? 'не вміщається на слайд — шрифт цього слайда буде менший'
+    var why = b.overflow ? 'не вміщається на один слайд — програма сама розділила його, але краще вирішіть, де різати'
                          : 'на екрані ' + b.shown + ' рядків, рекомендовано до ' + RECOMMENDED_LINES;
     var btn = b.at ? '<button class="btn" data-split="' + b.idx + '" data-at="' + b.at + '" data-chorus="' + (b.chorus ? 1 : 0) + '">Розділити ' +
       b.at + ' + ' + (b.n - b.at) + '</button>' : '<span class="advice-note">Скоротіть рядки або розділіть вручну порожнім рядком</span>';
@@ -810,6 +810,20 @@ async function buildSlides(slides, title, progress) {
   var a = textArea();
   var picker = new PhotoPicker();
   var picks = [];
+  // Слайд не вміщається з тим самим розміром — ділимо його на кілька, а не зменшуємо шрифт
+  var expanded = [];
+  (function splitToFit(list) {
+    list.forEach(function (s) {
+      var w = s.chorus ? settings.chorusWeight : settings.weight;
+      if (s.lines.length < 2 || fits(s.lines, size, w, true)) { expanded.push(s); return; }
+      var rows = s.lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
+      var k = splitPoint(s.lines, rows, s.chorus);
+      if (!k) k = Math.ceil(s.lines.length / 2);
+      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true },
+                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true }]);
+    });
+  })(slides);
+  slides = expanded;
   slides.forEach(function (s) {
     var w = s.chorus ? settings.chorusWeight : settings.weight;
     s.weight = w;
