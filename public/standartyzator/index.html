@@ -632,6 +632,27 @@ function greedy(toks, maxW, size, weight) {
   if (cur) lines.push(cur);
   return lines;
 }
+// Рівний перенос: та сама кількість рядків, але довжини якомога ближчі одна до одної
+// (щоб не було «довгий рядок / два слова»). Трохи краще різати після коми чи крапки.
+function balanced(toks, n, maxW, size, weight) {
+  var t = toks.length, lim = maxW * 1.0001, INF = 1e18;
+  var cost = [], from = [];
+  for (var j = 0; j <= n; j++) { cost.push(new Array(t + 1).fill(INF)); from.push(new Array(t + 1).fill(-1)); }
+  cost[0][0] = 0;
+  for (j = 1; j <= n; j++) for (var i = 1; i <= t; i++) for (var k = j - 1; k < i; k++) {
+    if (cost[j - 1][k] >= INF) continue;
+    var line = toks.slice(k, i).join(' '), w = measure(line, size, weight);
+    if (w > lim) continue;
+    var c = (maxW - w) * (maxW - w);
+    if (line.indexOf(' ') < 0 && t > 1) c += maxW * maxW;                        // рядок з одного слова
+    if (i < t && /[,.;:!?]$/.test(line)) c -= (0.2 * maxW) * (0.2 * maxW);    // межа на розділовому знаку
+    if (cost[j - 1][k] + c < cost[j][i]) { cost[j][i] = cost[j - 1][k] + c; from[j][i] = k; }
+  }
+  if (cost[n][t] >= INF) return null;
+  var out = [], end = t;
+  for (j = n; j >= 1; j--) { var st = from[j][end]; out.unshift(toks.slice(st, end).join(' ')); end = st; }
+  return out;
+}
 function wrapLine(text, size, weight, maxW) {
   if (measure(text, size, weight) <= maxW) return [text];
   var toks = tokens(text);
@@ -642,7 +663,7 @@ function wrapLine(text, size, weight, maxW) {
     var mid = (lo + hi) / 2;
     if (greedy(toks, mid, size, weight).length <= n) hi = mid; else lo = mid;
   }
-  var lines = greedy(toks, hi, size, weight);
+  var lines = balanced(toks, n, hi, size, weight) || greedy(toks, hi, size, weight);
   var k = 0;
   while (lines.length > 1 && k < lines.length) {          // без рядків з одного слова
     if (lines[k].split(' ').length < 2) {
