@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
 import { findReferences, normalize, mentionsBook } from './lib/parser.js';
+import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
 import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
@@ -185,6 +186,12 @@ export default function App() {
   const [ai, setAi] = useState(() => { readKeyFromHash(); return aiConfig(); });
   const [aiState, setAiState] = useState('');          // '', 'думає', текст помилки
   const quoteSeq = useRef(0);
+  // діагностика мікрофона: пристрій, рівень, етапи «мікрофон → звук → мова», підказка
+  const EMPTY_DIAG = { device: '', mic: false, sound: false, speech: false, hint: '' };
+  const [diag, setDiag] = useState(EMPTY_DIAG);
+  const [level, setLevel] = useState(0);
+  const meter = useRef(null), peak = useRef(0), lastResultAt = useRef(0), soundSince = useRef(0);
+  const patchDiag = (p) => setDiag((d) => ({ ...d, ...p }));
   const aiBusy = useRef(false), aiPending = useRef(false), aiRef = useRef(ai);
   aiRef.current = ai;
   const previewRef = useRef(null);
@@ -273,6 +280,7 @@ export default function App() {
     listeningRef.current = false;
     setListening(false);
     try { recognition.current?.stop(); } catch {}
+    meter.current?.stop(); meter.current = null; setLevel(0);
     setStatus('Слухання завершено');
   };
 
@@ -283,13 +291,34 @@ export default function App() {
     finalText.current = '';
     seen.current = new Map();
     setTranscript('');
+    setDiag({ ...EMPTY_DIAG, hint: isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
+    peak.current = 0; lastResultAt.current = Date.now(); soundSince.current = 0;
+    meter.current?.stop();
+    startMeter((v) => {
+      setLevel(v);
+      peak.current = Math.max(peak.current * 0.97, v);
+      // довго є звук, але немає жодного слова — підказуємо
+      const now = Date.now();
+      if (v > 0.35) { if (!soundSince.current) soundSince.current = now; } else if (v < 0.1) soundSince.current = 0;
+      if (listeningRef.current && soundSince.current && now - soundSince.current > 8000 && now - lastResultAt.current > 8000)
+        setDiag((d) => (d.hint ? d : { ...d, hint: 'Звук є, але слів не розпізнано. Можливо, це музика, луна або загальний мікс — краще окремий канал мікрофона спікера.' }));
+    }).then((m) => {
+      meter.current = m;
+      patchDiag({ device: m.label });
+      if (!listeningRef.current) { m.stop(); meter.current = null; }
+    }).catch((e) => patchDiag({ hint: micErrorHint(e.name) }));
     const launch = () => {
       const r = new SR();
       recognition.current = r;
       r.lang = 'uk-UA';
       r.continuous = true;
       r.interimResults = true;
+      r.onaudiostart = () => patchDiag({ mic: true });
+      r.onsoundstart = () => patchDiag({ sound: true });
+      r.onspeechstart = () => patchDiag({ speech: true });
       r.onresult = (e) => {
+        lastResultAt.current = Date.now(); soundSince.current = 0;
+        setDiag((d) => (d.speech && !d.hint ? d : { ...d, speech: true, sound: true, mic: true, hint: '' }));
         let interim = '', newFinal = '', hasFinal = false;
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const t = e.results[i][0].transcript;
@@ -309,9 +338,17 @@ export default function App() {
         if (refs.some((r) => r.guessed) || (!findReferences(newFinal, bible).length && mentionsBook(newFinal))) runAI(tail);
       };
       r.onerror = (e) => {
-        if (e.error === 'no-speech' || e.error === 'aborted') return;
-        setStatus('Помилка мікрофона: ' + e.error + (e.error === 'not-allowed' ? ' — дозвольте доступ до мікрофона' : ''));
+        if (e.error === 'aborted') return;
+        if (e.error === 'no-speech') {          // слухаємо далі, але пояснюємо, що відбувається
+          setDiag((d) => ({ ...d, hint: peak.current > 0.25
+            ? 'Звук є, але мови не чути. Говоріть ближче до мікрофона або перевірте, що на вхід іде голос, а не музика.'
+            : `На вході ${d.device ? '«' + d.device + '»' : ''} тиша. Chrome слухає не той мікрофон або він вимкнений: значок 🎤 в адресному рядку → «Керувати» → вибрати потрібний вхід.` }));
+          return;
+        }
+        setDiag((d) => ({ ...d, hint: micErrorHint(e.error, d.device) }));
+        setStatus('Мікрофон: ' + micErrorHint(e.error));
         listeningRef.current = false; setListening(false);
+        meter.current?.stop(); meter.current = null; setLevel(0);
       };
       r.onend = () => { if (listeningRef.current) setTimeout(() => listeningRef.current && launch(), 150); };   // Chrome сам зупиняється — перезапускаємо
       r.start();
@@ -415,6 +452,20 @@ export default function App() {
                 <div className="mic-area"><div className={'mic-icon ' + (listening ? 'pulse' : '')}>◉</div>
                   <div><strong>{listening ? 'Слухаю проповідь' : 'Готовий до вашого голосу'}</strong>
                     <p>{transcript ? `…${transcript.slice(-160)}` : '«Івана три шістнадцять», «Римлян, восьмий розділ, двадцять восьмий вірш»'}</p></div></div>
+                {(listening || diag.hint || diag.device) ? (
+                  <div className="mic-diag" role="status">
+                    <div className="mic-diag-top">
+                      <span>Мікрофон: <b>{diag.device || '…'}</b></span>
+                      <span className="mic-chips">
+                        <i className={diag.mic ? 'on' : ''}>мікрофон</i>
+                        <i className={diag.sound || level > 0.2 ? 'on' : ''}>звук</i>
+                        <i className={diag.speech ? 'on' : ''}>мова</i>
+                      </span>
+                    </div>
+                    <div className="mic-meter" aria-label="Рівень звуку"><span style={{ width: Math.round(level * 100) + '%' }} /></div>
+                    {diag.hint ? <p className="mic-hint">⚠ {diag.hint}</p> : listening ? <p className="mic-ok">Змінити мікрофон: значок 🎤 в адресному рядку → «Керувати».</p> : null}
+                  </div>
+                ) : null}
                 <div className="two-buttons">
                   <button className="primary" disabled={listening || !bible} onClick={start}>● Почати слухати <kbd>{keyName(keys.start)}</kbd></button>
                   <button className="dark" disabled={!listening} onClick={stop}>■ Завершити <kbd>{keyName(keys.stop)}</kbd></button>
