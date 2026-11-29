@@ -438,7 +438,7 @@ export default function App() {
     const runKey = (code) => {
       const sp = speakerRef.current;
       const acts = { start, stop, publish: () => publish(previewRef.current), clear,
-        next: sp ? speakerNext : () => step(1), prev: sp ? clear : () => step(-1) };
+        next: sp ? speakerNext : () => step(1), prev: sp ? () => { clear(); stop(); } : () => step(-1) };
       const name = Object.keys(keys).find((k) => keys[k] === code) || (!Object.values(keys).includes(code) && ARROWS[code]);
       if (!name || !acts[name]) return false;
       acts[name]();
@@ -508,7 +508,7 @@ export default function App() {
                   <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ів 3 16 · пс 23 · або уривок своїми словами" />
                   <button type="submit" disabled={!bible}>Знайти ↗</button>
                 </form>
-                {speakerMode ? <div className="speaker-badge">● Режим спікера: «вперед» на презентері — показати вірш, «назад» — прибрати</div> : null}
+                {speakerMode ? <div className="speaker-badge">● Режим спікера: «вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати</div> : null}
                 <div className="status">↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
                 <div className="panel-head result-head"><div><span className="step">02 / РЕЗУЛЬТАТИ</span><h2>Знайдені вірші</h2></div>
                   <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
@@ -566,7 +566,7 @@ export default function App() {
                 <label className="key-line"><div><b>Увімкнути режим спікера</b><small>{speakerMode ? 'увімкнено' : 'вимкнено — презентер гортає вірші як звичайно'}</small></div>
                   <input type="checkbox" checked={speakerMode} onChange={(e) => { const on = e.target.checked; setSpeakerMode(on); localStorage.setItem('bv-speaker', on ? 'on' : 'off'); if (on && !listeningRef.current && bible) start(); }} /></label>
                 <div className="format"><b>Кнопки презентера в цьому режимі</b>
-                  <code>«Вперед» — показати щойно названий вірш; ще раз — наступний вірш · «Назад» — прибрати з екрана</code></div>
+                  <code>«Вперед» — показати щойно названий вірш; ще раз — наступний вірш · «Назад» — прибрати з екрана і перестати слухати</code></div>
               </section>
               <section className="panel"><span className="step">02 / ПРОЄКТОР</span><h2>Екран для LIVE</h2>
                 <p className="settings-copy">Chrome спитає дозвіл «Керувати вікнами на всіх екранах» — дозвольте. Тоді кнопка «На проєктор» сама відкриває вірш на другому екрані.</p>
