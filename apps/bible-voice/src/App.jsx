@@ -421,8 +421,13 @@ export default function App() {
         setKeys(next); localStorage.setItem(KEYS_KEY, JSON.stringify(next)); setCapture(null);
         return;
       }
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.repeat) return;
-      if (runKey(e.code)) e.preventDefault();
+      if (e.repeat) return;
+      // у полі пошуку звичайні клавіші — для тексту, але кнопки презентера (PageDown/PageUp) працюють завжди
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (typing && !['PageDown', 'PageUp', 'F5', 'Escape'].includes(e.code)) return;
+      const ok = runKey(e.code);
+      if (ok) e.preventDefault();
+      setStatus('Кнопка ' + e.code + (ok ? ' — виконано' : ' — не призначена (Пульт і налаштування → Кнопки)'));
     };
     const speakerNext = () => {
       if (!listeningRef.current) start();
