@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
-import { findReferences, normalize, mentionsBook } from './lib/parser.js';
+import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned } from './lib/parser.js';
 import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
 import { makeSearch } from './lib/search.js';
@@ -342,6 +342,21 @@ export default function App() {
         if (!hasFinal) return;
         const refs = findReferences(finalText.current.slice(-300), bible);   // лише остаточно розпізнаний текст
         addDetected(refs);
+        // «у 12-му розділі, 14-му вірші» без назви книги — беремо книгу з контексту:
+        // остання названа в проповіді книга, інакше книга вірша, що зараз на екрані / знайдений останнім
+        if (!findReferences(newFinal, bible).length) {
+          const bare = findBareRefs(newFinal.slice(-160));
+          if (bare.length) {
+            const said = lastBookMentioned(finalText.current);
+            const ctx = said ?? liveRef.current?.book ?? previewRef.current?.book;
+            const ok = ctx != null ? bare.map((b) => ({ ...b, book: ctx, confidence: 0.7 }))
+              .filter((b) => b.chapter <= bible.chapterCount(b.book) && b.verse <= bible.verseCount(b.book, b.chapter))
+              .map((b) => ({ ...b, label: toVerse(bible, b).label, ctx: true })) : [];
+            if (ok.length) { addDetected(ok); setStatus(`Почуто без назви книги — взяв з контексту: ${ok.map((v) => v.label).join(', ')}. Перевірте!`); }
+            runAI(finalText.current.slice(-600));               // ШІ (якщо ввімкнено) уточнить книгу за змістом
+            return;
+          }
+        }
         // ШІ підстраховує: назвали книгу, а ми нічого не знайшли або вгадували «1/2 Тимофія»
         const tail = finalText.current.slice(-220);
         if (refs.some((r) => r.guessed) || (!findReferences(newFinal, bible).length && mentionsBook(newFinal))) runAI(tail);

@@ -222,3 +222,50 @@ export function mentionsBook(text) {
   }
   return /(розділ|вірш)/.test(words.join(' '));
 }
+
+/**
+ * Посилання без назви книги: «у 12-му розділі, 14-му вірші», «глава 5 вірш 3».
+ * Потрібні обидва слова — «розділ/глава» і «вірш», інакше це просто числа в мові.
+ * Повертає [{ chapter, verse, verseEnd }]; книгу підставляє той, хто викликає (з контексту).
+ */
+export function findBareRefs(text) {
+  const tokens = foldNumbers(normalize(text).split(' ').filter(Boolean));
+  const out = [];
+  const numAt = (k) => (k >= 0 && k < tokens.length && tokens[k].num !== undefined ? tokens[k].num : null);
+  for (let i = 0; i < tokens.length; i++) {
+    if (!CHAPTER_WORD.test(tokens[i].word) || /^(розділів|глав)$/.test(tokens[i].word)) continue;   // «12 розділів» — не посилання
+    // число розділу: перед словом («12-му розділі») або одразу після («розділ 12»)
+    let ch = numAt(i - 1), after = i + 1;
+    if (ch == null) { ch = numAt(i + 1); after = i + 2; }
+    if (ch == null) continue;
+    // далі в межах кількох слів — вірш
+    for (let j = after; j < Math.min(tokens.length, after + 5); j++) {
+      if (!VERSE_WORD.test(tokens[j].word)) continue;
+      let v = numAt(j - 1);
+      if (v == null || j - 1 < after) v = numAt(j + 1);
+      if (v == null) break;
+      let ve = null;
+      const k = tokens.findIndex((t, idx) => idx > j && idx <= j + 3 && RANGE_WORD.has(t.word));
+      if (k > 0 && numAt(k + 1) != null) ve = numAt(k + 1);
+      out.push({ chapter: ch, verse: v, verseEnd: ve && ve > v ? ve : null });
+      break;
+    }
+  }
+  return out;
+}
+
+/** Остання книга, названа в тексті (навіть без чисел): «…Самуїл передавав владу Саулу… у першій Самуїловій» → індекс книги. */
+export function lastBookMentioned(text) {
+  const tokens = foldNumbers(normalize(text).split(' ').filter(Boolean));
+  const tw = tokens.map((t) => t.word);
+  let found = null;
+  for (let i = 0; i < tw.length; i++) {
+    const hit = bookAt(tw, i);
+    if (!hit) continue;
+    let book = hit.book;
+    if (hit.numbered) { const nb = numberBefore(tokens, i); book = resolveNumbered(hit.numbered, nb ? nb.n : 0, hit.word); }
+    if (book == null || BOOKS[book].weak) continue;
+    found = book;
+  }
+  return found;
+}
