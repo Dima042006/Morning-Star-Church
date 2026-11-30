@@ -559,7 +559,8 @@ export default function App() {
                 </> : null}
               </section>
 
-              <section className="panel preview-panel">
+              <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
+                {mode !== 'manual' ? <>
                 <div className="panel-head"><div><span className="step">03 / ПЕРЕВІРКА</span><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
                 <div className="verse-card">
                   <div className="verse-card-head"><StarMark size={25} dark /><span>СВЯТЕ ПИСЬМО</span></div>
@@ -568,8 +569,9 @@ export default function App() {
                   <div className="verse-card-bottom">ПЕРЕКЛАД ОГІЄНКА <span>✦</span></div>
                 </div>
                 <button className="publish" disabled={!preview} onClick={() => publish(preview)}>ПОКАЗАТИ У LIVE <span>↗ {keyName(keys.publish)}</span></button>
+                </> : null}
                 <div className="live-section">
-                  <div className="panel-head"><div><span className="step">04 / ТРАНСЛЯЦІЯ</span><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
+                  <div className="panel-head"><div>{mode !== 'manual' ? <span className="step">04 / ТРАНСЛЯЦІЯ</span> : null}<h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
                   <div className="live-card">{live ? <><strong>{live.label}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
                   <div className="step-buttons">
                     <button className="dark" disabled={!live && !preview} onClick={() => step(-1)}>◀ Попередній вірш <kbd>{keyName(keys.prev)}</kbd></button>
@@ -583,7 +585,7 @@ export default function App() {
                       </button>))}
                   </div> : null}
                   <div className="live-controls">
-                    <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button>
+                    {mode !== 'manual' ? <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button> : null}
                     <button className="outline" onClick={clear}>Очистити LIVE <kbd>{keyName(keys.clear)}</kbd></button>
                   </div>
                 </div>

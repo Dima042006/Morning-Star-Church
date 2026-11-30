@@ -142,3 +142,4 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .pick-col.verses button.live.on{box-shadow:inset 3px 0 #7fb39a,inset -3px 0 var(--red)}
 .pick-hint{font-size:11px;color:var(--faint);margin-top:10px}
 .workspace.wide{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}
+.preview-panel.manual .live-section{margin-top:0}
