@@ -104,14 +104,18 @@ export function findReferences(text, bible) {
     }
     // числа після назви
     const nums = [];
-    let j = i + hit.len, lastMarker = null, sawRange = false;
-    for (let steps = 0; j < tokens.length && steps < 8 && nums.length < 3; j++, steps++) {
+    let j = i + hit.len, lastMarker = null, sawRange = false, skipped = 0;
+    for (let steps = 0; j < tokens.length && steps < 12 && nums.length < 3; j++, steps++) {
       const t = tokens[j];
       if (t.num !== undefined) { nums.push({ n: t.num, marker: lastMarker, range: sawRange }); lastMarker = null; sawRange = false; continue; }
       if (CHAPTER_WORD.test(t.word)) { if (nums.length && !nums[nums.length - 1].marker && !nums[nums.length - 1].after) nums[nums.length - 1].after = 'ch'; lastMarker = 'ch'; continue; }
       if (VERSE_WORD.test(t.word)) { if (nums.length && !nums[nums.length - 1].marker && !nums[nums.length - 1].after) nums[nums.length - 1].after = 'v'; lastMarker = 'v'; continue; }
       if (RANGE_WORD.has(t.word) && nums.length) { sawRange = true; continue; }
       if (REF_FILLER.has(t.word)) continue;
+      // «Якова перший розділ, будемо читати з 21 по 25 вірш» — розділ уже є, вірш ще попереду:
+      // пропускаємо кілька звичайних слів (але не назву іншої книги)
+      const hasCh = nums.some((x) => x.marker === 'ch' || x.after === 'ch');
+      if (hasCh && nums.length === 1 && skipped < 4 && !bookAt(tw, j)) { skipped++; continue; }
       break;
     }
     // «двадцять третій псалом» — число перед назвою
@@ -131,7 +135,8 @@ export function findReferences(text, bible) {
     refs.push(ref);
     i = Math.max(i, j - 1);
   }
-  return refs;
+  // «Якова 1:21–25 … Якова перший розділ» — повтор розділу без вірша не потрібен
+  return refs.filter((r) => r.verse != null || !refs.some((o) => o !== r && o.verse != null && o.book === r.book && o.chapter === r.chapter));
 }
 
 // Chrome інколи пише «двадцять два» як «20 2»: «Івана 20 2 1» → 22:1.
