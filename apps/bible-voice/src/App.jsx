@@ -577,7 +577,7 @@ export default function App() {
                     <button className="dark" disabled={!live && !preview} onClick={() => step(-1)}>◀ Попередній вірш <kbd>{keyName(keys.prev)}</kbd></button>
                     <button className="dark" disabled={!live && !preview} onClick={() => step(1)}>Наступний вірш ▶ <kbd>{keyName(keys.next)}</kbd></button>
                   </div>
-                  {around.length ? <div className="around">
+                  {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">Поруч · клік — одразу в LIVE</div>
                     {around.map((v) => (
                       <button key={v.label} className={'around-row' + (v.current ? ' current' : '')} onClick={() => { setPreview(v); publish(v); }} title={v.text}>
