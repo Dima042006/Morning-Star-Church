@@ -178,6 +178,10 @@ export default function App() {
   const [keys, setKeys] = useState(() => ({ ...DEFAULT_KEYS, ...getStore(KEYS_KEY, {}) }));
   const [capture, setCapture] = useState(null);
   const [tab, setTab] = useState('search');
+  // режим пошуку: голос або ручний вибір книга → розділ → вірш
+  const [mode, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
+  const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
+  const [pick, setPick] = useState({ book: 0, chapter: 1 });
   const recognition = useRef(null);
   const listeningRef = useRef(false);
   const finalText = useRef('');
@@ -478,8 +482,40 @@ export default function App() {
             : 'Призначте кнопки пульта. Біблія Огієнка вже вбудована.'}</p>
 
           {tab === 'search' ? (
-            <div className="workspace">
+            <div className={'workspace' + (mode === 'manual' ? ' wide' : '')}>
               <section className="panel search-panel">
+                <div className="mode-tabs">
+                  <button className={mode === 'voice' ? 'on' : ''} onClick={() => switchMode('voice')}>◉ Голос</button>
+                  <button className={mode === 'manual' ? 'on' : ''} onClick={() => {
+                    const cur = preview || live;
+                    if (cur) setPick({ book: cur.book, chapter: cur.chapter });
+                    switchMode('manual');
+                  }}>☰ Вручну</button>
+                </div>
+                {mode === 'manual' ? (bible ? (
+                  <div className="picker" ref={(el) => { if (el && !el.dataset.done) { el.dataset.done = 1; setTimeout(() => el.querySelectorAll('.books .on, .chapters .on, .verses .on').forEach((x) => x.scrollIntoView({ block: 'center' })), 0); } }}>
+                    <div className="pick-col books">
+                      {bible.books.map((b, i) => (
+                        <button key={i} className={pick.book === i ? 'on' : ''} onClick={() => setPick({ book: i, chapter: 1 })}>
+                          <i>{i + 1}</i>{b.name}</button>))}
+                    </div>
+                    <div className="pick-col chapters">
+                      {bible.books[pick.book].chapters.map((_, c) => (
+                        <button key={c} className={pick.chapter === c + 1 ? 'on' : ''} onClick={() => setPick({ book: pick.book, chapter: c + 1 })}>{c + 1}</button>))}
+                    </div>
+                    <div className="pick-col verses" key={pick.book + '-' + pick.chapter}>
+                      {(bible.books[pick.book].chapters[pick.chapter - 1] || []).map((t, v) => {
+                        const label = toVerse(bible, { book: pick.book, chapter: pick.chapter, verse: v + 1, confidence: 1 }).label;
+                        const cls = (live && live.label === label ? ' live' : '') + (preview && preview.label === label ? ' on' : '');
+                        const make = () => toVerse(bible, { book: pick.book, chapter: pick.chapter, verse: v + 1, confidence: 1 });
+                        return t ? (
+                          <button key={v} className={cls} onClick={() => setPreview(make())} onDoubleClick={() => { const x = make(); setPreview(x); publish(x); }}>
+                            <i>{v + 1}</i><span>{t}</span></button>) : null;
+                      })}
+                    </div>
+                  </div>) : <div className="empty-results">Завантажую Біблію…</div>) : null}
+                {mode === 'manual' ? <div className="pick-hint">Один клік — у перегляд · Подвійний клік — одразу в LIVE</div> : null}
+                {mode === 'voice' ? <>
                 <div className="panel-head"><div><span className="step">01 / ВВЕДЕННЯ</span><h2>Голосовий пошук</h2></div>
                   <span className={'pill ' + (listening ? 'recording' : '')}>{listening ? '● СЛУХАЄ' : '● ОЧІКУЄ'}</span></div>
                 <div className="mic-area"><div className={'mic-icon ' + (listening ? 'pulse' : '')}>◉</div>
@@ -520,6 +556,7 @@ export default function App() {
                     </button>)) :
                     <div className="empty-results">Результати з’являться тут.<br /><small>Біблія Огієнка: {total.toLocaleString('uk-UA')} віршів.</small></div>}
                 </div>
+                </> : null}
               </section>
 
               <section className="panel preview-panel">

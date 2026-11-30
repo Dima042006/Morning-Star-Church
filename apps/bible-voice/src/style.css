@@ -123,3 +123,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .around-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 .around-row.current{background:rgba(127,179,154,.16);box-shadow:inset 3px 0 #7fb39a}
 .around-row.current b,.around-row.current span{opacity:1}
+/* ===== Ручний вибір: книга → розділ → вірш ===== */
+.mode-tabs{display:flex;gap:0;margin:-4px 0 22px;border:1px solid var(--line2);width:max-content}
+.mode-tabs button{border:0;background:transparent;color:var(--muted);padding:10px 18px;font-size:12px;font-weight:600;letter-spacing:.04em}
+.mode-tabs button.on{background:var(--red);color:#fff}
+.picker{display:grid;grid-template-columns:max-content 3.6em minmax(0,1fr);height:min(68vh,640px);border:1px solid var(--line)}
+.pick-col{overflow-y:auto;border-right:1px solid var(--line);scrollbar-width:thin}
+.pick-col:last-child{border-right:0}
+.pick-col button{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;background:none;color:var(--ink);font-size:13px;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.pick-col button:hover{background:var(--paper2)}
+.pick-col button.on{background:rgba(226,72,59,.18);box-shadow:inset 3px 0 var(--red)}
+.pick-col button i{font-style:normal;color:var(--faint);font-size:11px;min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
+.pick-col.books button{white-space:nowrap;padding-right:16px}
+.pick-col.chapters button{justify-content:center;padding:7px 0;font-variant-numeric:tabular-nums}
+.pick-col.verses button{user-select:none;line-height:1.5;padding:8px 14px}
+.pick-col.verses button span{color:var(--ink);opacity:.88}
+.pick-col.verses button.live{background:rgba(127,179,154,.16);box-shadow:inset 3px 0 #7fb39a}
+.pick-col.verses button.live.on{box-shadow:inset 3px 0 #7fb39a,inset -3px 0 var(--red)}
+.pick-hint{font-size:11px;color:var(--faint);margin-top:10px}
+.workspace.wide{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}
