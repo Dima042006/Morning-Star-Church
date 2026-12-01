@@ -156,3 +156,4 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .gear.on{background:var(--red);border-color:var(--red);color:#fff}
 .back-link{background:none;border:0;padding:0;margin:0 0 18px;color:var(--muted);font-size:13px}
 .back-link:hover{color:var(--ink)}
+.content{max-width:none;margin:0;padding:44px 42px 18px}@media(max-width:1200px){.content{padding:32px 24px}}
