@@ -316,6 +316,29 @@ html[data-ui] *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
   html[data-ui] .side-link{border:1px solid var(--line2);font-size:12px;letter-spacing:0;text-transform:none}
   html[data-ui] main{padding:14px 12px calc(var(--bar-h) + 70px)}
 }
+
+/* ===== без бокової панелі: звичайна верхня навігація ===== */
+html[data-ui] .app{grid-template-columns:1fr}
+html[data-ui] .side{position:sticky;top:0;z-index:20;height:52px;flex-direction:row;align-items:center;gap:16px;padding:0 20px;
+  border-right:0;border-bottom:1px solid var(--line);background:var(--bar-bg)}
+html[data-ui] .side-sep,html[data-ui] .brand small{display:none}
+html[data-ui] .brand{padding:0;flex:none}
+html[data-ui] .brand .star{width:20px;height:20px}
+html[data-ui] .tabs{flex-direction:row;gap:2px;margin:0 auto;background:var(--seg);border-radius:9px;padding:2px}
+html[data-ui] .tabs button{width:auto;padding:5px 16px;font-size:13px;border-radius:7px;white-space:nowrap}
+html[data-ui] .tabs button i{display:none}
+html[data-ui] .tabs button:hover{background:transparent}
+html[data-ui] .tabs button.on{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+html[data-ui] .side-link{width:auto;flex:none;padding:5px 12px;border:1px solid var(--line2);border-radius:7px;background:var(--ctl);box-shadow:var(--shadow);font-size:13px}
+html[data-ui] .side-link i{display:none}
+html[data-ui] .bar{left:0}
+html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
+@media (max-width:860px){
+  html[data-ui] .side{height:auto;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px}
+  html[data-ui] .tabs{order:3;width:100%;margin:0}
+  html[data-ui] .tabs button{flex:1;padding:6px 4px}
+  html[data-ui] .side-link{margin-left:auto}
+}
 </style>
 </head>
 <body>
