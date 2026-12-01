@@ -523,7 +523,7 @@ export default function App() {
                   </div>) : <div className="empty-results">Завантажую Біблію…</div>) : null}
                 {mode === 'manual' ? <div className="pick-hint">Один клік — у перегляд · Подвійний клік — одразу в LIVE</div> : null}
                 {mode === 'voice' ? <>
-                <div className="panel-head"><div><span className="step">01 / ВВЕДЕННЯ</span><h2>Голосовий пошук</h2></div>
+                <div className="panel-head"><div><h2>Голосовий пошук</h2></div>
                   <span className={'pill ' + (listening ? 'recording' : '')}>{listening ? '● СЛУХАЄ' : '● ОЧІКУЄ'}</span></div>
                 <div className="mic-area"><div className={'mic-icon ' + (listening ? 'pulse' : '')}>◉</div>
                   <div><strong>{listening ? 'Слухаю проповідь' : 'Готовий до вашого голосу'}</strong>
@@ -551,7 +551,7 @@ export default function App() {
                   <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ів 3 16 · пс 23 · або уривок своїми словами" />
                   <button type="submit" disabled={!bible}>Знайти ↗</button>
                 </form>
-                <div className="panel-head result-head"><div><span className="step">02 / РЕЗУЛЬТАТИ</span><h2>Знайдені вірші</h2></div>
+                <div className="panel-head result-head"><div><h2>Знайдені вірші</h2></div>
                   <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
                 <div className="results">
                   {results.length ? results.map((v, i) => (
@@ -566,7 +566,7 @@ export default function App() {
 
               <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
                 {mode !== 'manual' ? <>
-                <div className="panel-head"><div><span className="step">03 / ПЕРЕВІРКА</span><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
+                <div className="panel-head"><div><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
                 <div className="verse-card">
                   <div className="verse-card-head"><StarMark size={25} dark /><span>СВЯТЕ ПИСЬМО</span></div>
                   {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{preview.text}»</blockquote></>
@@ -576,7 +576,7 @@ export default function App() {
                 <button className="publish" disabled={!preview} onClick={() => publish(preview)}>ПОКАЗАТИ У LIVE <span>↗ {keyName(keys.publish)}</span></button>
                 </> : null}
                 <div className="live-section">
-                  <div className="panel-head"><div>{mode !== 'manual' ? <span className="step">04 / ТРАНСЛЯЦІЯ</span> : null}<h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
+                  <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
                   <div className="live-card">{live ? <><strong>{live.label}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">Поруч · клік — одразу в LIVE</div>
@@ -594,21 +594,21 @@ export default function App() {
             </div>
           ) : (
             <div className="settings-grid">
-              <section className="panel"><span className="step">01 / ПУЛЬТ</span><h2>Кнопки</h2>
+              <section className="panel"><h2>Кнопки</h2>
                 <p className="settings-copy">Натисніть «Призначити», потім потрібну кнопку на пульті чи клавіатурі.</p>
                 {Object.keys(KEY_LABELS).map((k) => (
                   <div className="key-line" key={k}><div><b>{KEY_LABELS[k]}</b><small>{keyName(keys[k])}</small></div>
                     <button className="outline" onClick={() => setCapture(k)}>{capture === k ? 'Натисніть кнопку…' : 'Призначити'}</button></div>))}
                 <p className="hint">Презентер: «вперед/назад» = PgDn/PgUp — гортають вірші; кнопка «чорний екран» (.) — очищає LIVE. Працює і коли активне вікно LIVE на проєкторі. Стрілки ← → теж гортають. Кнопки не спрацьовують, поки курсор у полі введення.</p>
               </section>
-              <section className="panel"><span className="step">РЕЖИМ СПІКЕРА</span><h2>Презентер на кафедрі</h2>
+              <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
                 <label className="key-line"><div><b>Увімкнути режим спікера</b><small>{speakerMode ? 'увімкнено' : 'вимкнено — презентер гортає вірші як звичайно'}</small></div>
                   <input type="checkbox" checked={speakerMode} onChange={(e) => { const on = e.target.checked; setSpeakerMode(on); localStorage.setItem('bv-speaker', on ? 'on' : 'off'); if (on && !listeningRef.current && bible) start(); }} /></label>
                 <div className="format"><b>Кнопки презентера в цьому режимі</b>
                   <code>«Вперед» — показати щойно названий вірш; ще раз — наступний вірш · «Назад» — прибрати з екрана і перестати слухати</code></div>
               </section>
-              <section className="panel"><span className="step">02 / ПРОЄКТОР</span><h2>Екран для LIVE</h2>
+              <section className="panel"><h2>Екран для LIVE</h2>
                 <p className="settings-copy">Chrome спитає дозвіл «Керувати вікнами на всіх екранах» — дозвольте. Тоді кнопка «На проєктор» сама відкриває вірш на другому екрані.</p>
                 <button className="outline" onClick={loadScreens}>Знайти екрани</button>
                 {screens && !screens.length ? <p className="hint">Браузер не дав список екранів. Перевірте, що це Chrome і проєктор підключено в режимі «Розширити».</p> : null}
@@ -617,7 +617,7 @@ export default function App() {
                     <input type="radio" name="scr" checked={screenSel ? screenSel === n : !n.endsWith('(основний)')} onChange={() => { setScreenSel(n); localStorage.setItem(SCREEN_KEY, n); }} /></label>)) : null}
                 <button className="publish" onClick={openLive}>ВИВЕСТИ НА ПРОЄКТОР <span>▣</span></button>
               </section>
-              <section className="panel"><span className="step">03 / ШІ</span><h2>Помічник Gemini</h2>
+              <section className="panel"><h2>Помічник Gemini</h2>
                 <p className="settings-copy">Коли проповідник називає книгу, а програма не розібрала числа, або каже «Тимофію» без «перше/друге», — останні речення йдуть у Gemini, і він підказує вірш. Позначка «✦ ШІ» у результатах.</p>
                 <label className="key-line"><div><b>Використовувати ШІ</b><small>{ai.key ? 'ключ доступу є' : 'потрібен ключ доступу'}</small></div>
                   <input type="checkbox" checked={ai.enabled} onChange={(e) => { setAiEnabled(e.target.checked); setAi(aiConfig()); }} /></label>
@@ -633,7 +633,7 @@ export default function App() {
                 }}>Перевірити ШІ</button>
                 {aiState && aiState !== 'думає' ? <p className="hint">{aiState}</p> : aiState ? <p className="hint">Чекаю відповідь…</p> : null}
               </section>
-              <section className="panel"><span className="step">04 / БІБЛІЯ</span><h2>Текст для пошуку</h2>
+              <section className="panel"><h2>Текст для пошуку</h2>
                 <p className="settings-copy">Вбудовано повний переклад Івана Огієнка (суспільне надбання). Нумерація псалмів — як у виданнях Огієнка: «Господь — то мій Пастир» = Псалом 23.</p>
                 <div className="db-number">{total.toLocaleString('uk-UA')} <span>віршів у базі</span></div>
                 <div className="format"><b>Як відкрити екран для проєктора</b>
