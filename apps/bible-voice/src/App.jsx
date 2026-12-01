@@ -484,7 +484,6 @@ export default function App() {
 
       <main className="main">
         <header className="topbar">
-          <span>ПАНЕЛЬ ОПЕРАТОРА <b>/ {tab === 'search' ? 'ПОШУК' : 'НАЛАШТУВАННЯ'}</b></span>
           <div className="top-status">
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
             <span className="status" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</span>
