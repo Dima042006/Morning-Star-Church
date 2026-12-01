@@ -475,7 +475,6 @@ export default function App() {
     <div className="app">
       <main className="main">
         <header className="topbar">
-          <button className="top-brand" onClick={() => setTab('search')} title="Пошук"><StarMark size={22} dark /><b>BIBLE VOICE</b></button>
           <div className="top-status">
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
             <span className="status" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</span>
