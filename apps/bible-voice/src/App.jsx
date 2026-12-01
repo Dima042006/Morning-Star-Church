@@ -568,10 +568,8 @@ export default function App() {
                 {mode !== 'manual' ? <>
                 <div className="panel-head"><div><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
                 <div className="verse-card">
-                  <div className="verse-card-head"><StarMark size={25} dark /><span>СВЯТЕ ПИСЬМО</span></div>
                   {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{preview.text}»</blockquote></>
                     : <div className="verse-placeholder">Оберіть вірш із результатів, щоб побачити його тут.</div>}
-                  <div className="verse-card-bottom">ПЕРЕКЛАД ОГІЄНКА <span>✦</span></div>
                 </div>
                 <button className="publish" disabled={!preview} onClick={() => publish(preview)}>ПОКАЗАТИ У LIVE <span>↗ {keyName(keys.publish)}</span></button>
                 </> : null}

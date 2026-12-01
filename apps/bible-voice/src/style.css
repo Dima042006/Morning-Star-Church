@@ -162,3 +162,4 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .main{padding-bottom:30px}
 .status-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;height:28px;line-height:28px;padding:0 42px;font-size:11px;color:var(--faint);background:var(--bg);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status-bar .ai-state{opacity:.8}
+.verse-card .verse-reference{margin-top:0}.verse-card{min-height:200px}
