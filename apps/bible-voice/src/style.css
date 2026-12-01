@@ -164,3 +164,5 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .status-bar .ai-state{opacity:.8}
 .verse-card .verse-reference{margin-top:0}.verse-card{min-height:200px}
 .result{user-select:none}
+/* білий фон на весь екран, коли є вірш — без чорних смуг на моніторі/проєкторі 16:9 */
+.screen:has(.stage:not(.stage--empty)){background:#fff}
