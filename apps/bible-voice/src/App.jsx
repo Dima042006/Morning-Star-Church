@@ -488,11 +488,6 @@ export default function App() {
 
         <div className="content">
           {tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
-          <div className="eyebrow"><i /> BIBLE VOICE / {tab === 'search' ? '01 — ПОШУК ПИСАННЯ' : '02 — НАЛАШТУВАННЯ'}</div>
-          <h1>{tab === 'search' ? 'СЛОВО.' : 'КЕРУВАННЯ.'}<br /><em>{tab === 'search' ? 'У ПОТРІБНИЙ МОМЕНТ.' : 'БЕЗ ЗАЙВОГО.'}</em></h1>
-          <p className="intro">{tab === 'search'
-            ? 'Увімкніть слухання — програма сама знайде вірші, які називає проповідник. Перевірте і покажіть у LIVE.'
-            : 'Призначте кнопки пульта. Біблія Огієнка вже вбудована.'}</p>
 
           {tab === 'search' ? (
             <div className={'workspace' + (mode === 'manual' ? ' wide' : '')}>
