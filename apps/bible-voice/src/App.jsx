@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
 import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned } from './lib/parser.js';
+import { getTheme, setTheme as saveTheme } from './lib/theme.js';
 import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
 import { makeSearch } from './lib/search.js';
@@ -178,6 +179,8 @@ export default function App() {
   const [keys, setKeys] = useState(() => ({ ...DEFAULT_KEYS, ...getStore(KEYS_KEY, {}) }));
   const [capture, setCapture] = useState(null);
   const [tab, setTab] = useState('search');
+  const [theme, setThemeState] = useState(getTheme);
+  const chooseTheme = (t) => { setThemeState(t); saveTheme(t); };
   // режим пошуку: голос або ручний вибір книга → розділ → вірш
   const [mode, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
@@ -571,7 +574,7 @@ export default function App() {
                   {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{preview.text}»</blockquote></>
                     : <div className="verse-placeholder">Оберіть вірш із результатів, щоб побачити його тут.</div>}
                 </div>
-                <button className="publish" disabled={!preview} onClick={() => publish(preview)}>ПОКАЗАТИ У LIVE <span>↗ {keyName(keys.publish)}</span></button>
+                <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
                 </> : null}
                 <div className="live-section">
                   <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
@@ -599,6 +602,13 @@ export default function App() {
                     <button className="outline" onClick={() => setCapture(k)}>{capture === k ? 'Натисніть кнопку…' : 'Призначити'}</button></div>))}
                 <p className="hint">Презентер: «вперед/назад» = PgDn/PgUp — гортають вірші; кнопка «чорний екран» (.) — очищає LIVE. Працює і коли активне вікно LIVE на проєкторі. Стрілки ← → теж гортають. Кнопки не спрацьовують, поки курсор у полі введення.</p>
               </section>
+              <section className="panel"><h2>Вигляд</h2>
+                <p className="settings-copy">Тема панелі оператора. Екран на проєкторі не змінюється.</p>
+                <div className="theme-seg">
+                  {[['system', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']].map(([k, n]) => (
+                    <button key={k} className={theme === k ? 'on' : ''} onClick={() => chooseTheme(k)}>{n}</button>))}
+                </div>
+              </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
                 <label className="key-line"><div><b>Увімкнути режим спікера</b><small>{speakerMode ? 'увімкнено' : 'вимкнено — презентер гортає вірші як звичайно'}</small></div>
@@ -613,7 +623,7 @@ export default function App() {
                 {screens && screens.length ? screens.map((n) => (
                   <label className="key-line" key={n}><div><b>{n}</b></div>
                     <input type="radio" name="scr" checked={screenSel ? screenSel === n : !n.endsWith('(основний)')} onChange={() => { setScreenSel(n); localStorage.setItem(SCREEN_KEY, n); }} /></label>)) : null}
-                <button className="publish" onClick={openLive}>ВИВЕСТИ НА ПРОЄКТОР <span>▣</span></button>
+                <button className="publish" onClick={openLive}>Вивести на проєктор <span>▣</span></button>
               </section>
               <section className="panel"><h2>Помічник Gemini</h2>
                 <p className="settings-copy">Коли проповідник називає книгу, а програма не розібрала числа, або каже «Тимофію» без «перше/друге», — останні речення йдуть у Gemini, і він підказує вірш. Позначка «✦ ШІ» у результатах.</p>

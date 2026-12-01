@@ -1,0 +1,139 @@
+/* =========================================================================
+   Інтерфейс оператора у стилі macOS — світла і темна тема.
+   Діє лише на html[data-theme] (сторінка оператора). Вікно LIVE (.screen/.stage) не чіпаємо.
+   ========================================================================= */
+html[data-theme=light]{
+  --bg:#f5f5f7;--paper:#ffffff;--paper2:#f2f2f4;--ctl:#ffffff;--seg:rgba(118,118,128,.12);--seg-on:#ffffff;
+  --line:rgba(0,0,0,.09);--line2:rgba(0,0,0,.16);--ink:#1d1d1f;--muted:#6e6e73;--faint:#a1a1a6;
+  --accent:#007aff;--accent-ink:#ffffff;--accent-soft:rgba(0,122,255,.12);--red:#ff3b30;--green:#28a745;--green-soft:rgba(52,199,89,.14);
+  --bar:rgba(246,246,248,.78);--shadow:0 1px 2px rgba(0,0,0,.05),0 1px 1px rgba(0,0,0,.03);--ring:0 0 0 3.5px rgba(0,122,255,.28);
+  color-scheme:light;
+}
+html[data-theme=dark]{
+  --bg:#1c1c1e;--paper:#262628;--paper2:#2f2f32;--ctl:#3a3a3c;--seg:rgba(118,118,128,.24);--seg-on:#636366;
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--ink:#f5f5f7;--muted:#a1a1a6;--faint:#6e6e73;
+  --accent:#0a84ff;--accent-ink:#ffffff;--accent-soft:rgba(10,132,255,.2);--red:#ff453a;--green:#30d158;--green-soft:rgba(48,209,88,.16);
+  --bar:rgba(30,30,32,.75);--shadow:0 1px 2px rgba(0,0,0,.3);--ring:0 0 0 3.5px rgba(10,132,255,.4);
+  color-scheme:dark;
+}
+html[data-theme]{background:var(--bg)}
+html[data-theme] :is(body,#root,.app,.main){background:var(--bg);color:var(--ink)}
+html[data-theme] :is(.app,.app button,.app input,.app select,.app textarea){
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Onest,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+html[data-theme] .app{font-size:13px}
+
+/* ---- Панель інструментів зверху (як тулбар вікна Mac) ---- */
+html[data-theme] .topbar{position:sticky;top:0;z-index:30;height:52px;padding:0 20px;background:var(--bar);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);
+  color:var(--muted);font-size:12px;letter-spacing:0;font-weight:500}
+html[data-theme] .top-status{color:var(--muted);font-size:12px;font-weight:500}
+html[data-theme] .top-dot{background:var(--green);width:8px;height:8px}
+html[data-theme] .speaker-chip{border:0;border-radius:999px;background:var(--green-soft);color:var(--green);padding:4px 10px;font-weight:600}
+html[data-theme] .top-actions{gap:8px}
+html[data-theme] .outline,html[data-theme] .outline.small{border:1px solid var(--line2);border-radius:7px;background:var(--ctl);color:var(--ink);
+  padding:6px 12px;font-size:12.5px;font-weight:500;box-shadow:var(--shadow)}
+html[data-theme] .outline:hover{border-color:var(--line2);filter:brightness(.97)}
+html[data-theme=dark] .outline:hover{filter:brightness(1.15)}
+html[data-theme] .outline kbd{display:inline;margin:0 0 0 6px;opacity:.5}
+html[data-theme] .gear{width:32px;height:30px;border-radius:7px;border:1px solid var(--line2);background:var(--ctl);color:var(--muted);font-size:17px;box-shadow:var(--shadow)}
+html[data-theme] .gear:hover{color:var(--ink);transform:none}
+html[data-theme] .gear.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---- Робоча зона ---- */
+html[data-theme] .content{padding:20px 20px 16px}
+html[data-theme] .workspace{gap:16px}
+html[data-theme] .panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+html[data-theme] .panel h2{font-family:inherit;font-size:17px;font-weight:650;text-transform:none;letter-spacing:-.01em;margin:0;color:var(--ink)}
+html[data-theme] .panel-head{min-height:28px}
+html[data-theme] .pill{border-radius:999px;background:var(--seg);color:var(--muted);letter-spacing:0;font-size:11px;font-weight:600;padding:4px 10px}
+html[data-theme] .pill.recording{background:rgba(255,59,48,.14);color:var(--red)}
+html[data-theme] .live-dot{color:var(--red);letter-spacing:0;font-size:11px;font-weight:600}
+html[data-theme] .back-link{color:var(--accent);font-size:13px;font-weight:500;margin-bottom:14px}
+
+/* сегментований перемикач Голос / Вручну */
+html[data-theme] .mode-tabs{border:0;background:var(--seg);border-radius:9px;padding:2px;margin:0 0 16px;gap:2px}
+html[data-theme] .mode-tabs button{border-radius:7px;padding:5px 18px;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--ink)}
+html[data-theme] .mode-tabs button.on{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+
+/* кнопки */
+html[data-theme] :is(.primary,.publish){background:var(--accent);color:#fff;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:0;box-shadow:var(--shadow)}
+html[data-theme] :is(.primary,.publish):hover:not(:disabled){background:var(--accent);filter:brightness(1.08)}
+html[data-theme] .publish{padding:12px 16px;margin-top:12px}
+html[data-theme] .dark{background:var(--ctl);color:var(--ink);border:1px solid var(--line2);border-radius:8px;font-weight:500;box-shadow:var(--shadow)}
+html[data-theme] .dark:hover:not(:disabled){border-color:var(--line2);filter:brightness(.97)}
+html[data-theme] kbd{opacity:.55}
+html[data-theme] .two-buttons{gap:8px}
+
+/* мікрофон */
+html[data-theme] .mic-area{background:var(--paper2);border:0;border-radius:10px;margin-top:16px}
+html[data-theme] .mic-icon{border-color:var(--line2);color:var(--red)}
+html[data-theme] .mic-diag{border:0;border-radius:10px;background:var(--paper2)}
+html[data-theme] .mic-chips i{border-radius:999px;border-color:var(--line2);letter-spacing:0;text-transform:none}
+html[data-theme] .mic-chips i.on{border-color:var(--green);color:var(--green)}
+html[data-theme] .mic-meter{border-radius:4px;background:var(--seg)}
+html[data-theme] .divider-label{color:var(--faint);letter-spacing:.02em;font-weight:600}
+html[data-theme] .divider-label:after{background:var(--line)}
+
+/* поле пошуку */
+html[data-theme] .search-form{border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--ctl);box-shadow:var(--shadow)}
+html[data-theme] .search-form:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
+html[data-theme] .search-form input{background:transparent;color:var(--ink);font-size:13px;padding:10px 12px}
+html[data-theme] .search-form button{background:transparent;color:var(--accent);border-left:1px solid var(--line);font-weight:600}
+
+/* знайдені вірші */
+html[data-theme] .result-head{border-top-color:var(--line);margin-top:20px;padding-top:16px}
+html[data-theme] .count{font-family:inherit;font-weight:600;color:var(--faint);font-size:20px}
+html[data-theme] .result{background:var(--paper);border:1px solid var(--line);border-radius:10px}
+html[data-theme] .result:hover{background:var(--paper2)}
+html[data-theme] .result.selected{border-color:var(--accent);background:var(--accent-soft)}
+html[data-theme] .result-top span{color:var(--faint)}
+html[data-theme] .result p{color:var(--muted)}
+
+/* перегляд і ефір */
+html[data-theme] .verse-card{border-radius:10px;border:1px solid var(--line2);overflow:hidden}
+html[data-theme] .verse-reference{font-family:inherit;font-weight:700;letter-spacing:-.01em}
+html[data-theme] .live-card{background:var(--paper2);border:0;border-radius:10px;color:var(--muted)}
+html[data-theme] .live-card strong{color:var(--ink);font-size:13px}
+html[data-theme] .live-section{margin-top:22px}
+
+/* сусідні вірші */
+html[data-theme] .around{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+html[data-theme] .around-head{letter-spacing:0;text-transform:none;font-weight:600;color:var(--muted);opacity:1;border-bottom-color:var(--line)}
+html[data-theme] .around-row{border-bottom-color:var(--line)}
+html[data-theme] .around-row:hover{background:var(--paper2)}
+html[data-theme] .around-row.current{background:var(--green-soft);box-shadow:inset 3px 0 var(--green)}
+
+/* ---- Ручний вибір — як колонки у Finder ---- */
+html[data-theme] .picker{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+html[data-theme] .pick-col{border-right:1px solid var(--line)}
+html[data-theme] .pick-col button{border-bottom:0;border-radius:6px;margin:1px 5px;width:calc(100% - 10px);padding:6px 10px;color:var(--ink);font-size:13px}
+html[data-theme] .pick-col.chapters button{padding:6px 0}
+html[data-theme] .pick-col.verses button{padding:8px 12px;line-height:1.5}
+html[data-theme] .pick-col button:hover{background:var(--paper2)}
+html[data-theme] .pick-col button.on{background:var(--accent);color:#fff;box-shadow:none}
+html[data-theme] .pick-col button.on i,html[data-theme] .pick-col button.on span{color:#fff;opacity:1}
+html[data-theme] .pick-col button i{color:var(--faint)}
+html[data-theme] .pick-col.verses button.live{background:var(--green-soft);box-shadow:inset 3px 0 var(--green)}
+html[data-theme] .pick-col.verses button.live.on{background:var(--accent);box-shadow:inset 3px 0 var(--green)}
+html[data-theme] .pick-hint{color:var(--faint)}
+
+/* ---- Налаштування ---- */
+html[data-theme] .settings-grid{gap:16px}
+html[data-theme] .settings-copy{color:var(--muted);margin:10px 0 14px;font-size:13px;line-height:1.6}
+html[data-theme] .key-line{border-top-color:var(--line);padding:12px 0}
+html[data-theme] .key-line small,html[data-theme] .hint{color:var(--faint)}
+html[data-theme] .format code{background:var(--paper2);border:0;border-radius:8px;color:var(--muted)}
+html[data-theme] .db-number{font-family:inherit;font-weight:700}
+html[data-theme] input[type=checkbox],html[data-theme] input[type=radio]{accent-color:var(--accent)}
+html[data-theme] .theme-seg{display:inline-flex;background:var(--seg);border-radius:9px;padding:2px;gap:2px;margin-top:6px}
+html[data-theme] .theme-seg button{border:0;background:transparent;border-radius:7px;padding:6px 16px;font-size:12.5px;font-weight:500;color:var(--ink)}
+html[data-theme] .theme-seg button.on{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* ---- Рядок стану внизу ---- */
+html[data-theme] .status-bar{background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);
+  color:var(--faint);padding:0 20px;font-size:11.5px}
+html[data-theme] .ai-state{color:var(--faint)}
+
+/* тонкі смуги прокрутки */
+html[data-theme] .app *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
