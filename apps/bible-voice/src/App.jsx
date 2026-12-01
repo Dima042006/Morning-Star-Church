@@ -589,10 +589,6 @@ export default function App() {
                 <div className="live-section">
                   <div className="panel-head"><div>{mode !== 'manual' ? <span className="step">04 / ТРАНСЛЯЦІЯ</span> : null}<h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
                   <div className="live-card">{live ? <><strong>{live.label}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
-                  <div className="step-buttons">
-                    <button className="dark" disabled={!live && !preview} onClick={() => step(-1)}>◀ Попередній вірш <kbd>{keyName(keys.prev)}</kbd></button>
-                    <button className="dark" disabled={!live && !preview} onClick={() => step(1)}>Наступний вірш ▶ <kbd>{keyName(keys.next)}</kbd></button>
-                  </div>
                   {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">Поруч · клік — одразу в LIVE</div>
                     {around.map((v) => (
