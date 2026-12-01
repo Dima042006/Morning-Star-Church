@@ -137,3 +137,64 @@ html[data-theme] .ai-state{color:var(--faint)}
 
 /* тонкі смуги прокрутки */
 html[data-theme] .app *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+
+/* =================== Голосовий режим — новий вигляд =================== */
+.voice{display:flex;flex-direction:column;gap:12px}
+.listen-bar{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--paper2);border:1px solid var(--line)}
+.listen-bar.on{background:color-mix(in srgb,var(--red) 7%,var(--paper2));border-color:color-mix(in srgb,var(--red) 30%,var(--line))}
+.mic-btn{flex:none;width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .15s,background .2s}
+.mic-btn:hover:not(:disabled){transform:scale(1.05)}
+.listen-bar.on .mic-btn{background:var(--red);box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent);animation:micpulse 1.6s infinite}
+@keyframes micpulse{70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.mic-stop{width:16px;height:16px;border-radius:3px;background:#fff}
+.listen-info{display:flex;flex-direction:column;gap:2px;min-width:110px}
+.listen-info b{font-size:15px;font-weight:650;color:var(--ink)}
+.listen-info small{font-size:12px;color:var(--muted);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave{flex:1;min-width:60px;height:34px;display:flex;align-items:center;gap:3px}
+.wave i{flex:1;max-width:4px;border-radius:2px;background:var(--faint);opacity:.55;transition:height .12s ease}
+.listen-bar.on .wave i{background:var(--red);opacity:.85}
+.listen-chips{display:flex;gap:6px;flex:none}
+.listen-chips i{font-style:normal;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--seg);color:var(--faint)}
+.listen-chips i.on{background:var(--green-soft);color:var(--green)}
+.listen-chips i.on::before{content:'✓ '}
+.listen-warn{font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:9px;background:rgba(255,159,10,.14);color:#c77c00}
+html[data-theme=dark] .listen-warn{color:#ffb340}
+.spot{display:flex;align-items:center;gap:8px;padding:0 12px;height:38px;border-radius:9px;background:var(--ctl);border:1px solid var(--line2);color:var(--muted);box-shadow:var(--shadow)}
+.spot:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
+.spot input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:13.5px}
+.spot input::placeholder{color:var(--faint)}
+.spot-clear{border:0;background:var(--seg);color:var(--muted);width:18px;height:18px;border-radius:50%;font-size:10px;display:grid;place-items:center;padding:0}
+.voice-cols{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:min(60vh,560px)}
+.vcol{display:flex;flex-direction:column;min-height:0;min-width:0}
+.vcol+.vcol{border-left:1px solid var(--line)}
+.vcol-head{flex:none;display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);padding:9px 14px;border-bottom:1px solid var(--line);background:var(--paper2)}
+.vcol-head span{color:var(--faint)}
+.transcript{flex:1;overflow-y:auto;padding:14px 16px;scroll-behavior:smooth}
+.transcript p{margin:0;font-size:15px;line-height:1.65;color:var(--ink)}
+.transcript .interim{color:var(--faint)}
+.vempty{margin:auto;text-align:center;color:var(--faint);font-size:13px;line-height:1.7;padding:40px 20px}
+.vempty small{font-size:12px}
+.feed{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px}
+.fcard{text-align:left;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:10px 12px;user-select:none;width:100%}
+.fcard:hover{background:var(--paper2)}
+.fcard-top{display:flex;align-items:baseline;gap:8px}
+.fcard-top strong{font-size:15px;font-weight:650}
+.fcard-top time{margin-left:auto;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.tag{font-style:normal;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--seg);color:var(--muted)}
+.tag.live{background:var(--red);color:#fff}
+.fcard p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fcard.newest{animation:fin .35s ease}
+@keyframes fin{from{opacity:0;transform:translateY(-6px)}}
+.fcard.live{box-shadow:inset 3px 0 var(--green)}
+.fcard.on{background:var(--accent);color:#fff}
+.fcard.on p,.fcard.on time{color:rgba(255,255,255,.85)}
+.fcard.on .tag{background:rgba(255,255,255,.22);color:#fff}
+.fcard.on .tag.live{background:#fff;color:var(--red)}
+@media(max-width:1100px){.listen-chips{display:none}.voice-cols{grid-template-columns:1fr;height:auto}.vcol+.vcol{border-left:0;border-top:1px solid var(--line)}.transcript{max-height:200px}.feed{max-height:420px}}
+/* праву колонку тримаємо компактною */
+html[data-theme] .verse-card{min-height:160px;padding:20px 22px}
+html[data-theme] .verse-card .verse-reference{font-size:24px}
+html[data-theme] .verse-card blockquote{font-size:16px;line-height:1.6;margin:8px 0 4px;max-height:34vh;overflow-y:auto}
+html[data-theme] .live-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wave{justify-content:flex-start}

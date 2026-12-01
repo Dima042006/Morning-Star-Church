@@ -170,7 +170,7 @@ export default function App() {
   const [bible, setBible] = useState(null);
   const searchRef = useRef(null);
   const [query, setQuery] = useState('');
-  const [transcript, setTranscript] = useState('');
+  const [transcript, setTranscript] = useState({ f: '', i: '' });   // f — остаточно розпізнане, i — ще «на льоту»
   const [results, setResults] = useState([]);
   const [preview, setPreview] = useState(null);
   const [live, setLive] = useState(() => getStore(LIVE_KEY, null));
@@ -227,10 +227,10 @@ export default function App() {
     const fresh = refs.filter((r) => !(seen.current.get(r.label) > now - 60000));
     if (!fresh.length) return;
     fresh.forEach((r) => seen.current.set(r.label, now));
-    const verses = fresh.map((r) => toVerse(bible, r));
+    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.ctx ? 'з контексту' : 'голос' }));
     setResults((prev) => {
       const next = [...verses.reverse(), ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
-      return next.slice(0, 12);
+      return next.slice(0, 30);
     });
     setPreview(verses[0]);
     setStatus(`Почуто: ${verses.map((v) => v.label).join(', ')}`);
@@ -251,6 +251,12 @@ export default function App() {
     if (aiPending.current) { const t = aiPending.current; aiPending.current = false; runAI(t); }
   }, [bible, addDetected]);
 
+  // результати пошуку з клавіатури додаються зверху стрічки, а не стирають знайдене з голосу
+  const pushResults = (list, src) => {
+    const now = Date.now();
+    const l = list.map((v) => ({ ...v, at: now, src: v.ai ? 'ШІ' : src }));
+    setResults((prev) => [...l, ...prev.filter((p) => !l.some((v) => v.label === p.label))].slice(0, 30));
+  };
   const runSearch = (text) => {
     if (!bible) return;
     const q = text.trim();
@@ -263,13 +269,13 @@ export default function App() {
       askAI(q, bible).then((refs) => {
         const l = refs.map((r) => toVerse(bible, r));
         if (!l.length) { setStatus('ШІ теж не знайшов посилання'); return; }
-        setResults(l); setPreview(l[0]); setStatus(`ШІ знайшов: ${l.map((v) => v.label).join(', ')}`);
+        pushResults(l.map((v) => ({ ...v, ai: true })), 'ШІ'); setPreview(l[0]); setStatus(`ШІ знайшов: ${l.map((v) => v.label).join(', ')}`);
       }).catch((e) => setStatus('ШІ: ' + e.message));
       return;
     }
     if (!list.length) list = searchRef.current(q).map((r) => toVerse(bible, r, r.confidence));
-    setResults(list);
-    setPreview(list[0] || null);
+    if (list.length) pushResults(list, 'пошук');
+    if (list.length) setPreview(list[0]);
     setStatus(list.length ? `Знайдено: ${list.length}` : 'Нічого не знайдено. Спробуйте «Івана 3 16» або кілька слів з вірша.');
     // уривок без посилання: ШІ впізнає вірш навіть за переказом чи іншим перекладом
     if (!refs.length && ai.enabled && ai.key && q.split(/\s+/).length >= 3) {
@@ -281,7 +287,7 @@ export default function App() {
         if (!aiList.length) { setStatus(list.length ? `Знайдено: ${list.length} · ШІ нічого не додав` : 'Ні пошук, ні ШІ не знайшли цей уривок'); return; }
         const seen = new Set(aiList.map((v) => v.label));
         const merged = aiList.concat(list.filter((v) => !seen.has(v.label)));
-        setResults(merged); setPreview(merged[0]);
+        pushResults(merged, 'пошук'); setPreview(merged[0]);
         setStatus(`ШІ впізнав: ${aiList.map((v) => v.label).join(', ')}`);
       }).catch((e) => setStatus((list.length ? `Знайдено: ${list.length} · ` : '') + 'ШІ: ' + e.message));
     }
@@ -302,7 +308,7 @@ export default function App() {
     if (!SR) { setStatus('Тут немає розпізнавання мови. Відкрийте в Google Chrome.'); return; }
     finalText.current = '';
     seen.current = new Map();
-    setTranscript('');
+    setTranscript({ f: '', i: '' });
     setDiag({ ...EMPTY_DIAG, hint: isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
     peak.current = 0; lastResultAt.current = Date.now(); soundSince.current = 0;
     meter.current?.stop();
@@ -341,7 +347,7 @@ export default function App() {
         newFinal = finalText.current.slice(-(newFinal.length + 80));
         finalText.current = finalText.current.slice(-1500);
         const all = (finalText.current + interim).trim();
-        setTranscript(all.slice(-400));
+        setTranscript({ f: finalText.current.slice(-1400), i: interim });
         if (!hasFinal) return;
         const refs = findReferences(finalText.current.slice(-300), bible);   // лише остаточно розпізнаний текст
         addDetected(refs);
@@ -492,7 +498,7 @@ export default function App() {
           {tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
 
           {tab === 'search' ? (
-            <div className={'workspace' + (mode === 'manual' ? ' wide' : '')}>
+            <div className="workspace wide">
               <section className="panel search-panel">
                 <div className="mode-tabs">
                   <button className={mode === 'voice' ? 'on' : ''} onClick={() => switchMode('voice')}>◉ Голос</button>
@@ -525,46 +531,70 @@ export default function App() {
                     </div>
                   </div>) : <div className="empty-results">Завантажую Біблію…</div>) : null}
                 {mode === 'manual' ? <div className="pick-hint">Один клік — у перегляд · Подвійний клік — одразу в LIVE</div> : null}
-                {mode === 'voice' ? <>
-                <div className="panel-head"><div><h2>Голосовий пошук</h2></div>
-                  <span className={'pill ' + (listening ? 'recording' : '')}>{listening ? '● СЛУХАЄ' : '● ОЧІКУЄ'}</span></div>
-                <div className="mic-area"><div className={'mic-icon ' + (listening ? 'pulse' : '')}>◉</div>
-                  <div><strong>{listening ? 'Слухаю проповідь' : 'Готовий до вашого голосу'}</strong>
-                    <p>{transcript ? `…${transcript.slice(-160)}` : '«Івана три шістнадцять», «Римлян, восьмий розділ, двадцять восьмий вірш»'}</p></div></div>
-                {(listening || diag.hint || diag.device) ? (
-                  <div className="mic-diag" role="status">
-                    <div className="mic-diag-top">
-                      <span>Мікрофон: <b>{diag.device || '…'}</b></span>
-                      <span className="mic-chips">
-                        <i className={diag.mic ? 'on' : ''}>мікрофон</i>
-                        <i className={diag.sound || level > 0.2 ? 'on' : ''}>звук</i>
-                        <i className={diag.speech ? 'on' : ''}>мова</i>
-                      </span>
+                {mode === 'voice' ? <div className="voice">
+                  {/* рядок слухання: одна велика кнопка + стан мікрофона */}
+                  <div className={'listen-bar' + (listening ? ' on' : '')}>
+                    <button className="mic-btn" disabled={!bible} onClick={listening ? stop : start}
+                      title={listening ? `Зупинити (${keyName(keys.stop)})` : `Почати слухати (${keyName(keys.start)})`}
+                      aria-label={listening ? 'Зупинити' : 'Почати слухати'}>
+                      {listening ? <span className="mic-stop" /> : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>}
+                    </button>
+                    <div className="listen-info">
+                      <b>{listening ? 'Слухаю' : 'Не слухаю'}</b>
+                      <small>{listening ? (diag.device || 'мікрофон') : `Натисніть кнопку або ${keyName(keys.start)}`}</small>
                     </div>
-                    <div className="mic-meter" aria-label="Рівень звуку"><span style={{ width: Math.round(level * 100) + '%' }} /></div>
-                    {diag.hint ? <p className="mic-hint">⚠ {diag.hint}</p> : listening ? <p className="mic-ok">Змінити мікрофон: значок 🎤 в адресному рядку → «Керувати».</p> : null}
+                    <div className="wave" aria-label="Рівень звуку">
+                      {Array.from({ length: 28 }, (_, k) => {
+                        const h = listening ? Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.abs(Math.sin(k * 1.7 + level * 9))))) : 0.08;
+                        return <i key={k} style={{ height: Math.round(h * 100) + '%' }} />;
+                      })}
+                    </div>
+                    <div className="listen-chips">
+                      <i className={diag.mic ? 'on' : ''}>Мікрофон</i>
+                      <i className={diag.sound || level > 0.2 ? 'on' : ''}>Звук</i>
+                      <i className={diag.speech ? 'on' : ''}>Мова</i>
+                    </div>
                   </div>
-                ) : null}
-                <div className="two-buttons">
-                  <button className="primary" disabled={listening || !bible} onClick={start}>● Почати слухати <kbd>{keyName(keys.start)}</kbd></button>
-                  <button className="dark" disabled={!listening} onClick={stop}>■ Завершити <kbd>{keyName(keys.stop)}</kbd></button>
-                </div>
-                <div className="divider-label">АБО ВВЕДІТЬ ВРУЧНУ</div>
-                <form onSubmit={(e) => { e.preventDefault(); runSearch(query); }} className="search-form">
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ів 3 16 · пс 23 · або уривок своїми словами" />
-                  <button type="submit" disabled={!bible}>Знайти ↗</button>
-                </form>
-                <div className="panel-head result-head"><div><h2>Знайдені вірші</h2></div>
-                  <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
-                <div className="results">
-                  {results.length ? results.map((v, i) => (
-                    <button className={'result ' + (preview && preview.label === v.label ? 'selected' : '')} key={v.label + i} onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — у перегляд · Подвійний клік — одразу в LIVE">
-                      <div className="result-top"><strong>{v.label}</strong><span>{v.ai ? '✦ ШІ' : v.confidence >= 0.9 ? 'точно' : Math.round(v.confidence * 100) + '% збіг'}</span></div>
-                      <p>{v.text}</p>
-                    </button>)) :
-                    <div className="empty-results">Результати з’являться тут.<br /><small>Біблія Огієнка: {total.toLocaleString('uk-UA')} віршів.</small></div>}
-                </div>
-                </> : null}
+                  {diag.hint ? <div className="listen-warn">⚠ {diag.hint}</div> : null}
+
+                  {/* пошук як Spotlight */}
+                  <form onSubmit={(e) => { e.preventDefault(); runSearch(query); }} className="spot">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 4a6 6 0 1 0 3.87 10.59l4.27 4.27 1.41-1.41-4.27-4.27A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>
+                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Знайти вірш: ів 3 16 · пс 23 · або кілька слів з тексту" />
+                    {query ? <button type="button" className="spot-clear" onClick={() => setQuery('')} aria-label="Очистити">✕</button> : null}
+                  </form>
+
+                  {/* дві колонки: що чує програма → що знайшла */}
+                  <div className="voice-cols">
+                    <div className="vcol">
+                      <div className="vcol-head">Що чути</div>
+                      <div className="transcript" ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }}>
+                        {transcript.f || transcript.i ? <p>{transcript.f}<span className="interim">{transcript.i}</span></p>
+                          : <div className="vempty">{listening ? 'Чекаю на мову…' : <>Тут з’являтиметься текст проповіді.<br /><small>Програма сама помітить «Івана три шістнадцять», «Римлян, восьмий розділ…»</small></>}</div>}
+                      </div>
+                    </div>
+                    <div className="vcol">
+                      <div className="vcol-head">Знайдені вірші <span>{results.length || ''}</span></div>
+                      <div className="feed">
+                        {results.length ? results.map((v, i) => {
+                          const isLive = live && live.label === v.label;
+                          return (
+                            <button key={v.label + i} className={'fcard' + (preview && preview.label === v.label ? ' on' : '') + (isLive ? ' live' : '') + (i === 0 ? ' newest' : '')}
+                              onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — у перегляд · Подвійний клік — одразу в LIVE">
+                              <div className="fcard-top">
+                                <strong>{v.label}</strong>
+                                {isLive ? <em className="tag live">LIVE</em> : null}
+                                <em className="tag">{v.src || (v.ai ? 'ШІ' : 'голос')}{!v.ai && v.confidence < 0.9 ? ` · ${Math.round(v.confidence * 100)}%` : ''}</em>
+                                <time>{v.at ? new Date(v.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : ''}</time>
+                              </div>
+                              <p>{v.text}</p>
+                            </button>);
+                        }) : <div className="vempty">Знайдені вірші з’являться тут — найновіший зверху.<br /><small>Біблія Огієнка: {total.toLocaleString('uk-UA')} віршів</small></div>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pick-hint">Один клік — у перегляд · Подвійний клік — одразу в LIVE</div>
+                </div> : null}
               </section>
 
               <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
