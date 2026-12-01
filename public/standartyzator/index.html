@@ -12,6 +12,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Стандартизатор">
+<script>
+/* тема програми (не слайдів): 'system' | 'light' | 'dark' — ставимо до відмальовки, щоб не блимало */
+(function () {
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  window.applyUiTheme = function (t) {
+    try { t = t || localStorage.getItem('st-ui') || 'system'; } catch (e) { t = 'system'; }
+    var dark = t === 'dark' || (t === 'system' && mq && mq.matches);
+    document.documentElement.setAttribute('data-ui', dark ? 'dark' : 'light');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#1c1c1e' : '#f5f5f7';
+  };
+  applyUiTheme();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { applyUiTheme(); });
+})();
+</script>
 <script defer src="pptxgen.bundle.js"></script>
 <style>
 @font-face{font-family:'Onest';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ui/onest-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -199,13 +213,116 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
   .bar .in { flex-direction:column-reverse; align-items:stretch; gap:8px; }
   button.main { width:100%; }
 }
+
+/* =====================================================================
+   Вигляд у стилі macOS — світла і темна тема програми (html[data-ui]).
+   Слайди (canvas / pptx) не змінюються.
+   ===================================================================== */
+html[data-ui=light]{
+  --bg:#f5f5f7;--side:rgba(236,236,240,.82);--paper:#ffffff;--paper2:#f2f2f4;--ctl:#ffffff;--seg:rgba(118,118,128,.12);--seg-on:#ffffff;
+  --line:rgba(0,0,0,.09);--line2:rgba(0,0,0,.16);--ink:#1d1d1f;--muted:#6e6e73;--faint:#a1a1a6;
+  --accent:#007aff;--red:#007aff;--red2:#0066d6;--redsoft:rgba(0,122,255,.12);--danger:#ff3b30;--warn:#ff9f0a;--green:#28a745;
+  --bar-bg:rgba(246,246,248,.8);--shadow:0 1px 2px rgba(0,0,0,.05),0 1px 1px rgba(0,0,0,.03);--ring:0 0 0 3.5px rgba(0,122,255,.28);
+  color-scheme:light}
+html[data-ui=dark]{
+  --bg:#1c1c1e;--side:rgba(36,36,38,.85);--paper:#262628;--paper2:#2f2f32;--ctl:#3a3a3c;--seg:rgba(118,118,128,.24);--seg-on:#636366;
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--ink:#f5f5f7;--muted:#a1a1a6;--faint:#6e6e73;
+  --accent:#0a84ff;--red:#0a84ff;--red2:#409cff;--redsoft:rgba(10,132,255,.2);--danger:#ff453a;--warn:#ffb340;--green:#30d158;
+  --bar-bg:rgba(30,30,32,.78);--shadow:0 1px 2px rgba(0,0,0,.3);--ring:0 0 0 3.5px rgba(10,132,255,.4);
+  color-scheme:dark}
+html[data-ui],html[data-ui] body{font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Onest,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+html[data-ui] ::selection{background:var(--accent);color:#fff}
+/* бокова панель — як у Finder */
+html[data-ui] .side{background:var(--side);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  border-right:1px solid var(--line);padding:18px 10px;gap:18px}
+html[data-ui] .brand{padding:0 8px}
+html[data-ui] .brand .star{width:24px;height:24px}
+html[data-ui] .brand strong{font:650 15px/1.2 inherit;font-family:inherit;letter-spacing:-.01em;text-transform:none}
+html[data-ui] .brand small{font-size:11px;letter-spacing:0;font-weight:500;text-transform:none}
+html[data-ui=light] .brand .star path{fill:#8e8e93;stroke:#8e8e93}
+html[data-ui] .side-sep{font-size:11px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--faint);padding:0 10px;margin-bottom:-12px}
+html[data-ui] .tabs{gap:2px}
+html[data-ui] :is(.tabs button,.side-link){border-left:0;border-radius:7px;padding:7px 10px;font-size:13.5px;font-weight:500;color:var(--ink)}
+html[data-ui] :is(.tabs button,.side-link) i{color:var(--accent);font-size:15px;width:20px}
+html[data-ui] :is(.tabs button,.side-link):hover{background:var(--seg);color:var(--ink)}
+html[data-ui] .tabs button.on{background:var(--seg);color:var(--ink);font-weight:600}
+html[data-ui] .tabs button.on i{color:var(--accent)}
+html[data-ui] .side-foot{display:none}
+/* шапку з великим заголовком прибрано — вкладку видно в боковій панелі */
+html[data-ui] header.top{display:none}
+html[data-ui] main{padding:20px 20px calc(var(--bar-h) + 24px)}
+/* панелі */
+html[data-ui] :is(.panel,details,.col-right,.card){background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+html[data-ui] .card{border-left:1px solid var(--line)}
+html[data-ui] .card b{font-family:inherit;text-transform:none;font-size:15px;font-weight:650}
+html[data-ui] .col-right{top:20px;padding:16px}
+html[data-ui] :is(.eyebrow,.step,label.f,summary,.pill,.col-head){letter-spacing:0;text-transform:none;font-size:12px;font-weight:600}
+html[data-ui] label.f{color:var(--muted);margin:16px 0 6px}
+html[data-ui] .col-head{color:var(--muted)}
+html[data-ui] .col-head span:last-child{color:var(--faint)}
+html[data-ui] .panel h2{font-family:inherit;text-transform:none;font-size:17px;font-weight:650;letter-spacing:-.01em}
+html[data-ui] summary{padding:13px 16px;color:var(--ink);font-size:13.5px}
+html[data-ui] summary::after{content:'';width:7px;height:7px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(-45deg);transition:transform .2s;font:0/0 a;display:inline-block;margin-right:4px}
+html[data-ui] details[open] > summary::after{content:'';transform:rotate(45deg)}
+html[data-ui] .opts{padding:0 16px 12px}
+html[data-ui] .row{border-top-color:var(--line);font-size:13.5px;padding:9px 0}
+html[data-ui] .row > span:first-child{color:var(--ink)}
+html[data-ui] .row b{font-family:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+/* поля */
+html[data-ui] :is(input[type=text],input[type=date],textarea,select){background:var(--ctl);border:1px solid var(--line2);border-radius:8px;font-size:14px;padding:9px 12px;box-shadow:var(--shadow)}
+html[data-ui] :is(input[type=text],input[type=date],textarea,select):focus{border-color:var(--accent);box-shadow:var(--ring)}
+html[data-ui] input[type=date]{min-height:38px;color-scheme:inherit}
+html[data-ui] textarea{font-size:14.5px;line-height:1.6}
+html[data-ui] select{padding:6px 30px 6px 10px;font-size:13px;
+  background:var(--ctl) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e8e93'/%3E%3C/svg%3E") no-repeat right 10px center}
+html[data-ui] :is(input[type=range],input[type=checkbox]){accent-color:var(--accent)}
+html[data-ui] .hint{color:var(--muted);font-size:12.5px}
+/* кнопки */
+html[data-ui] .btn{border-radius:8px;border:1px solid var(--line2);background:var(--ctl);color:var(--ink);font-size:13px;letter-spacing:0;text-transform:none;font-weight:500;padding:9px 14px;box-shadow:var(--shadow)}
+html[data-ui] .btn:hover{border-color:var(--line2);filter:brightness(.97)}
+html[data-ui=dark] .btn:hover{filter:brightness(1.15)}
+html[data-ui] .btn.dark{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+html[data-ui] .prog-item button{border-radius:7px;border-color:var(--line2);background:var(--ctl)}
+/* попередній перегляд */
+html[data-ui] .slides canvas{border-radius:8px;border:1px solid var(--line2)}
+html[data-ui] .empty-preview{border-radius:10px;border-color:var(--line2);color:var(--faint)}
+/* порада розділити */
+html[data-ui] .advice-item{border-radius:10px;border:1px solid var(--line);border-left:1px solid var(--line);background:color-mix(in srgb,var(--warn) 10%,var(--paper));box-shadow:var(--shadow)}
+html[data-ui] .advice-item.bad{background:color-mix(in srgb,var(--danger) 9%,var(--paper))}
+html[data-ui] .advice-item .btn{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+/* списки */
+html[data-ui] .file summary{font-size:14px}
+html[data-ui] .recent a{border-top-color:var(--line);font-size:13.5px}
+html[data-ui] .recent a:hover{color:var(--accent)}
+html[data-ui] .prog-list,.prog-item{border-color:var(--line)}
+html[data-ui] .prog-item .n{font-family:inherit;font-weight:700;color:var(--accent);font-size:14px}
+html[data-ui] .song-results button{border-radius:6px;border-bottom:0;padding:8px 10px;font-size:14px}
+html[data-ui] .song-results button:hover{background:var(--seg)}
+html[data-ui] .song-results button::before{color:var(--accent)}
+/* нижня панель дій — як тулбар */
+html[data-ui] .bar{background:var(--bar-bg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line);min-height:60px;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+html[data-ui] .status{font-size:12.5px;color:var(--muted)}
+html[data-ui] .status::before{color:var(--accent)}
+html[data-ui] .status a{color:var(--accent)}
+html[data-ui] button.main{width:auto;min-width:240px;border-radius:8px;background:var(--accent);font-size:13.5px;letter-spacing:0;text-transform:none;font-weight:600;padding:10px 18px;box-shadow:var(--shadow)}
+html[data-ui] button.main:hover:not(:disabled){background:var(--accent);filter:brightness(1.08)}
+html[data-ui] *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+@media (max-width:860px){
+  html[data-ui] .side{flex-direction:row;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+  html[data-ui] .tabs{background:var(--seg);border-radius:9px;padding:2px}
+  html[data-ui] .tabs button{border-bottom:0;border-radius:7px;padding:6px}
+  html[data-ui] .tabs button.on{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  html[data-ui] .side-link{border:1px solid var(--line2);font-size:12px;letter-spacing:0;text-transform:none}
+  html[data-ui] main{padding:14px 12px calc(var(--bar-h) + 70px)}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="side">
     <div class="brand"><svg class="star" width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><path d="M50.00 50.00L46.33 41.13L50.00 2.00Z" fill="rgb(243,241,239)" stroke="rgb(243,241,239)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L50.00 2.00L53.67 41.13Z" fill="rgb(211,203,195)" stroke="rgb(211,203,195)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L53.67 41.13L69.69 30.31Z" fill="rgb(255,254,254)" stroke="rgb(255,254,254)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L69.69 30.31L58.87 46.33Z" fill="rgb(199,190,180)" stroke="rgb(199,190,180)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L58.87 46.33L98.00 50.00Z" fill="rgb(250,249,248)" stroke="rgb(250,249,248)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L98.00 50.00L58.87 53.67Z" fill="rgb(204,195,186)" stroke="rgb(204,195,186)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L58.87 53.67L69.69 69.69Z" fill="rgb(232,228,224)" stroke="rgb(232,228,224)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L69.69 69.69L53.67 58.87Z" fill="rgb(222,216,210)" stroke="rgb(222,216,210)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L53.67 58.87L50.00 98.00Z" fill="rgb(211,203,195)" stroke="rgb(211,203,195)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L50.00 98.00L46.33 58.87Z" fill="rgb(243,241,239)" stroke="rgb(243,241,239)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L46.33 58.87L30.31 69.69Z" fill="rgb(199,190,180)" stroke="rgb(199,190,180)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L30.31 69.69L41.13 53.67Z" fill="rgb(255,254,254)" stroke="rgb(255,254,254)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L41.13 53.67L2.00 50.00Z" fill="rgb(204,195,186)" stroke="rgb(204,195,186)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L2.00 50.00L41.13 46.33Z" fill="rgb(250,249,248)" stroke="rgb(250,249,248)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L41.13 46.33L30.31 30.31Z" fill="rgb(222,216,210)" stroke="rgb(222,216,210)" stroke-width="0.4" stroke-linejoin="round"></path><path d="M50.00 50.00L30.31 30.31L46.33 41.13Z" fill="rgb(232,228,224)" stroke="rgb(232,228,224)" stroke-width="0.4" stroke-linejoin="round"></path></svg>
-      <div><strong>СТАНДАРТИЗАТОР</strong><small>ПРЕЗЕНТАЦІЇ ДЛЯ СЛУЖІННЯ</small></div></div>
+      <div><strong>Стандартизатор</strong><small>Презентації для служіння</small></div></div>
     <div class="side-sep">Робота</div>
     <nav class="tabs">
       <button id="tabNewBtn" class="on"><i>✎</i>Новий текст</button>
@@ -280,8 +397,9 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
   </section>
 
   <details id="optsBox">
-    <summary>02 / Налаштування</summary>
+    <summary>Налаштування</summary>
     <div class="opts">
+      <div class="row"><span>Тема програми</span><select id="uiTheme"><option value="system">Як у системі</option><option value="light">Світла</option><option value="dark">Темна</option></select></div>
       <div class="row"><span>Тема слайдів</span><select id="theme"><option value="light">Світла — білий фон, чорний текст</option><option value="dark">Темна — фото природи</option></select></div>
       <div class="row dark-only"><span>Затемнення фото</span>
         <input id="overlay" type="range" min="0" max="100" step="5"><b id="overlayVal"></b></div>
@@ -296,12 +414,12 @@ button.main:disabled { opacity:.3; cursor:not-allowed; }
   </details>
 
   <details class="recent" id="recentBox">
-    <summary>03 / Останні презентації</summary>
+    <summary>Останні презентації</summary>
     <div class="opts" id="recent"></div>
   </details>
       </div>
       <div class="col-right" id="previewCol">
-        <div class="col-head"><span>Попередній перегляд · 21:9</span><span>LIVE</span></div>
+        <div class="col-head"><span>Попередній перегляд</span><span>21:9</span></div>
         <div class="slides" id="slides"></div>
         <div class="empty-preview">Слайди з’являться тут, щойно ви почнете вводити текст</div>
       </div>
@@ -385,6 +503,11 @@ var SECTION_RE = /^\s*(?:(куплет|verse|бридж|bridge|мост|кода
 
 /* ===================== СТАН ===================== */
 var setup = null, settings = Object.assign({}, DEFAULTS);
+document.addEventListener('DOMContentLoaded', function () {
+  var sel = document.getElementById('uiTheme'); if (!sel) return;
+  try { sel.value = localStorage.getItem('st-ui') || 'system'; } catch (e) {}
+  sel.addEventListener('change', function () { try { localStorage.setItem('st-ui', sel.value); } catch (e) {} applyUiTheme(sel.value); });
+});
 var fontLoaded = {}, photoCache = {};
 var lastBuild = null;
 var $ = function (id) { return document.getElementById(id); };
