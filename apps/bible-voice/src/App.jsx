@@ -641,7 +641,6 @@ export default function App() {
               </section>
             </div>
           )}
-          <footer>© BIBLE VOICE <span>ДИЗАЙН НАТХНЕННИЙ «СВІТАНКОВА ЗОРЯ»</span></footer>
         </div>
       </main>
     </div>
