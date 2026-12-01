@@ -446,7 +446,8 @@ export default function App() {
       if (typing && !['PageDown', 'PageUp', 'F5', 'Escape'].includes(e.code)) return;
       const ok = runKey(e.code);
       if (ok) e.preventDefault();
-      setStatus('Кнопка ' + e.code + (ok ? ' — виконано' : ' — не призначена (Пульт і налаштування → Кнопки)'));
+      if (ok || !/^(Key|Digit|Shift|Control|Alt|Meta|Tab|CapsLock)/.test(e.code))
+        setStatus('Кнопка ' + e.code + (ok ? ' — виконано' : ' — не призначена (⚙ → Кнопки)'));
     };
     const speakerNext = () => {
       if (!listeningRef.current) start();
@@ -475,11 +476,10 @@ export default function App() {
     <div className="app">
       <main className="main">
         <header className="topbar">
-          <div className="top-status">
+          <div className="top-status"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
-            <span className="status" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</span>
           </div>
-          <div className="top-actions"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
+          <div className="top-actions">
             <button className="outline small" onClick={openLive}>▣ На проєктор</button>
             <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
               title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></div>
@@ -642,6 +642,7 @@ export default function App() {
             </div>
           )}
         </div>
+        <div className="status-bar" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
       </main>
     </div>
   );
