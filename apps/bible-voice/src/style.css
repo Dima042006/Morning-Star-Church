@@ -147,3 +147,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .top-status{flex:1;min-width:0;display:flex;align-items:center;gap:14px;letter-spacing:0;font-weight:400}
 .top-status .status{margin:0;min-height:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .speaker-chip{flex:none;font-size:11px;font-weight:600;color:#7fb39a;border:1px solid rgba(127,179,154,.45);padding:5px 10px;white-space:nowrap}
+/* без бокової панелі: бренд і шестерня у верхній панелі */
+.app{display:block}
+.top-brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--ink);flex:none}
+.top-brand b{font:600 17px Oswald,sans-serif;letter-spacing:.06em;color:var(--ink)}
+.gear{width:38px;height:38px;display:grid;place-items:center;background:transparent;border:1px solid var(--line2);color:var(--muted);font-size:19px;line-height:1;padding:0;transition:transform .3s}
+.gear:hover{color:var(--ink);transform:rotate(45deg)}
+.gear.on{background:var(--red);border-color:var(--red);color:#fff}
+.back-link{background:none;border:0;padding:0;margin:0 0 18px;color:var(--muted);font-size:13px}
+.back-link:hover{color:var(--ink)}

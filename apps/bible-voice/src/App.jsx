@@ -473,26 +473,21 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand"><StarMark size={38} dark /><div><strong>BIBLE VOICE</strong><small>ПИСАННЯ У ПРЯМОМУ ЕФІРІ</small></div></div>
-        <div className="side-label">РОБОЧИЙ ПРОСТІР</div>
-        <button className={'nav ' + (tab === 'search' ? 'active' : '')} onClick={() => setTab('search')}>✦ <span>Пошук і керування</span></button>
-        <button className={'nav ' + (tab === 'settings' ? 'active' : '')} onClick={() => setTab('settings')}>⌘ <span>Пульт і налаштування</span></button>
-        <div className="sidebar-bottom"><div className="sidebar-star"><StarMark size={92} dark /></div>
-          <div className="side-foot">СТВОРЕНО ДЛЯ СЛУЖІННЯ<br /><b>СВІТАНКОВА ЗОРЯ</b></div></div>
-      </aside>
-
       <main className="main">
         <header className="topbar">
+          <button className="top-brand" onClick={() => setTab('search')} title="Пошук"><StarMark size={22} dark /><b>BIBLE VOICE</b></button>
           <div className="top-status">
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
             <span className="status" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</span>
           </div>
           <div className="top-actions"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
-            <button className="outline small" onClick={openLive}>▣ На проєктор</button></div>
+            <button className="outline small" onClick={openLive}>▣ На проєктор</button>
+            <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
+              title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></div>
         </header>
 
         <div className="content">
+          {tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
           <div className="eyebrow"><i /> BIBLE VOICE / {tab === 'search' ? '01 — ПОШУК ПИСАННЯ' : '02 — НАЛАШТУВАННЯ'}</div>
           <h1>{tab === 'search' ? 'СЛОВО.' : 'КЕРУВАННЯ.'}<br /><em>{tab === 'search' ? 'У ПОТРІБНИЙ МОМЕНТ.' : 'БЕЗ ЗАЙВОГО.'}</em></h1>
           <p className="intro">{tab === 'search'
