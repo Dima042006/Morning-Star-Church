@@ -555,7 +555,7 @@ export default function App() {
                   <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
                 <div className="results">
                   {results.length ? results.map((v, i) => (
-                    <button className={'result ' + (preview && preview.label === v.label ? 'selected' : '')} key={v.label + i} onClick={() => setPreview(v)}>
+                    <button className={'result ' + (preview && preview.label === v.label ? 'selected' : '')} key={v.label + i} onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — у перегляд · Подвійний клік — одразу в LIVE">
                       <div className="result-top"><strong>{v.label}</strong><span>{v.ai ? '✦ ШІ' : v.confidence >= 0.9 ? 'точно' : Math.round(v.confidence * 100) + '% збіг'}</span></div>
                       <p>{v.text}</p>
                     </button>)) :
