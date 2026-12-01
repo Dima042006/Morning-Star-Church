@@ -143,3 +143,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .pick-hint{font-size:11px;color:var(--faint);margin-top:10px}
 .workspace.wide{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}
 .preview-panel.manual .live-section{margin-top:0}
+.topbar{gap:24px}
+.top-status{flex:1;min-width:0;display:flex;align-items:center;gap:14px;letter-spacing:0;font-weight:400}
+.top-status .status{margin:0;min-height:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.speaker-chip{flex:none;font-size:11px;font-weight:600;color:#7fb39a;border:1px solid rgba(127,179,154,.45);padding:5px 10px;white-space:nowrap}

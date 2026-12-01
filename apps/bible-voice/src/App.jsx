@@ -485,6 +485,10 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <span>ПАНЕЛЬ ОПЕРАТОРА <b>/ {tab === 'search' ? 'ПОШУК' : 'НАЛАШТУВАННЯ'}</b></span>
+          <div className="top-status">
+            {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
+            <span className="status" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</span>
+          </div>
           <div className="top-actions"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
             <button className="outline small" onClick={openLive}>▣ На проєктор</button></div>
         </header>
@@ -559,8 +563,6 @@ export default function App() {
                   <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ів 3 16 · пс 23 · або уривок своїми словами" />
                   <button type="submit" disabled={!bible}>Знайти ↗</button>
                 </form>
-                {speakerMode ? <div className="speaker-badge">● Режим спікера: «вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати</div> : null}
-                <div className="status">↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
                 <div className="panel-head result-head"><div><span className="step">02 / РЕЗУЛЬТАТИ</span><h2>Знайдені вірші</h2></div>
                   <span className="count">{results.length.toString().padStart(2, '0')}</span></div>
                 <div className="results">
