@@ -1,74 +1,51 @@
 import React from 'react';
-import Star3D from '../components/Star3D';
-import StarMark from '../components/StarMark';
-import { Button, Eyebrow, Photo, SplitTitle } from '../components/ui';
-import { church, hero } from '../data';
-import { useLiteMode } from '../hooks';
+import { Photo, Reveal, TextLink } from '../components/ui';
+import { church, events, hero, instagram } from '../data';
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const DAYS = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'];
 
 export function Hero({ clock }) {
-  const lite = useLiteMode();
   const d = clock.next;
-  const days = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
-  const dateStr = `${days[d.getDay()]}, ${d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}`;
+  const when = clock.live ? 'Зараз триває богослужіння' : `Найближче: ${DAYS[d.getDay()]}, ${d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}, ${hhmm(d)}`;
   return (
     <section className="hero wrap" id="top">
-      <div className="hero__meta">
-        <Eyebrow><span className="only-desktop">{church.full} · {church.city}</span><span className="only-mobile">Церква ХВЄ · {church.city}</span></Eyebrow>
-        <span className="hero__when">Неділя · 10:00 і 18:00</span>
-      </div>
-      <SplitTitle as="h1" className="hero__title" text={church.name} immediate step={45} />
-      <div className="hero__grid">
-        <div className="hero__side">
-          <div className="hero__star">{lite ? <StarMark size={240} className="hero__star-static" /> : <Star3D />}</div>
-          <div className="hero__text">
-            <p className="lead">{hero.lead}</p>
-            <div className="btn-stack">
-              <Button href="#stream" dot>Дивитись трансляцію</Button>
-              <Button href={church.mapUrl} variant="outline" target="_blank" rel="noreferrer">Як нас знайти</Button>
+      <Photo src={hero.image} label="Зал церкви під час богослужіння" className="hero__photo" />
+      <div className="hero__side">
+        <Photo src={instagram[0]} label="Молодь церкви" className="hero__thumb" />
+        <div>
+          <Reveal as="h1" className="h1">Церква, де віра, надія і любов оживають щодня</Reveal>
+          <Reveal className="hero__meta" delay={150}>
+            <p>{church.full} «{church.name}», {church.city}</p>
+            <p className={clock.live ? 'is-live' : ''}>{clock.live && <i className="dot" aria-hidden="true" />}{when}</p>
+            <div className="hero__links">
+              <TextLink href="#stream">Дивитись трансляцію</TextLink>
+              <TextLink href={church.mapUrl} target="_blank" rel="noreferrer">Як нас знайти</TextLink>
             </div>
-          </div>
+          </Reveal>
         </div>
-        <Photo src={hero.image} label="Зал церкви під час богослужіння" className="hero__photo">
-          <div className="hero__card">
-            <span>{clock.live ? 'Зараз триває' : 'Найближче богослужіння'}</span>
-            <strong>{clock.live ? 'Богослужіння наживо' : `${dateStr}, ${hhmm(d)}`}</strong>
-            <small>Дім молитви · {church.address}</small>
-          </div>
-        </Photo>
       </div>
     </section>
   );
 }
 
-export function Marquee() {
-  const items = ['Віра', 'Надія', 'Любов', 'Світанкова Зоря', 'Рівне'];
-  const row = items.flatMap((t, i) => [
-    <span key={`t${i}`}>{t}</span>,
-    <StarMark key={`s${i}`} size={27} className="marquee__star" />,
-  ]);
+export function About() {
   return (
-    <div className="marquee" aria-hidden="true">
-      <div className="marquee__track">{row}{row}{row}</div>
-    </div>
-  );
-}
-
-export function InfoBar() {
-  const cells = [
-    ['Богослужіння', 'Неділя, 10:00 і 18:00'],
-    ['Молитва', 'Середа, 19:00'],
-    ['Молодь', 'Субота, 19:00'],
-    ['Адреса', 'вул. Плужника, 3'],
-  ];
-  return (
-    <div className="wrap">
-      <ul className="infobar">
-        {cells.map(([a, b]) => (
-          <li key={a}><Eyebrow>{a}</Eyebrow><strong>{b}</strong></li>
-        ))}
-      </ul>
-    </div>
+    <section className="sec sec--black" id="about">
+      <div className="wrap">
+        <div className="duo">
+          <Reveal as="h2" className="h2">Хто ми</Reveal>
+          <Reveal as="p" className="big" delay={100}>
+            Ми — церква християн віри євангельської в Рівному, що входить в {church.union}. Тут прославляють Бога, відкривають Його Слово і моляться одне за одного — як одна родина. Приходьте такими, якими ви є.
+          </Reveal>
+        </div>
+        <Photo src={events[0].image} label="Свято в церкві" className="about__photo" />
+        <ul className="facts">
+          {[['Неділя', '10:00 і 18:00'], ['Середа', '19:00 · молитва'], ['Субота', '19:00 · молодь'], ['Адреса', 'вул. Плужника, 3']].map(([a, b]) => (
+            <li key={a}><small>{a}</small><strong>{b}</strong></li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

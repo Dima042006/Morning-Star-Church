@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import Lenis from 'lenis';
 import Header from './components/Header';
-import { Hero, InfoBar, Marquee } from './sections/Top';
+import { About, Hero } from './sections/Top';
 import Stream from './sections/Stream';
 import { FirstVisit, Holidays, Schedule, SundaySchool } from './sections/Middle';
 import { Prayer } from './sections/Giving';
@@ -17,21 +17,21 @@ export default function App() {
   // Плавна прокрутка Lenis — лише на комп'ютері з мишею
   useEffect(() => {
     if (lite) return;
-    const lenis = new Lenis({ lerp: 0.1, anchors: { offset: -84 } });
+    const lenis = new Lenis({ lerp: 0.1, anchors: { offset: -64 } });
     window.lenis = lenis;
     let raf = requestAnimationFrame(function loop(t) { lenis.raf(t); raf = requestAnimationFrame(loop); });
     return () => { cancelAnimationFrame(raf); lenis.destroy(); window.lenis = undefined; };
   }, [lite]);
+
   return (
     <div className="page">
       <a className="skip" href="#main">Перейти до змісту</a>
       <Header live={clock.live} />
       <main id="main">
         <Hero clock={clock} />
-        <InfoBar />
-        <Marquee />
-        <Stream />
+        <About />
         <Schedule />
+        <Stream />
         <FirstVisit />
         <SundaySchool />
         <Holidays />

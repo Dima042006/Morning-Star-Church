@@ -1,23 +1,22 @@
 import React from 'react';
-import { Button, Eyebrow, Photo, SplitTitle } from '../components/ui';
-import { events, firstVisit, holidays, schedule, sundaySchool } from '../data';
+import { Button, Photo, Reveal } from '../components/ui';
+import { firstVisit, holidays, schedule, sundaySchool } from '../data';
 
 export function Schedule() {
   return (
-    <section className="section" id="schedule">
+    <section className="sec" id="schedule">
       <div className="wrap">
-        <div className="section__head">
-          <div><Eyebrow>Розклад</Eyebrow><SplitTitle className="h2" text="Щотижня в церкві" /></div>
-          <p className="muted section__aside">Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</p>
+        <div className="duo">
+          <Reveal as="h2" className="h2">Щотижня в церкві</Reveal>
+          <Reveal as="p" className="big" delay={100}>Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</Reveal>
         </div>
-        <ul className="schedule">
+        <ul className="rows">
           {schedule.map((s) => (
-            <li key={s.day + s.time} className="schedule__row">
-              <span className="schedule__day">{s.day}</span>
-              <span className="schedule__time">{s.time}</span>
-              <span className="schedule__body"><strong>{s.title}</strong><span>{s.text}</span></span>
-              <span className="schedule__place">Дім молитви</span>
-            </li>
+            <Reveal as="li" key={s.day + s.time} className="row">
+              <span className="row__a">{s.day}</span>
+              <strong className="row__time">{s.time}</strong>
+              <span className="row__body"><strong>{s.title}</strong><span>{s.text}</span></span>
+            </Reveal>
           ))}
         </ul>
       </div>
@@ -27,28 +26,27 @@ export function Schedule() {
 
 export function FirstVisit() {
   return (
-    <section className="section section--rule" id="first-visit">
-      <div className="wrap first">
+    <section className="sec sec--line" id="first-visit">
+      <div className="wrap duo duo--top">
+        <Reveal as="h2" className="h2">Вперше у нас?</Reveal>
         <div>
-          <Eyebrow>Вперше у нас</Eyebrow>
-          <SplitTitle className="h2" text={'Як проходить\nнеділя'} />
           <ol className="steps">
             {firstVisit.steps.map((s, i) => (
-              <li key={s.title}>
-                <span className="steps__n">{i + 1}</span>
-                <div><strong>{s.title}</strong><p>{s.text}</p></div>
-              </li>
+              <Reveal as="li" key={s.title} delay={i * 80}>
+                <small>{String(i + 1).padStart(2, '0')}</small>
+                <strong>{s.title}</strong>
+                <p>{s.text}</p>
+              </Reveal>
             ))}
           </ol>
-        </div>
-        <div className="faq">
-          <h3>Часті запитання</h3>
-          {firstVisit.faq.map((f) => (
-            <details key={f.q}>
-              <summary>{f.q}<span aria-hidden="true" /></summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
+          <div className="faq">
+            {firstVisit.faq.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}<span aria-hidden="true" /></summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -57,54 +55,19 @@ export function FirstVisit() {
 
 export function SundaySchool() {
   return (
-    <section className="section section--light" id="sunday-school">
-      <div className="wrap school">
+    <section className="sec sec--blue" id="sunday-school">
+      <div className="wrap duo duo--top">
         <div className="school__text">
-          <Eyebrow>Для дітей і батьків</Eyebrow>
-          <SplitTitle className="h2 h2--xl" text={'Недільна\nшкола'} />
-          <p className="lead">Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</p>
-          <ul className="school__points">
-            {sundaySchool.points.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-          <Button href="#contacts">Записати дитину</Button>
+          <Reveal as="h2" className="h2">Недільна школа</Reveal>
+          <Reveal as="p" className="big" delay={100}>Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</Reveal>
+          <ul className="ticks">{sundaySchool.points.map((p) => <li key={p}>{p}</li>)}</ul>
+          <p className="school__when"><small>Щонеділі</small><strong>10:00</strong></p>
+          <Button href="#contacts" variant="dark">Записати дитину</Button>
         </div>
         <div className="school__media">
-          <Photo src={sundaySchool.image} label="Діти на недільній школі" className="school__big" />
-          <div className="school__col">
-            <blockquote className="school__verse">
-              «Пустіть дітей, щоб до Мене приходили»
-              <cite>Марка 10:14</cite>
-            </blockquote>
-            <div className="school__time"><small>Щонеділі</small><strong>10:00</strong></div>
-          </div>
+          <Photo src={sundaySchool.image} label="Діти на недільній школі" className="school__photo" />
+          <blockquote className="quote">«Пустіть дітей, щоб до Мене приходили»<cite>Марка 10:14</cite></blockquote>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function Events() {
-  return (
-    <section className="section" id="events">
-      <div className="wrap">
-        <div className="section__head">
-          <div><Eyebrow>Не пропустіть</Eyebrow><SplitTitle className="h2" text="Найближчі події" /></div>
-          <Button href="#events">Усі події</Button>
-        </div>
-        <ul className="events">
-          {events.map((e) => (
-            <li key={e.title} className="event">
-              <p className="event__date"><strong>{e.day}</strong><span>{e.month}</span></p>
-              <Photo src={e.image} label="Фото події" className="event__img" />
-              <div className="event__body">
-                <span className="tag">{e.tag}</span>
-                <h3>{e.title}</h3>
-                <p className="muted">{e.meta}</p>
-              </div>
-              <a className="round-arrow" href="#events" aria-label={`Детальніше: ${e.title}`}>→</a>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
@@ -122,24 +85,23 @@ export function Holidays() {
   const next = list.find((h) => h.when >= today);
   const days = next ? Math.round((next.when - today) / 864e5) : 0;
   return (
-    <section className="section section--rule" id="holidays">
+    <section className="sec" id="holidays">
       <div className="wrap">
-        <div className="section__head">
-          <div><Eyebrow>Календар {holidays.year}</Eyebrow><SplitTitle className="h2" text="Свята церкви" /></div>
+        <div className="duo duo--end">
+          <Reveal as="h2" className="h2">Свята церкви {holidays.year}</Reveal>
           {next && (
-            <p className="holidays__next">
-              <small>Наступне свято</small>
+            <Reveal className="next" delay={100}>
+              <small>Наступне свято · {days === 0 ? 'сьогодні' : `через ${days} ${plural(days)}`}</small>
               <strong>{next.name}</strong>
-              <span>{next.day} {next.month} · {days === 0 ? 'сьогодні' : `через ${days} ${plural(days)}`}</span>
-            </p>
+            </Reveal>
           )}
         </div>
-        <ol className="holidays">
+        <ol className="rows rows--tight">
           {list.map((h) => (
-            <li key={h.date} className={`holidays__item ${h === next ? 'is-next' : h.when < today ? 'is-past' : ''}`}>
-              <span className="holidays__date"><strong>{h.day}</strong>{h.month}</span>
-              <span className="holidays__name">{h.name}</span>
-              {h === next && <span className="holidays__badge">Наступне</span>}
+            <li key={h.date} className={`row ${h === next ? 'is-next' : h.when < today ? 'is-past' : ''}`}>
+              <span className="row__a">{h.day} {h.month}</span>
+              <strong className="row__name">{h.name}</strong>
+              {h === next && <span className="pill">Наступне</span>}
             </li>
           ))}
         </ol>
