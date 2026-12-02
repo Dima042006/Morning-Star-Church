@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimTitle, Button, Photo, Reveal } from '../components/ui';
-import { church, donate, recordings } from '../data';
+import { church, donate, photos } from '../data';
 
 export function Prayer() {
   const [sent, setSent] = useState(false);
@@ -18,7 +18,7 @@ export function Prayer() {
       <div className="wrap prayer">
         <div className="prayer__main">
           <AnimTitle className="h2" text={`Ми помолимося за вас`} />
-          <Reveal as="p" className="big" delay={100}>Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.</Reveal>
+          <p className="big">Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.</p>
           {sent ? (
             <div className="prayer__done" role="status">
               <strong>Прохання надіслано</strong>
@@ -35,7 +35,7 @@ export function Prayer() {
           )}
         </div>
         <div className="prayer__side">
-          <Photo src={recordings[1].image} label="Молитва в церкві" className="prayer__photo" px={0.1} />
+          <Photo src={photos.prayer} label="Пастор церкви" className="prayer__photo" px={0.1} />
           <ul className="ways">
             <li><small>Email</small><a href={`mailto:${church.email}?subject=${encodeURIComponent('Молитовна потреба')}`}>{church.email}</a></li>
             <li><small>Телефон</small><a href={`tel:${church.phone.replace(/[^+\d]/g, '')}`}>{church.phone}</a></li>
@@ -67,10 +67,10 @@ export function Donate() {
       <div className="wrap duo">
         <div>
           <AnimTitle className="h2" text={`Підтримати служіння`} />
-          <Reveal as="blockquote" className="quote" delay={100}>
+          <blockquote className="quote">
             «Кожен як серце йому призволяє, не в смутку й не з примусу, бо Бог любить того, хто з охотою дає!»
             <cite>2 Коринтян 9:7</cite>
-          </Reveal>
+          </blockquote>
           <div className="iban">
             <small>IBAN для переказу</small>
             <strong>{church.iban}</strong>

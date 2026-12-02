@@ -25,7 +25,7 @@ export default function Stream() {
       <div className="wrap">
         <div className="duo">
           <AnimTitle className="h2" text={`Прямий ефір щонеділі`} />
-          <Reveal delay={100}>
+          <div>
             <p className="big">Богослужіння транслюємо на YouTube щонеділі о 10:00 і 18:00. Дивіться наживо або пізніше в записі.</p>
             <div className={`onair ${live ? 'is-live' : ''}`} role="status">
               {live ? (
@@ -34,7 +34,7 @@ export default function Stream() {
                 <><small>Наступна трансляція</small><strong>{when}</strong><span>{inWords(clock.parts)}</span></>
               )}
             </div>
-          </Reveal>
+          </div>
         </div>
 
         <div className="stream">

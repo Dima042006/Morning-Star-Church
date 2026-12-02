@@ -16,6 +16,23 @@ import schoolImg from './assets/images/sunday-school.jpg';
 import harvestImg from './assets/images/harvest.jpg';
 import youthImg from './assets/images/youth.jpg';
 import baptismImg from './assets/images/baptism.jpg';
+// Справжні фото церкви
+import hallPortrait from './assets/images/real/hall-portrait.jpg';
+import hallWide from './assets/images/real/hall-wide.jpg';
+import youthReal from './assets/images/real/youth.jpg';
+import pastorEaster from './assets/images/real/pastor-easter.jpg';
+import pastorImg from './assets/images/real/pastor.jpg';
+import sermonWide from './assets/images/real/sermon-wide.jpg';
+
+// Де яке фото показується на сайті
+export const photos = {
+  hero: hallPortrait,      // перший екран
+  heroThumb: youthReal,    // маленьке фото праворуч угорі
+  about: hallWide,         // блок «Хто ми»
+  prayer: pastorEaster,    // біля молитовної форми
+  footer: sermonWide,      // футер, велике
+  footerSmall: youthReal,  // футер, мале
+};
 
 export const church = {
   name: 'Світанкова Зоря',
@@ -52,19 +69,19 @@ export const nav = [
 ];
 
 export const hero = {
-  image: hallImg,
+  image: hallPortrait,
   lead: 'Приходьте такими, якими ви є. Тут прославляють Бога, відкривають Його Слово і моляться одне за одного — як одна родина.',
 };
 
 // Замініть на реальні записи з YouTube-каналу (url — посилання на відео)
-export const stream = { image: streamImg };
+export const stream = { image: pastorImg };
 
 export const recordings = [
-  { date: '20 вересня 2026', title: 'Недільне ранкове богослужіння', image: record1Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '13 вересня 2026', title: 'Недільне ранкове богослужіння', image: record2Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '6 вересня 2026', title: 'Недільне вечірнє богослужіння', image: record3Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '30 серпня 2026', title: 'Недільне ранкове богослужіння', image: hallImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '23 серпня 2026', title: 'Недільне вечірнє богослужіння', image: harvestImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '20 вересня 2026', title: 'Недільне ранкове богослужіння', image: sermonWide, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '13 вересня 2026', title: 'Недільне ранкове богослужіння', image: pastorImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '6 вересня 2026', title: 'Недільне вечірнє богослужіння', image: youthReal, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '30 серпня 2026', title: 'Недільне ранкове богослужіння', image: hallWide, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '23 серпня 2026', title: 'Недільне вечірнє богослужіння', image: pastorEaster, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
 ];
 
 export const schedule = [
@@ -142,4 +159,4 @@ export const socials = [
 ];
 
 // Стрічка «Instagram» у блоці соцмереж. Замініть на справжні пости молоді.
-export const instagram = [youthImg, schoolImg, harvestImg, stream.image, baptismImg, record2Img];
+export const instagram = [youthReal, hallPortrait, sermonWide, pastorImg, pastorEaster, hallWide];

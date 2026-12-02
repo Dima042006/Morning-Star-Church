@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimTitle, Photo, Reveal, SocialIcon } from '../components/ui';
-import { church, events, instagram, recordings, socials } from '../data';
+import { church, instagram, photos, socials } from '../data';
 
 export function Social() {
   return (
@@ -57,8 +57,8 @@ export function Footer() {
           </div>
         </div>
         <div className="foot__photos">
-          <Photo src={events[2].image} label="Водне хрещення" className="foot__big" px={0.14} />
-          <Photo src={recordings[0].image} label="Біблія" className="foot__small" />
+          <Photo src={photos.footer} label="Проповідь у залі церкви" className="foot__big" px={0.14} />
+          <Photo src={photos.footerSmall} label="Молодь церкви" className="foot__small" />
         </div>
         <div className="foot__bottom">
           <span>© {new Date().getFullYear()} Церква ХВЄ «{church.name}», м. {church.city} · {church.union}</span>

@@ -8,7 +8,7 @@ export function Schedule() {
       <div className="wrap">
         <div className="duo">
           <AnimTitle className="h2" text={`Щотижня в церкві`} />
-          <Reveal as="p" className="big" delay={100}>Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</Reveal>
+          <p className="big">Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</p>
         </div>
         <ul className="rows">
           {schedule.map((s) => (
@@ -59,7 +59,7 @@ export function SundaySchool() {
       <div className="wrap duo duo--top">
         <div className="school__text">
           <AnimTitle className="h2" text={`Недільна школа`} />
-          <Reveal as="p" className="big" delay={100}>Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</Reveal>
+          <p className="big">Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</p>
           <ul className="ticks">{sundaySchool.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <p className="school__when"><small>Щонеділі</small><strong>10:00</strong></p>
           <Button href="#contacts" variant="dark">Записати дитину</Button>
