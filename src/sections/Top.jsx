@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
+import { AnimText, AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
 import { church, hero, photos } from '../data';
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -16,8 +16,8 @@ export function Hero({ clock }) {
         <div>
           <AnimTitle as="h1" className="h1" text="Церква, де віра, надія і любов оживають щодня" immediate step={90} />
           <div className="hero__meta">
-            <p>{church.full} «{church.name}», {church.city}</p>
-            <p className={clock.live ? 'is-live' : ''}>{clock.live && <i className="dot" aria-hidden="true" />}{when}</p>
+            <AnimText text={`${church.full} «${church.name}», ${church.city}`} immediate delay={500} />
+            <AnimText text={when} className={clock.live ? 'is-live' : ''} immediate delay={600}>{clock.live && <i className="dot" aria-hidden="true" />}</AnimText>
             <div className="hero__links">
               <TextLink href="#stream">Дивитись трансляцію</TextLink>
               <TextLink href={church.mapUrl} target="_blank" rel="noreferrer">Як нас знайти</TextLink>
@@ -35,9 +35,7 @@ export function About() {
       <div className="wrap">
         <div className="duo">
           <AnimTitle className="h2" text={`Хто ми`} />
-          <p className="big">
-            Ми — церква християн віри євангельської в Рівному, що входить в {church.union}. Тут прославляють Бога, відкривають Його Слово і моляться одне за одного — як одна родина. Приходьте такими, якими ви є.
-          </p>
+          <AnimText className="big" text={`Ми — церква християн віри євангельської в Рівному, що входить в ${church.union}. Тут прославляють Бога, відкривають Його Слово і моляться одне за одного — як одна родина. Приходьте такими, якими ви є.`} />
         </div>
         <Photo src={photos.about} label="Зал церкви під час служіння" className="about__photo" px={0.18} />
         <ul className="facts">

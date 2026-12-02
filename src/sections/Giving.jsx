@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimTitle, Button, Photo, Reveal } from '../components/ui';
+import { AnimText, AnimTitle, Button, Photo, Reveal } from '../components/ui';
 import { church, donate, photos } from '../data';
 
 export function Prayer() {
@@ -18,7 +18,7 @@ export function Prayer() {
       <div className="wrap prayer">
         <div className="prayer__main">
           <AnimTitle className="h2" text={`Ми помолимося за вас`} />
-          <p className="big">Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.</p>
+          <AnimText className="big" text={`Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.`} />
           {sent ? (
             <div className="prayer__done" role="status">
               <strong>Прохання надіслано</strong>

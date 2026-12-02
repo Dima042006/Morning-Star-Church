@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
+import { AnimText, AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
 import { church, recordings, stream } from '../data';
 import { useServiceClock } from '../hooks';
 
@@ -26,7 +26,7 @@ export default function Stream() {
         <div className="duo">
           <AnimTitle className="h2" text={`Прямий ефір щонеділі`} />
           <div>
-            <p className="big">Богослужіння транслюємо на YouTube щонеділі о 10:00 і 18:00. Дивіться наживо або пізніше в записі.</p>
+            <AnimText className="big" text={`Богослужіння транслюємо на YouTube щонеділі о 10:00 і 18:00. Дивіться наживо або пізніше в записі.`} />
             <div className={`onair ${live ? 'is-live' : ''}`} role="status">
               {live ? (
                 <><strong><i className="dot" aria-hidden="true" />Зараз наживо</strong><span>Богослужіння почалося о {hhmm(at)}</span></>

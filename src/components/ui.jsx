@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { useInView } from '../hooks';
 import { typo } from '../typography';
 
@@ -21,6 +21,41 @@ export function AnimTitle({ text, as: Tag = 'h2', className = '', immediate = fa
       {words.map((w, i) => (
         <React.Fragment key={i}>
           <span className="anim__w" aria-hidden="true"><span style={{ transitionDelay: `${i * step}ms` }}>{w}</span></span>{i < words.length - 1 ? ' ' : ''}
+        </React.Fragment>
+      ))}
+    </Tag>
+  );
+}
+
+/** Абзац, що з'являється по рядках: слова одного рядка виїжджають разом, рядки — один за одним */
+export function AnimText({ text, as: Tag = 'p', className = '', immediate = false, delay = 0, step = 90, children }) {
+  const [ref, inView] = useInView({ threshold: 0.2 });
+  const box = useRef(null);
+  const words = typo(text).split(' ');
+  // який рядок у кожного слова — міряємо після верстки і при зміні ширини
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const ws = el.querySelectorAll('.anim__w');
+      let line = -1, top = null;
+      ws.forEach((w) => {
+        const t = w.offsetTop;
+        if (top === null || Math.abs(t - top) > 4) { line++; top = t; }
+        w.firstChild.style.transitionDelay = `${delay + line * step}ms`;
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
+  return (
+    <Tag ref={(n) => { box.current = n; ref.current = n; }} className={`anim anim--lines ${className} ${immediate || inView ? 'is-in' : ''}`} aria-label={text}>
+      {children}
+      {words.map((w, i) => (
+        <React.Fragment key={i}>
+          <span className="anim__w" aria-hidden="true"><span>{w}</span></span>{i < words.length - 1 ? ' ' : ''}
         </React.Fragment>
       ))}
     </Tag>

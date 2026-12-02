@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimTitle, Button, Photo, Reveal } from '../components/ui';
+import { AnimText, AnimTitle, Button, Photo, Reveal } from '../components/ui';
 import { firstVisit, holidays, schedule, sundaySchool } from '../data';
 
 export function Schedule() {
@@ -8,7 +8,7 @@ export function Schedule() {
       <div className="wrap">
         <div className="duo">
           <AnimTitle className="h2" text={`Щотижня в церкві`} />
-          <p className="big">Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</p>
+          <AnimText className="big" text={`Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.`} />
         </div>
         <ul className="rows">
           {schedule.map((s) => (
@@ -59,7 +59,7 @@ export function SundaySchool() {
       <div className="wrap duo duo--top">
         <div className="school__text">
           <AnimTitle className="h2" text={`Недільна школа`} />
-          <p className="big">Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</p>
+          <AnimText className="big" text={`Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.`} />
           <ul className="ticks">{sundaySchool.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <p className="school__when"><small>Щонеділі</small><strong>10:00</strong></p>
           <Button href="#contacts" variant="dark">Записати дитину</Button>

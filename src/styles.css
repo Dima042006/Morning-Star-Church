@@ -357,3 +357,8 @@ html.is-loading .photo--px img { opacity: 0; }
 .rows:not(.rows--tight) .row { padding-block: clamp(26px, 2.6vw, 38px); }
 .rows--tight .row { padding-block: 20px; }
 .prayer__photo img { object-position: 50% 0; }
+/* абзаци — по рядках */
+.anim--lines .anim__w { padding-bottom: .18em; margin-bottom: -.18em; }
+.anim--lines .anim__w > span { transform: translateY(108%); transition: transform .95s var(--ease); }
+.anim--lines.is-in .anim__w > span { transform: none; }
+html.is-loading .anim--lines .anim__w > span { transform: translateY(108%); }
