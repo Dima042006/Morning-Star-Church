@@ -277,7 +277,7 @@
     "sundaySchool": true,
     "holidays": true,
     "prayer": true,
-    "donate": false,
+    "donate": true,
     "social": true,
     "news": true
   },
