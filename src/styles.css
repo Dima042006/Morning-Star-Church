@@ -102,7 +102,7 @@ html.is-loading .reveal { transition: none; }
 .hero__side { grid-column: 6 / -1; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
 .hero__thumb { align-self: flex-end; width: clamp(120px, 11vw, 190px); aspect-ratio: 3 / 4; }
 .hero__meta { margin-top: clamp(24px, 3vw, 44px); display: grid; gap: 6px; font-size: clamp(18px, 1.4vw, 22px); line-height: 1.35; letter-spacing: -.015em; color: var(--ink); }
-.hero__meta p:first-child { color: #3a3a40; }
+.hero__meta p:first-child { color: var(--ink); }
 .hero__meta p:nth-child(2) { font-weight: 500; }
 .hero__links { display: flex; flex-wrap: wrap; gap: 14px 32px; margin-top: 18px; color: var(--ink); }
 
