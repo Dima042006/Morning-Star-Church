@@ -101,8 +101,9 @@ html.is-loading .reveal { transition: none; }
 .hero__photo { grid-column: 1 / 6; min-height: 420px; }
 .hero__side { grid-column: 6 / -1; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
 .hero__thumb { align-self: flex-end; width: clamp(120px, 11vw, 190px); aspect-ratio: 3 / 4; }
-.hero__meta { margin-top: clamp(24px, 3vw, 44px); display: grid; gap: 8px; font-size: 18px; color: var(--muted); }
-.hero__meta .is-live { color: var(--ink); }
+.hero__meta { margin-top: clamp(24px, 3vw, 44px); display: grid; gap: 6px; font-size: clamp(18px, 1.4vw, 22px); line-height: 1.35; letter-spacing: -.015em; color: var(--ink); }
+.hero__meta p:first-child { color: #3a3a40; }
+.hero__meta p:nth-child(2) { font-weight: 500; }
 .hero__links { display: flex; flex-wrap: wrap; gap: 14px 32px; margin-top: 18px; color: var(--ink); }
 
 /* ── Секції ──────────────────────────────────────────────── */
@@ -280,7 +281,7 @@ html.is-loading .reveal { transition: none; }
   .only-desktop { display: none; }
   .hdr__logo { font-size: 19px; }
   .hdr__nav { font-size: 17px; }
-  .hero__meta { font-size: 16px; }
+  .hero__meta { font-size: 17px; }
   .count > div { gap: 12px; }
   .about__photo, .player .photo { aspect-ratio: 4 / 3; }
   .player__cap { padding: 14px 16px; }
