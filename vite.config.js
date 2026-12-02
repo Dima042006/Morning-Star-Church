@@ -11,5 +11,5 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [react(), ...(process.env.SINGLE ? [viteSingleFile()] : [])],
   // дві сторінки: сайт і «Біблія як книга»
-  build: process.env.SINGLE ? {} : { rollupOptions: { input: { main: resolve(__dirname, 'index.html'), biblia: resolve(__dirname, 'biblia.html') } } },
+  build: process.env.SINGLE ? {} : { rollupOptions: { input: { main: resolve(__dirname, 'index.html'), biblia: resolve(__dirname, 'biblia.html'), admin: resolve(__dirname, 'admin.html') } } },
 });

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { AnimTitle, Photo, Reveal, SocialIcon } from '../components/ui';
-import { church, instagram, photos, socials } from '../data';
+import { church, instagram, photos, sections, socials, texts } from '../data';
 
 export function Social() {
   return (
     <section className="sec sec--blue social" id="social">
       <div className="wrap">
-        <AnimTitle className="h2" text={`Ми в соцмережах`} />
+        <AnimTitle className="h2" text={texts.socialTitle} />
         <ul className="icons">
           {socials.map((s) => (
             <li key={s.name}>
@@ -36,9 +36,9 @@ export function Footer() {
     <footer className="sec sec--black foot" id="contacts">
       <div className="wrap">
         <div className="foot__grid">
-          <div className="foot__news">
-            <h2 className="h3">Новини церкви</h2>
-            <p>Анонси подій і трансляцій — раз на тиждень на вашу пошту. Дізнавайтесь першими про свята, конференції та служіння.</p>
+          {sections.news !== false && <div className="foot__news">
+            <h2 className="h3">{texts.newsTitle}</h2>
+            <p>{texts.newsText}</p>
             {done ? <p className="foot__ok" role="status">Готово! Перший лист прийде в неділю.</p> : (
               <form className="sub" onSubmit={(e) => { e.preventDefault(); setDone(true); }}>
                 <label className="sr-only" htmlFor="email">Email</label>
@@ -46,7 +46,7 @@ export function Footer() {
                 <button className="btn btn--blue" type="submit">Підписатися</button>
               </form>
             )}
-          </div>
+          </div>}
           <div>
             <h3 className="h3">Контакти</h3>
             <p><a href={`mailto:${church.email}`}>{church.email}</a><br /><a href={`tel:${church.phone.replace(/[^+\d]/g, '')}`}>{church.phone}</a></p>

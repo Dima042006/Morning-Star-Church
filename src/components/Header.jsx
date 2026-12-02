@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { church, nav, socials } from '../data';
+import { church, nav, sections, socials } from '../data';
+
+// пункт меню → блок, який можна сховати в адмін-панелі
+const SECTION_OF = { stream: 'stream', schedule: 'schedule', 'first-visit': 'firstVisit', 'sunday-school': 'sundaySchool', holidays: 'holidays', prayer: 'prayer', donate: 'donate' };
+const visible = (id) => sections[SECTION_OF[id]] !== false;
 
 export default function Header({ live }) {
   const [open, setOpen] = useState(false);
@@ -31,7 +35,7 @@ export default function Header({ live }) {
         <div className="wrap hdr__row">
           <a className="hdr__logo" href="#top">{church.name}</a>
           <nav className="hdr__nav" aria-label="Швидкі посилання">
-            <a href="#stream" className={live ? 'is-live' : ''}>{live && <i className="dot" aria-hidden="true" />}{live ? 'Наживо' : 'Трансляції'}</a>
+            {visible('stream') && <a href="#stream" className={live ? 'is-live' : ''}>{live && <i className="dot" aria-hidden="true" />}{live ? 'Наживо' : 'Трансляції'}</a>}
             <a href="biblia.html">Біблія</a>
             <a href="#contacts" className="only-desktop">Контакти</a>
             <button ref={burgerRef} className="hdr__menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>Меню</button>
@@ -46,7 +50,7 @@ export default function Header({ live }) {
         </div>
         <div className="wrap menu__body">
           <ol className="menu__list">
-            {nav.map((n, i) => (
+            {nav.filter((n) => visible(n.id)).map((n, i) => (
               <li key={n.id} style={{ '--i': i }}>
                 <a href={`#${n.id}`} onClick={() => setOpen(false)}><small>{String(i + 1).padStart(2, '0')}</small>{n.label}</a>
               </li>

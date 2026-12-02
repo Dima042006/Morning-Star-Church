@@ -7,7 +7,7 @@ import { FirstVisit, Holidays, Schedule, SundaySchool } from './sections/Middle'
 import { Donate, Prayer } from './sections/Giving';
 import { Footer, Social } from './sections/Bottom';
 import { useLiteMode, useServiceClock } from './hooks';
-import { church } from './data';
+import { church, sections as show } from './data';
 
 export default function App() {
   // оновлення раз на 30 с: вистачає для шапки й першого екрана (щосекундний таймер живе лише в блоці трансляції)
@@ -66,15 +66,15 @@ export default function App() {
       <Header live={clock.live} />
       <main id="main">
         <Hero clock={clock} />
-        <About />
-        <Schedule />
-        <Stream />
-        <FirstVisit />
-        <SundaySchool />
-        <Holidays />
-        <Prayer />
-        <Donate />
-        <Social />
+        {show.about && <About />}
+        {show.schedule && <Schedule />}
+        {show.stream && <Stream />}
+        {show.firstVisit && <FirstVisit />}
+        {show.sundaySchool && <SundaySchool />}
+        {show.holidays && <Holidays />}
+        {show.prayer && <Prayer />}
+        {show.donate && <Donate />}
+        {show.social && <Social />}
       </main>
       <Footer />
     </div>

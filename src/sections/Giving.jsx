@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimText, AnimTitle, Button, Photo, Reveal } from '../components/ui';
-import { church, donate, photos } from '../data';
+import { church, donate, photos, texts } from '../data';
 
 export function Prayer() {
   const [sent, setSent] = useState(false);
@@ -17,8 +17,8 @@ export function Prayer() {
     <section className="sec sec--line" id="prayer">
       <div className="wrap prayer">
         <div className="prayer__main">
-          <AnimTitle className="h2" text={`Ми помолимося за вас`} />
-          <AnimText className="big" text={`Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.`} />
+          <AnimTitle className="h2" text={texts.prayerTitle} />
+          <AnimText className="big" text={texts.prayerText} />
           {sent ? (
             <div className="prayer__done" role="status">
               <strong>Прохання надіслано</strong>
@@ -39,7 +39,7 @@ export function Prayer() {
           <ul className="ways">
             <li><small>Email</small><a href={`mailto:${church.email}?subject=${encodeURIComponent('Молитовна потреба')}`}>{church.email}</a></li>
             <li><small>Телефон</small><a href={`tel:${church.phone.replace(/[^+\d]/g, '')}`}>{church.phone}</a></li>
-            <li><small>Особисто</small><span>Записка в скриньку біля входу або розмова з пастором</span></li>
+            <li><small>Особисто</small><span>{texts.prayerInPerson}</span></li>
           </ul>
         </div>
       </div>
@@ -66,11 +66,8 @@ export function Donate() {
     <section className="sec sec--black" id="donate">
       <div className="wrap duo">
         <div>
-          <AnimTitle className="h2" text={`Підтримати служіння`} />
-          <blockquote className="quote">
-            «Кожен як серце йому призволяє, не в смутку й не з примусу, бо Бог любить того, хто з охотою дає!»
-            <cite>2 Коринтян 9:7</cite>
-          </blockquote>
+          <AnimTitle className="h2" text={texts.donateTitle} />
+          <blockquote className="quote">{texts.donateVerse}<cite>{texts.donateVerseRef}</cite></blockquote>
           <div className="iban">
             <small>IBAN для переказу</small>
             <strong>{church.iban}</strong>
