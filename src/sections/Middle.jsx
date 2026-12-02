@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Photo, Reveal } from '../components/ui';
+import { AnimTitle, Button, Photo, Reveal } from '../components/ui';
 import { firstVisit, holidays, schedule, sundaySchool } from '../data';
 
 export function Schedule() {
@@ -7,7 +7,7 @@ export function Schedule() {
     <section className="sec" id="schedule">
       <div className="wrap">
         <div className="duo">
-          <Reveal as="h2" className="h2">Щотижня в церкві</Reveal>
+          <AnimTitle className="h2" text={`Щотижня в церкві`} />
           <Reveal as="p" className="big" delay={100}>Двері відкриті для всіх. Приходьте на будь-яке служіння — вас щиро чекають.</Reveal>
         </div>
         <ul className="rows">
@@ -28,7 +28,7 @@ export function FirstVisit() {
   return (
     <section className="sec sec--line" id="first-visit">
       <div className="wrap duo duo--top">
-        <Reveal as="h2" className="h2">Вперше у нас?</Reveal>
+        <AnimTitle className="h2" text={`Вперше у нас?`} />
         <div>
           <ol className="steps">
             {firstVisit.steps.map((s, i) => (
@@ -58,14 +58,14 @@ export function SundaySchool() {
     <section className="sec sec--blue" id="sunday-school">
       <div className="wrap duo duo--top">
         <div className="school__text">
-          <Reveal as="h2" className="h2">Недільна школа</Reveal>
+          <AnimTitle className="h2" text={`Недільна школа`} />
           <Reveal as="p" className="big" delay={100}>Поки дорослі на богослужінні, діти в безпечному й радісному місці вивчають Біблію, співають, моляться і знаходять друзів.</Reveal>
           <ul className="ticks">{sundaySchool.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <p className="school__when"><small>Щонеділі</small><strong>10:00</strong></p>
           <Button href="#contacts" variant="dark">Записати дитину</Button>
         </div>
         <div className="school__media">
-          <Photo src={sundaySchool.image} label="Діти на недільній школі" className="school__photo" />
+          <Photo src={sundaySchool.image} label="Діти на недільній школі" className="school__photo" px={0.12} />
           <blockquote className="quote">«Пустіть дітей, щоб до Мене приходили»<cite>Марка 10:14</cite></blockquote>
         </div>
       </div>
@@ -88,7 +88,7 @@ export function Holidays() {
     <section className="sec" id="holidays">
       <div className="wrap">
         <div className="duo duo--end">
-          <Reveal as="h2" className="h2">Свята церкви {holidays.year}</Reveal>
+          <AnimTitle className="h2" text={`Свята церкви ${holidays.year}`} />
           {next && (
             <Reveal className="next" delay={100}>
               <small>Наступне свято · {days === 0 ? 'сьогодні' : `через ${days} ${plural(days)}`}</small>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useInView } from '../hooks';
+import { typo } from '../typography';
 
 /** Плавна поява блоку при прокрутці */
 export function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest }) {
@@ -11,11 +12,26 @@ export function Reveal({ as: Tag = 'div', className = '', delay = 0, children, .
   );
 }
 
-/** Фото із заглушкою, якщо файлу ще немає */
-export function Photo({ src, label, className = '' }) {
+/** Заголовок, що виїжджає по словах з-під «маски» */
+export function AnimTitle({ text, as: Tag = 'h2', className = '', immediate = false, step = 70 }) {
+  const [ref, inView] = useInView({ threshold: 0.3 });
+  const words = typo(text).split(' ');
+  return (
+    <Tag ref={ref} className={`anim ${className} ${immediate || inView ? 'is-in' : ''}`} aria-label={text}>
+      {words.map((w, i) => (
+        <React.Fragment key={i}>
+          <span className="anim__w" aria-hidden="true"><span style={{ transitionDelay: `${i * step}ms` }}>{w}</span></span>{i < words.length - 1 ? ' ' : ''}
+        </React.Fragment>
+      ))}
+    </Tag>
+  );
+}
+
+/** Фото із заглушкою, якщо файлу ще немає. px — сила паралаксу (0.1–0.2) */
+export function Photo({ src, label, className = '', px }) {
   const [ref, inView] = useInView({ threshold: 0.1 });
   return (
-    <div ref={ref} className={`photo ${inView ? 'is-in' : ''} ${className}`}>
+    <div ref={ref} data-px={px || undefined} className={`photo ${px ? 'photo--px' : ''} ${inView ? 'is-in' : ''} ${className}`}>
       {src ? <img src={src} alt={label} loading="lazy" /> : (
         <div className="photo__ph" role="img" aria-label={`Місце для фото: ${label}`}><small>{label}</small></div>
       )}

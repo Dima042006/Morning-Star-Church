@@ -23,6 +23,28 @@ export default function App() {
     return () => { cancelAnimationFrame(raf); lenis.destroy(); window.lenis = undefined; };
   }, [lite]);
 
+  // Паралакс фото з атрибутом data-px (лише на комп'ютері)
+  useEffect(() => {
+    if (lite) return;
+    const els = [...document.querySelectorAll('[data-px]')];
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) continue;
+        const off = (r.top + r.height / 2 - vh / 2) * -Number(el.dataset.px);
+        el.style.setProperty('--py', `${off.toFixed(1)}px`);
+      }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); };
+  }, [lite]);
+
   return (
     <div className="page">
       <a className="skip" href="#main">Перейти до змісту</a>

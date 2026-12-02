@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Photo, Reveal } from '../components/ui';
+import { AnimTitle, Button, Photo, Reveal } from '../components/ui';
 import { church, donate, recordings } from '../data';
 
 export function Prayer() {
@@ -17,7 +17,7 @@ export function Prayer() {
     <section className="sec sec--line" id="prayer">
       <div className="wrap prayer">
         <div className="prayer__main">
-          <Reveal as="h2" className="h2">Ми помолимося за вас</Reveal>
+          <AnimTitle className="h2" text={`Ми помолимося за вас`} />
           <Reveal as="p" className="big" delay={100}>Напишіть, за що помолитися. Щосереди о 19:00 ми згадуємо кожне прохання. Якщо побажаєте, його прочитає лише пастор.</Reveal>
           {sent ? (
             <div className="prayer__done" role="status">
@@ -35,7 +35,7 @@ export function Prayer() {
           )}
         </div>
         <div className="prayer__side">
-          <Photo src={recordings[1].image} label="Молитва в церкві" className="prayer__photo" />
+          <Photo src={recordings[1].image} label="Молитва в церкві" className="prayer__photo" px={0.1} />
           <ul className="ways">
             <li><small>Email</small><a href={`mailto:${church.email}?subject=${encodeURIComponent('Молитовна потреба')}`}>{church.email}</a></li>
             <li><small>Телефон</small><a href={`tel:${church.phone.replace(/[^+\d]/g, '')}`}>{church.phone}</a></li>
@@ -66,7 +66,7 @@ export function Donate() {
     <section className="sec sec--black" id="donate">
       <div className="wrap duo">
         <div>
-          <Reveal as="h2" className="h2">Підтримати служіння</Reveal>
+          <AnimTitle className="h2" text={`Підтримати служіння`} />
           <Reveal as="blockquote" className="quote" delay={100}>
             «Кожен як серце йому призволяє, не в смутку й не з примусу, бо Бог любить того, хто з охотою дає!»
             <cite>2 Коринтян 9:7</cite>

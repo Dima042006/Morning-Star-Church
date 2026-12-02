@@ -1,5 +1,5 @@
 import React from 'react';
-import { Photo, Reveal, TextLink } from '../components/ui';
+import { AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
 import { church, recordings, stream } from '../data';
 import { useServiceClock } from '../hooks';
 
@@ -24,7 +24,7 @@ export default function Stream() {
     <section className="sec sec--black" id="stream">
       <div className="wrap">
         <div className="duo">
-          <Reveal as="h2" className="h2">Прямий ефір щонеділі</Reveal>
+          <AnimTitle className="h2" text={`Прямий ефір щонеділі`} />
           <Reveal delay={100}>
             <p className="big">Богослужіння транслюємо на YouTube щонеділі о 10:00 і 18:00. Дивіться наживо або пізніше в записі.</p>
             <div className={`onair ${live ? 'is-live' : ''}`} role="status">
@@ -39,7 +39,7 @@ export default function Stream() {
 
         <div className="stream">
           <a className="player" href={church.youtube} target="_blank" rel="noreferrer">
-            <Photo src={stream.image} label="Недільне богослужіння" />
+            <Photo src={stream.image} label="Недільне богослужіння" px={0.08} />
             <span className="player__play" aria-hidden="true" />
             <span className="player__cap">
               <strong>{live ? 'Дивитись наживо' : 'Недільне богослужіння'}</strong>

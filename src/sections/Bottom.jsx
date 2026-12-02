@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Photo, Reveal, SocialIcon } from '../components/ui';
+import { AnimTitle, Photo, Reveal, SocialIcon } from '../components/ui';
 import { church, events, instagram, recordings, socials } from '../data';
 
 export function Social() {
   return (
     <section className="sec sec--blue social" id="social">
       <div className="wrap">
-        <Reveal as="h2" className="h2">Ми в соцмережах</Reveal>
+        <AnimTitle className="h2" text={`Ми в соцмережах`} />
         <ul className="icons">
           {socials.map((s) => (
             <li key={s.name}>
@@ -57,7 +57,7 @@ export function Footer() {
           </div>
         </div>
         <div className="foot__photos">
-          <Photo src={events[2].image} label="Водне хрещення" className="foot__big" />
+          <Photo src={events[2].image} label="Водне хрещення" className="foot__big" px={0.14} />
           <Photo src={recordings[0].image} label="Біблія" className="foot__small" />
         </div>
         <div className="foot__bottom">
