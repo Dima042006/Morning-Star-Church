@@ -47,6 +47,7 @@ export const nav = [
   { id: 'sunday-school', label: 'Недільна школа' },
   { id: 'holidays', label: 'Свята' },
   { id: 'prayer', label: 'Молитовні потреби' },
+  { id: 'donate', label: 'Пожертви' },
   { id: 'contacts', label: 'Контакти' },
 ];
 

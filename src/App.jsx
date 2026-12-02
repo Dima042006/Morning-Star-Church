@@ -4,7 +4,7 @@ import Header from './components/Header';
 import { About, Hero } from './sections/Top';
 import Stream from './sections/Stream';
 import { FirstVisit, Holidays, Schedule, SundaySchool } from './sections/Middle';
-import { Prayer } from './sections/Giving';
+import { Donate, Prayer } from './sections/Giving';
 import { Footer, Social } from './sections/Bottom';
 import { useLiteMode, useServiceClock } from './hooks';
 import { church } from './data';
@@ -36,6 +36,7 @@ export default function App() {
         <SundaySchool />
         <Holidays />
         <Prayer />
+        <Donate />
         <Social />
       </main>
       <Footer />

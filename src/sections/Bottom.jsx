@@ -58,7 +58,7 @@ export function Footer() {
         </div>
         <div className="foot__bottom">
           <span>© {new Date().getFullYear()} Церква ХВЄ «{church.name}», м. {church.city} · {church.union}</span>
-          <a href="#top">Нагору ↑</a>
+          <a href="#top">Нагору</a>
         </div>
       </div>
     </footer>

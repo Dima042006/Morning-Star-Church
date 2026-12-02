@@ -6,7 +6,7 @@ const DASH = /[ \t\n]+([—–])/g;
 
 export function typo(text) {
   if (!text || typeof text !== 'string') return text;
-  let out = text.replace(DASH, NBSP + '$1');
+  let out = text.replace(DASH, NBSP + '$1').replace(/(\S)-(?=\S)/g, '$1\u2011');   // «будь‑яке» не розривається на дефісі
   // двічі — щоб ланцюжки на кшталт «і в місті» теж склеїлись
   for (let i = 0; i < 2; i++) out = out.replace(SHORT, '$1$2' + NBSP);
   return out;

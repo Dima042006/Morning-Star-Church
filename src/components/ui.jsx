@@ -33,7 +33,7 @@ export function Button({ href, children, variant = 'dark', arrow = false, onClic
 
 /** Текстове посилання зі стрілкою */
 export function TextLink({ href, children, ...rest }) {
-  return <a className="tlink" href={href} {...rest}><span>{children}</span><span aria-hidden="true">→</span></a>;
+  return <a className="tlink" href={href} {...rest}>{children}</a>;
 }
 
 const ICONS = {
