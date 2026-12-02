@@ -15,12 +15,16 @@ export function Social() {
           ))}
         </ul>
       </div>
-      <div className="strip" data-lenis-prevent>
-        {instagram.map((src, i) => (
-          <a key={i} href={church.instagramYouth} target="_blank" rel="noreferrer" className={`strip__item strip__item--${i % 4}`} aria-label="Instagram молоді церкви">
-            <Photo src={src} label="Пост Instagram" />
-          </a>
-        ))}
+      {/* біжуча стрічка фото: список повторено двічі, щоб рух був безкінечним */}
+      <div className="strip">
+        <div className="strip__track">
+          {[...instagram, ...instagram].map((src, i) => (
+            <a key={i} href={church.instagramYouth} target="_blank" rel="noreferrer" className={`strip__item strip__item--${i % 4}`}
+              aria-label="Instagram молоді церкви" aria-hidden={i >= instagram.length ? 'true' : undefined} tabIndex={i >= instagram.length ? -1 : undefined}>
+              <img src={src} alt="" loading="lazy" />
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );
