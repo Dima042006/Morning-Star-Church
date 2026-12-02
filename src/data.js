@@ -23,11 +23,12 @@ import youthReal from './assets/images/real/youth.jpg';
 import pastorEaster from './assets/images/real/pastor-easter.jpg';
 import pastorImg from './assets/images/real/pastor.jpg';
 import sermonWide from './assets/images/real/sermon-wide.jpg';
+import youthFriends from './assets/images/real/youth-friends.jpg';
 
 // Де яке фото показується на сайті
 export const photos = {
   hero: hallPortrait,      // перший екран
-  heroThumb: youthReal,    // маленьке фото праворуч угорі
+  heroThumb: youthFriends, // маленьке фото праворуч угорі
   about: hallWide,         // блок «Хто ми»
   prayer: pastorEaster,    // біля молитовної форми
   footer: sermonWide,      // футер, велике
@@ -159,4 +160,4 @@ export const socials = [
 ];
 
 // Стрічка «Instagram» у блоці соцмереж. Замініть на справжні пости молоді.
-export const instagram = [youthReal, hallPortrait, sermonWide, pastorImg, pastorEaster, hallWide];
+export const instagram = [youthFriends, youthReal, hallPortrait, sermonWide, pastorImg, pastorEaster, hallWide];
