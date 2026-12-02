@@ -31,7 +31,9 @@ export function Hero({ clock }) {
 
 export function About() {
   return (
-    <section className="sec sec--black" id="about">
+    <section className="sec sec--black about" id="about">
+      {/* «шатер»: чорні смуги виростають знизу вгору й закривають перший екран */}
+      <div className="shutter" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
       <div className="wrap">
         <div className="duo">
           <AnimTitle className="h2" text={`Хто ми`} />

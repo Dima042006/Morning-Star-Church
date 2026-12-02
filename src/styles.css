@@ -362,3 +362,24 @@ html.is-loading .photo--px img { opacity: 0; }
 .anim--lines .anim__w > span { transform: translateY(108%); transition: transform .95s var(--ease); }
 .anim--lines.is-in .anim__w > span { transform: none; }
 html.is-loading .anim--lines .anim__w > span { transform: translateY(108%); }
+
+/* Шатер-перехід до «Хто ми» */
+.about { position: relative; }
+.shutter { position: absolute; left: 0; right: 0; bottom: 100%; height: 70vh; display: grid; grid-template-columns: repeat(12, 1fr); pointer-events: none; z-index: 3; }
+.shutter i { background: var(--black); transform: scaleY(0); transform-origin: 50% 100%; will-change: transform; margin-right: -1px; }
+@media (max-width: 760px), (prefers-reduced-motion: reduce) { .shutter { display: none; } }
+
+/* Анімоване підкреслення посилань */
+.hdr__nav a, .hdr__menu, .menu__side a, .foot__grid a, .ways a, .foot__bottom a, .hdr__logo {
+  background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-position: 0 100%; background-size: 0 1px; padding-bottom: 2px; transition: background-size .45s var(--ease); }
+.hdr__nav a:hover, .hdr__menu:hover, .menu__side a:hover, .foot__grid a:hover, .ways a:hover, .foot__bottom a:hover, .hdr__logo:hover { background-size: 100% 1px; opacity: 1; text-decoration: none; }
+/* постійно підкреслені: лінія «втікає» вправо й повертається зліва */
+.tlink { transition: none; }
+.tlink:hover { animation: uline .75s var(--ease); background-size: 100% 1px; }
+@keyframes uline {
+  0% { background-size: 100% 1px; background-position: 100% 100%; }
+  45% { background-size: 0 1px; background-position: 100% 100%; }
+  46% { background-size: 0 1px; background-position: 0 100%; }
+  100% { background-size: 100% 1px; background-position: 0 100%; }
+}

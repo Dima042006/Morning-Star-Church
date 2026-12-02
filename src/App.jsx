@@ -28,7 +28,7 @@ export default function App() {
     if (lite) return;
     const els = [...document.querySelectorAll('[data-px]')];
     let raf = 0;
-    const update = () => {
+    let update = () => {
       raf = 0;
       const vh = window.innerHeight;
       for (const el of els) {
@@ -39,7 +39,22 @@ export default function App() {
       }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
+    // шатер між першим екраном і «Хто ми»
+    const about = document.getElementById('about');
+    const bars = about ? [...about.querySelectorAll('.shutter i')] : [];
+    const updShutter = () => {
+      if (!about) return;
+      const vh = window.innerHeight;
+      const p = Math.min(1, Math.max(0, (vh - about.getBoundingClientRect().top) / (vh * 0.75)));
+      bars.forEach((b, i) => {
+        const s = Math.min(1, Math.max(0, p * 1.55 - i * 0.045));
+        b.style.transform = `scaleY(${s.toFixed(3)})`;
+      });
+    };
+    const upd = update;
+    const all = () => { upd(); updShutter(); };
+    update = all;
+    all();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); };
