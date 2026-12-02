@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Біблія онлайн — переклад Огієнка | Церква «Світанкова Зоря»</title>
+    <meta name="description" content="Біблія в перекладі Івана Огієнка — читайте онлайн як книгу, гортаючи сторінки. Церква «Світанкова Зоря», Рівне." />
+    <meta name="theme-color" content="#ebebee" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="bt">
+      <a class="bt__home" href="./">Світанкова Зоря</a>
+      <nav class="bt__pick" aria-label="Вибір книги і розділу">
+        <label><span class="sr-only">Книга</span><select id="book"></select></label>
+        <label><span class="sr-only">Розділ</span><select id="chapter"></select></label>
+      </nav>
+      <span class="bt__page" id="pageInfo" aria-live="polite"></span>
+    </header>
+
+    <main class="stage">
+      <div class="loading" id="loading">Відкриваємо Біблію…</div>
+      <div class="book" id="book-root"></div>
+    </main>
+
+    <footer class="bb">
+      <button id="prev" class="bb__btn" aria-label="Попередня сторінка">Назад</button>
+      <span class="bb__hint">Гортайте, потягнувши за кут сторінки, або стрілками ← →</span>
+      <button id="next" class="bb__btn" aria-label="Наступна сторінка">Далі</button>
+    </footer>
+
+    <!-- поле для вимірювання сторінок -->
+    <div id="measure" aria-hidden="true"></div>
+    <script type="module" src="/src/biblia/main.js"></script>
+  </body>
+</html>

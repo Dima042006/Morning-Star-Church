@@ -32,6 +32,7 @@ export default function Header({ live }) {
           <a className="hdr__logo" href="#top">{church.name}</a>
           <nav className="hdr__nav" aria-label="Швидкі посилання">
             <a href="#stream" className={live ? 'is-live' : ''}>{live && <i className="dot" aria-hidden="true" />}{live ? 'Наживо' : 'Трансляції'}</a>
+            <a href="biblia.html">Біблія</a>
             <a href="#contacts" className="only-desktop">Контакти</a>
             <button ref={burgerRef} className="hdr__menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>Меню</button>
           </nav>
@@ -54,6 +55,7 @@ export default function Header({ live }) {
           <div className="menu__side">
             <p><small>Богослужіння</small>Неділя, 10:00 і 18:00</p>
             <p><small>Адреса</small>{church.address}</p>
+            <p><small>Читати</small><a href="biblia.html">Біблія онлайн</a></p>
             <p><small>Ми в мережі</small>{socials.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noreferrer">{s.name}</a>)}</p>
           </div>
         </div>
