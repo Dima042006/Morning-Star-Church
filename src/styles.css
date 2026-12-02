@@ -355,3 +355,12 @@ html.is-loading .photo--px img { opacity: 0; }
   .anim__w > span { transform: none !important; transition: none; }
   .photo--px img { transform: none !important; opacity: 1; }
 }
+
+/* Рядки (розклад, свята): усе вирівняно по верхній лінії великих літер.
+   text-box обрізає «повітря» над великими літерами, тож різні розміри шрифту стають в одну лінію. */
+.row { align-items: start; }
+.row__a, .row__time, .row__body > strong, .row__name { text-box: trim-both cap alphabetic; }
+.row__a { line-height: 1.2; }
+.row__body { gap: 14px; }
+.rows:not(.rows--tight) .row { padding-block: clamp(26px, 2.6vw, 38px); }
+.rows--tight .row { padding-block: 20px; }
