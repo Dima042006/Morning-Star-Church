@@ -157,9 +157,10 @@ html.is-loading .reveal { transition: none; }
 .stream { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 40px; align-items: start; }
 .player { grid-column: 1 / 9; position: relative; display: block; }
 .player .photo { aspect-ratio: 16 / 9; }
-.player__play { position: absolute; left: 24px; top: 24px; width: 64px; height: 64px; border-radius: 50%; background: var(--white); transition: transform .4s var(--ease); }
-.player__play::after { content: ''; position: absolute; left: 54%; top: 50%; transform: translate(-50%, -50%); border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent var(--ink); }
+.player__play { position: absolute; left: 50%; top: 0; width: 84px; height: 84px; margin-left: -42px; margin-top: calc(28.125% - 42px); border-radius: 50%; background: var(--white); transition: transform .4s var(--ease); }
+.player__play::after { content: ''; position: absolute; left: 54%; top: 50%; transform: translate(-50%, -50%); border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent var(--ink); }
 .player:hover .player__play { transform: scale(1.08); }
+/* margin-top у % рахується від ширини: 28.125% = половина висоти кадру 16:9 */
 .player__cap { display: flex; justify-content: space-between; gap: 16px; padding-top: 16px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
 .player__cap strong { font-weight: 500; font-size: clamp(20px, 1.6vw, 26px); letter-spacing: -.025em; }
 .player__cap span { color: var(--muted); font-size: 15px; align-self: center; }
@@ -168,11 +169,11 @@ html.is-loading .reveal { transition: none; }
 .recs h3 { font-weight: 500; font-size: 15px; color: var(--muted); letter-spacing: 0; margin-bottom: 14px; }
 .recs ul { border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 .recs li { border-top: 1px solid var(--line); }
-.rec { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; padding-block: 14px; }
+.rec { display: grid; grid-template-columns: 136px 1fr; gap: 18px; align-items: center; padding-block: 16px; }
 .rec .photo { aspect-ratio: 16 / 10; }
 .rec span { display: grid; gap: 2px; }
-.rec small { color: var(--muted); font-size: 14px; }
-.rec strong { font-weight: 500; font-size: 17px; letter-spacing: -.015em; line-height: 1.25; }
+.rec small { color: var(--muted); font-size: 15px; }
+.rec strong { font-weight: 500; font-size: clamp(20px, 1.6vw, 26px); letter-spacing: -.03em; line-height: 1.12; }
 .rec:hover strong { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 /* Вперше у нас */
@@ -288,7 +289,8 @@ html.is-loading .reveal { transition: none; }
   .hdr__nav { font-size: 17px; }
   .hero__meta { font-size: 17px; }
   .about__photo { aspect-ratio: 4 / 3; }
-  .player__play { left: 14px; top: 14px; width: 52px; height: 52px; }
+  .player__play { width: 64px; height: 64px; margin-left: -32px; margin-top: calc(28.125% - 32px); }
+  .rec { grid-template-columns: 112px 1fr; }
   .player__cap span { display: none; }
   .facts { grid-template-columns: 1fr 1fr; gap: 20px; }
   .rows--tight .row { grid-template-columns: 1fr; row-gap: 2px; }
