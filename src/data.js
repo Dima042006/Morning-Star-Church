@@ -63,6 +63,8 @@ export const recordings = [
   { date: '20 вересня 2026', title: 'Недільне ранкове богослужіння', image: record1Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
   { date: '13 вересня 2026', title: 'Недільне ранкове богослужіння', image: record2Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
   { date: '6 вересня 2026', title: 'Недільне вечірнє богослужіння', image: record3Img, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '30 серпня 2026', title: 'Недільне ранкове богослужіння', image: hallImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '23 серпня 2026', title: 'Недільне вечірнє богослужіння', image: harvestImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
 ];
 
 export const schedule = [
