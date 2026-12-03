@@ -24,16 +24,23 @@ import pastorEaster from './assets/images/real/pastor-easter.jpg';
 import pastorImg from './assets/images/real/pastor.jpg';
 import sermonWide from './assets/images/real/sermon-wide.jpg';
 import youthFriends from './assets/images/real/youth-friends.jpg';
+import hallEmpty from './assets/images/real/hall-empty.jpg';
+import hallSermon from './assets/images/real/hall-sermon.jpg';
+import pastorWhite from './assets/images/real/pastor-white.jpg';
+import pastorJacket from './assets/images/real/pastor-jacket.jpg';
+import kidsCrafts from './assets/images/real/kids-crafts.jpg';
+import pastorEaster2 from './assets/images/real/pastor-easter-2.jpg';
+import hallSpeaker from './assets/images/real/hall-speaker.jpg';
+import worshipStanding from './assets/images/real/worship-standing.jpg';
 
 // Де яке фото показується на сайті
 export const photos = {
   hero: hallPortrait,      // перший екран
   heroThumb: youthFriends, // маленьке фото праворуч угорі (якщо слайдів немає)
-  heroSlides: [youthFriends, pastorImg, youthReal, pastorEaster, sermonWide], // слайдер праворуч угорі, зміна кожні 10 с
-  about: hallWide,         // блок «Хто ми»
-  prayer: pastorEaster,    // біля молитовної форми
-  footer: sermonWide,      // футер, велике
-  footerSmall: youthReal,  // футер, мале
+  about: hallEmpty,         // блок «Хто ми»
+  prayer: pastorEaster2,    // біля молитовної форми
+  footer: hallSpeaker,      // футер, велике
+  footerSmall: worshipStanding,  // футер, мале
 };
 
 export const church = {
@@ -72,19 +79,19 @@ export const nav = [
 ];
 
 export const hero = {
-  image: hallPortrait,
+  image: hallSermon,
   lead: 'Приходьте такими, якими ви є. Тут прославляють Бога, відкривають Його Слово і моляться одне за одного — як одна родина.',
 };
 
 // Замініть на реальні записи з YouTube-каналу (url — посилання на відео)
-export const stream = { image: pastorImg };
+export const stream = { image: pastorWhite };
 
 export const recordings = [
-  { date: '20 вересня 2026', title: 'Недільне ранкове богослужіння', image: sermonWide, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '13 вересня 2026', title: 'Недільне ранкове богослужіння', image: pastorImg, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '6 вересня 2026', title: 'Недільне вечірнє богослужіння', image: youthReal, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '30 серпня 2026', title: 'Недільне ранкове богослужіння', image: hallWide, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
-  { date: '23 серпня 2026', title: 'Недільне вечірнє богослужіння', image: pastorEaster, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '20 вересня 2026', title: 'Недільне ранкове богослужіння', image: hallSpeaker, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '13 вересня 2026', title: 'Недільне ранкове богослужіння', image: pastorJacket, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '6 вересня 2026', title: 'Недільне вечірнє богослужіння', image: worshipStanding, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '30 серпня 2026', title: 'Недільне ранкове богослужіння', image: hallEmpty, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
+  { date: '23 серпня 2026', title: 'Недільне вечірнє богослужіння', image: pastorEaster2, url: 'https://www.youtube.com/channel/UCFhEhiIQp2THnSjOVhTYRUg' },
 ];
 
 export const schedule = [
@@ -107,7 +114,7 @@ export const firstVisit = {
 };
 
 export const sundaySchool = {
-  image: schoolImg,
+  image: kidsCrafts,
   points: ['Біблійні історії та уроки', 'Пісні та молитва', 'Творчість і свята', 'Дружба та підтримка'],
 };
 
@@ -126,7 +133,7 @@ export const pastor = {
   // Цитату пастора впишіть його власними словами; поки що — запрошення від церкви
   quote: null,
   bio: 'Пастор церкви «Світанкова Зоря». Пасторська розмова, молитва чи порада — після будь-якого богослужіння або за попереднім записом.',
-  image: pastorImg,
+  image: pastorJacket,
 };
 
 // Диякони церкви
@@ -164,7 +171,7 @@ export const socials = [
 ];
 
 // Стрічка «Instagram» у блоці соцмереж. Замініть на справжні пости молоді.
-export const instagram = [youthFriends, youthReal, hallPortrait, sermonWide, pastorImg, pastorEaster, hallWide];
+export const instagram = [youthFriends, worshipStanding, hallSermon, pastorEaster2, hallSpeaker, youthReal];
 
 // ─────────────────────────────────────────────────────────────
 //  Тексти блоків. Усе це можна змінювати в адмін-панелі (admin.html).

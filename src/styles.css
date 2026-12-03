@@ -398,10 +398,13 @@ html:not(.is-loading) .hero__links { animation: fadeUp .9s cubic-bezier(.2, .8, 
 
 /* Пастор */
 .pastor__photo { aspect-ratio: 4 / 5; }
-.pastor__photo img { object-position: 60% 30%; }
+.pastor__photo img { object-position: 50% 30%; }
 .pastor__role { font-size: calc(18 * var(--u)); color: var(--muted); margin-bottom: calc(14 * var(--u)); }
 .pastor__text .big { margin-top: calc(28 * var(--u)); }
 .pastor__ways { margin: calc(40 * var(--u)) 0 calc(32 * var(--u)); max-width: calc(560 * var(--u)); }
 
 /* літери не обрізаються «маскою» анімації (хвостики р, у, й тощо) */
 .anim__w { padding-inline: .08em; margin-inline: -.08em; }
+
+/* фото першого екрана: у кадрі і зал, і проповідник праворуч */
+.hero__photo img { object-position: 96% 50%; }
