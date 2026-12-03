@@ -408,3 +408,18 @@ html:not(.is-loading) .hero__links { animation: fadeUp .9s cubic-bezier(.2, .8, 
 
 /* фото першого екрана: у кадрі і зал, і проповідник праворуч */
 .hero__photo img { object-position: 85% 60%; }
+
+/* ── Телефон і планшет: без анімацій при прокрутці, шапка не стрибає ── */
+@media (max-width: 960px) {
+  .reveal, .reveal.is-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .anim__w > span, html.is-loading .anim .anim__w > span { transform: none !important; transition: none !important; }
+  .photo img, .photo--px img, html.is-loading .photo--px img { transform: none !important; opacity: 1 !important; transition: none !important; will-change: auto; }
+  .hero__links, html:not(.is-loading) .hero__links { opacity: 1; animation: none; }
+  /* фіксована шапка замість «липкої»: на iOS/Android вона не смикається, коли ховається адресний рядок */
+  .hdr { position: fixed; left: 0; right: 0; top: 0; transform: translateZ(0); }
+  .page { padding-top: calc(64 * var(--u)); }
+}
+@media (max-width: 600px) {
+  .hdr__logo { white-space: nowrap; font-size: 18px; }
+  .hdr__nav { gap: 14px; font-size: 16px; }
+}
