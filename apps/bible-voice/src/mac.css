@@ -206,3 +206,11 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .tr-seg{flex-wrap:wrap}
 .tr-add{display:inline-flex;align-items:center;margin-top:10px;cursor:pointer}
 .tr-tag{font-style:normal;font-weight:600;font-size:11px;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(10,132,255,.12);color:#0a84ff;vertical-align:middle}
+.tr-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,159,10,.14);font-size:13px}
+.tr-hint b{margin-right:auto}
+.tr-hint button{border:0;border-radius:7px;padding:6px 12px;background:#ff9f0a;color:#fff;font-weight:600;font-size:12px}
+.tr-hint button.ghost{background:transparent;color:inherit;opacity:.7}
+.preacher-pick,.preacher-row select,.preacher-add select,.preacher-add input{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2,#ccc);background:var(--paper,#fff);color:inherit}
+.preacher-row{display:flex;gap:8px;align-items:center}
+.preacher-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.preacher-add input{flex:1;min-width:160px}
