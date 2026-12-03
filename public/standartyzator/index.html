@@ -476,7 +476,7 @@ var MAX_SIZE = 56, MIN_SIZE = 28, WIDTH_SAFETY = 1.04;
 var LINE_HEIGHT = 1.15;
 var V_PAD = 0.03, H_PAD = 0.03;
 var RECOMMENDED_LINES = 6;                           // максимум рядків на екрані на одному слайді (в ідеалі 4–5)
-var CHORUS_LABEL = 'Приспів', CHORUS_LABEL_SIZE = 20;
+var CHORUS_LABEL = 'Приспів', CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
     400: ['Mariupol-Regular', 'Mariupol', false, false],
@@ -1052,8 +1052,8 @@ function drawPreview(canvas, s, size) {
   });
   if (s.chorus) {
     ctx.font = (CHORUS_LABEL_SIZE * k) + 'px "' + fontFamily(settings.weight) + '"';
-    ctx.fillStyle = light ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-    ctx.fillText(CHORUS_LABEL, canvas.width * 0.97, canvas.height * 0.96);
+    ctx.fillStyle = light ? '#8c8c8c' : '#a6a6a6'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(CHORUS_LABEL, canvas.width * (1 - LABEL_MARGIN), canvas.height * (1 - LABEL_MARGIN * W / H));
   }
 }
 var previewTimer = null, buildSeq = 0;
@@ -1117,9 +1117,9 @@ function makePptx(b) {
     });
     if (s.chorus) {
       var lf = fontInfo(settings.weight);
-      slide.addText(CHORUS_LABEL, { x: W - 3 - W * 0.03, y: H - 0.6 - H * 0.04, w: 3, h: 0.6, margin: 0,
+      slide.addText(CHORUS_LABEL, { x: W - 3 - W * LABEL_MARGIN, y: H - 0.6 - W * LABEL_MARGIN, w: 3, h: 0.6, margin: 0,
         align: 'right', valign: 'bottom', fontFace: lf.face, bold: lf.bold, fontSize: CHORUS_LABEL_SIZE,
-        color: ink, transparency: light ? 40 : 25 });
+        color: light ? '8C8C8C' : 'A6A6A6' });
     }
   });
   return pptx;
