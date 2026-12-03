@@ -19,12 +19,6 @@ function HeroSlider({ slides, every = 10000 }) {
       {slides.map((src, i) => (
         <img key={i} src={src} alt="" loading={i === 0 ? 'eager' : 'lazy'} className={i === cur ? 'is-on' : i === prev ? 'is-prev' : ''} />
       ))}
-      {slides.length > 1 && (
-        <div className="slider__bar" aria-hidden="true">
-          <span>{String(cur + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
-          <i key={cur} style={{ animationDuration: `${every}ms` }} />
-        </div>
-      )}
     </div>
   );
 }
