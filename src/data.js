@@ -28,7 +28,8 @@ import youthFriends from './assets/images/real/youth-friends.jpg';
 // Де яке фото показується на сайті
 export const photos = {
   hero: hallPortrait,      // перший екран
-  heroThumb: youthFriends, // маленьке фото праворуч угорі
+  heroThumb: youthFriends, // маленьке фото праворуч угорі (якщо слайдів немає)
+  heroSlides: [youthFriends, pastorEaster, youthReal, hallWide], // слайдер праворуч угорі, зміна кожні 10 с
   about: hallWide,         // блок «Хто ми»
   prayer: pastorEaster,    // біля молитовної форми
   footer: sermonWide,      // футер, велике
