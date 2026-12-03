@@ -407,4 +407,4 @@ html:not(.is-loading) .hero__links { animation: fadeUp .9s cubic-bezier(.2, .8, 
 .anim__w { padding-inline: .08em; margin-inline: -.08em; }
 
 /* фото першого екрана: у кадрі і зал, і проповідник праворуч */
-.hero__photo img { object-position: 96% 50%; }
+.hero__photo img { object-position: 85% 60%; }
