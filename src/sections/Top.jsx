@@ -1,27 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { AnimText, AnimTitle, Photo, Reveal, TextLink } from '../components/ui';
 import { church, facts, hero, photos, texts } from '../data';
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const DAYS = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'];
-
-/** Маленький слайдер праворуч: кожні 10 с нове фото «виїжджає» знизу через маску */
-function HeroSlider({ slides, every = 10000 }) {
-  const [cur, setCur] = useState(0);
-  const [prev, setPrev] = useState(-1);
-  useEffect(() => {
-    if (slides.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => setCur((c) => { setPrev(c); return (c + 1) % slides.length; }), every);
-    return () => clearInterval(t);
-  }, [slides.length, every]);
-  return (
-    <div className="slider hero__thumb" aria-label="Фото церкви" role="img">
-      {slides.map((src, i) => (
-        <img key={i} src={src} alt="" loading={i === 0 ? 'eager' : 'lazy'} className={i === cur ? 'is-on' : i === prev ? 'is-prev' : ''} />
-      ))}
-    </div>
-  );
-}
 
 export function Hero({ clock }) {
   const d = clock.next;
@@ -30,7 +12,7 @@ export function Hero({ clock }) {
     <section className="hero wrap" id="top">
       <Photo src={hero.image} label="Зал церкви під час богослужіння" className="hero__photo" px={0.12} />
       <div className="hero__side">
-        <HeroSlider slides={photos.heroSlides?.length ? photos.heroSlides : [photos.heroThumb]} />
+        <Photo src={photos.heroThumb} label="Молодь церкви" className="hero__thumb" />
         <div>
           <AnimTitle as="h1" className="h1" text={texts.heroTitle} immediate step={90} />
           <div className="hero__meta">

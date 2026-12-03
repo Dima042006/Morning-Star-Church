@@ -38,7 +38,7 @@ export const GROUPS = [
   { id: 'hero', title: 'Перший екран', fields: [
     { path: 'texts.heroTitle', label: 'Великий заголовок', type: 'textarea' },
     { path: 'hero.image', label: 'Велике фото', type: 'image' },
-    { path: 'photos.heroSlides', label: 'Слайдер праворуч (фото змінюються кожні 10 секунд)', type: 'images' },
+    { path: 'photos.heroThumb', label: 'Маленьке фото праворуч', type: 'image' },
   ] },
   { id: 'about', title: 'Хто ми', fields: [
     { path: 'texts.aboutTitle', label: 'Заголовок', type: 'text' },
