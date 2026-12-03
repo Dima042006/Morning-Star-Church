@@ -167,6 +167,10 @@ export function Output() {
   );
 }
 
+// Додаткові переклади й проповідники поки вимкнені: усе показуємо в перекладі Огієнка.
+// Щоб повернути — поставити true (код імпорту, підказки й списку проповідників залишився).
+const EXTRA_TRANSLATIONS = false;
+
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 export default function App() {
   const [bible, setBible] = useState(null);
@@ -224,7 +228,7 @@ export default function App() {
   const [activeTr, setActiveTr] = useState(() => localStorage.getItem('bv-tr') || 'ogienko');
   const activeTrRef = useRef(activeTr); activeTrRef.current = activeTr;
   const [trBusy, setTrBusy] = useState('');
-  useEffect(() => { listTranslations().then(setTrs); }, []);
+  useEffect(() => { if (EXTRA_TRANSLATIONS) listTranslations().then(setTrs); }, []);
   const trName = (id) => (id === 'ogienko' ? 'Огієнко' : trsRef.current.find((t) => t.id === id)?.short || 'Огієнко');
   /** той самий вірш у потрібному перекладі (якщо там його нема — Огієнко) */
   const inTr = (v, id = activeTrRef.current) => {
@@ -580,7 +584,7 @@ export default function App() {
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
           </div>
           <div className="top-actions">
-            {preachers.length ? <select className="preacher-pick" value={preacher} onChange={(e) => pickPreacher(e.target.value)} title="Хто проповідує — від цього залежить переклад на екрані">
+            {EXTRA_TRANSLATIONS && preachers.length ? <select className="preacher-pick" value={preacher} onChange={(e) => pickPreacher(e.target.value)} title="Хто проповідує — від цього залежить переклад на екрані">
               <option value="">Проповідник: —  (Огієнко)</option>
               {preachers.map((p) => <option key={p.id} value={p.id}>{p.name} · {trName(p.tr)}</option>)}
             </select> : null}
@@ -736,7 +740,7 @@ export default function App() {
                     <button key={k} className={theme === k ? 'on' : ''} onClick={() => chooseTheme(k)}>{n}</button>))}
                 </div>
               </section>
-              <section className="panel"><h2>Переклади</h2>
+              {EXTRA_TRANSLATIONS ? <><section className="panel"><h2>Переклади</h2>
                 <p className="settings-copy">Огієнко вбудований. Інші переклади додаються з файлу й зберігаються лише в браузері цього комп’ютера — на сайт вони не потрапляють. Підходять модулі MyBible (.SQLite3), Zefania XML, OSIS XML.</p>
                 <div className="theme-seg tr-seg">
                   {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => (
@@ -766,7 +770,7 @@ export default function App() {
                   <select name="ptr">{[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</select>
                   <button className="outline">Додати</button>
                 </form>
-              </section>
+              </section></> : null}
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
                 <label className="key-line"><div><b>Стежити за читанням</b><small>{followMode ? 'слухаю завжди; коли читають наступний вірш — показую його сам' : 'вимкнено — вірші перемикає оператор'}</small></div>
