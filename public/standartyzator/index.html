@@ -128,6 +128,8 @@ input[type=checkbox] { width:20px; height:20px; accent-color:var(--red); }
 .btn:hover { border-color:var(--ink); }
 .btn.dark { background:var(--ink); color:var(--bg); border-color:var(--ink); }
 #tabBatch .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#batchList .needs-check { box-shadow: inset 3px 0 #ff9f0a; }
+#batchList .meta.notes b { color:#c46a00; font-weight:600; }
 #batchList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:12px; margin-top:14px; align-items:start; }
 .file { margin-top:0; }
 .file summary { text-transform:none; letter-spacing:0; font-size:15px; font-weight:600; display:block; color:var(--ink); }
@@ -473,7 +475,7 @@ var MAX_SIZE = 56, MIN_SIZE = 28, WIDTH_SAFETY = 1.04;
 // від «природної» висоти рядка шрифту (base) — так її однаково розуміють Keynote і PowerPoint.
 var LINE_HEIGHT = 1.15;
 var V_PAD = 0.03, H_PAD = 0.03;
-var RECOMMENDED_LINES = 5;                           // більше — пропонуємо розділити
+var RECOMMENDED_LINES = 6;                           // максимум рядків на екрані на одному слайді (в ідеалі 4–5)
 var CHORUS_LABEL = 'Приспів', CHORUS_LABEL_SIZE = 20;
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
@@ -697,6 +699,7 @@ function splitPoint(lines, rows, chorus) {
     if (isShortLine(lines[k - 1]) && isShortLine(lines[k])) cost += 3;   // розірвали купку коротких рядків
     cost += 2 * Math.max(0, a - RECOMMENDED_LINES) + 2 * Math.max(0, b - RECOMMENDED_LINES);
     if (chorus && n >= 6 && n - k === 4) cost -= 1;     // кінцівка приспіву з 4 рядків — часто повторюється
+    if (n >= 4 && k % 2) cost += 2;                     // пісні римуються парами — ріжемо після парного рядка
     if (cost < bestCost) { bestCost = cost; best = k; }
   }
   return best;
@@ -946,7 +949,7 @@ async function build() {
 /** Спільний алгоритм для нового тексту і для готових презентацій. */
 async function buildSlides(slides, title, progress) {
   progress = progress || function () {};
-  slides = slides.map(function (s) { return { lines: s.lines.slice(), chorus: s.chorus }; });
+  slides = slides.map(function (s) { return { lines: s.lines.slice(), chorus: s.chorus, added: s.added }; });
   progress('Завантажую шрифт…');
   await Promise.all([loadFont(settings.weight), loadFont(settings.chorusWeight)]);
 
@@ -961,12 +964,13 @@ async function buildSlides(slides, title, progress) {
   (function splitToFit(list) {
     list.forEach(function (s) {
       var w = s.chorus ? settings.chorusWeight : settings.weight;
-      if (s.lines.length < 2 || fits(s.lines, size, w, true)) { expanded.push(s); return; }
       var rows = s.lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
+      var shown = rows.reduce(function (x, y) { return x + y; }, 0);
+      if (s.lines.length < 2 || (shown <= RECOMMENDED_LINES && fits(s.lines, size, w, true))) { expanded.push(s); return; }
       var k = splitPoint(s.lines, rows, s.chorus);
       if (!k) k = Math.ceil(s.lines.length / 2);
-      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true },
-                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true }]);
+      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true, added: s.added },
+                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true, added: s.added }]);
     });
   })(slides);
   slides = expanded;
@@ -1211,9 +1215,16 @@ async function parsePptx(buffer) {
   return detectChoruses(infos);
 }
 
-/** Приспів: підпис «Приспів», або текст жирніший/курсивом, ніж на більшості слайдів,
- *  або такий самий текст, як у вже знайденого приспіву. */
+/** Приспів:
+ *  1) підпис «Приспів» або текст жирніший, ніж на більшості слайдів (курсив — це бридж, не приспів);
+ *  2) якщо так не знайшли — слайд, текст якого повторюється в пісні (з точністю до розділових знаків);
+ *  3) якщо приспів записано лише раз — ставимо його після кожного куплету.
+ *  Що зроблено «на здогад» — пишемо в notes, щоб показати у звіті. */
+function normText(lines) {
+  return lines.join(' ').toLowerCase().replace(/[ʼ’'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
 function detectChoruses(infos) {
+  var notes = [];
   infos.forEach(function (i) {
     i.label = false;
     if (i.lines.length && CHORUS_RE.test(i.lines[0])) {
@@ -1223,20 +1234,67 @@ function detectChoruses(infos) {
     }
     i.lines = i.lines.filter(function (l) { return !SECTION_RE.test(l); });
   });
+  infos = infos.filter(function (i) { return i.lines.length || i.label; });
   var withText = infos.filter(function (i) { return i.chars; });
   var isBold = function (i) { return i.chars && i.bold > i.chars / 2; };
-  var isItalic = function (i) { return i.chars && i.italic > i.chars / 2; };
   var mostBold = withText.filter(isBold).length > withText.length / 2;
-  var mostItalic = withText.filter(isItalic).length > withText.length / 2;
   var chorusTexts = {};
   infos.forEach(function (i, n) {
-    var different = (isBold(i) && !mostBold) || (isItalic(i) && !mostItalic);
     var titleLike = n === 0 && i.lines.length <= 1 && (i.lines[0] || '').split(' ').length <= 6;
-    i.chorus = !!(i.label || (different && !titleLike));
-    if (i.chorus && i.lines.length) chorusTexts[i.lines.join('\n')] = 1;
+    i.chorus = !!(i.label || (isBold(i) && !mostBold && !titleLike));
+    if (i.chorus && i.lines.length) chorusTexts[normText(i.lines)] = 1;
   });
-  infos.forEach(function (i) { if (!i.chorus && chorusTexts[i.lines.join('\n')]) i.chorus = true; });
-  return infos.map(function (i) { return { lines: i.lines, chorus: i.chorus }; });
+  // «Приспів» без тексту — повтор попереднього
+  var lastChorus = null, expanded = [];
+  infos.forEach(function (i) {
+    if (i.label && !i.lines.length) { if (lastChorus) expanded.push({ lines: lastChorus.slice(), chorus: true }); return; }
+    if (i.chorus) lastChorus = i.lines;
+    expanded.push(i);
+  });
+  infos = expanded;
+  infos.forEach(function (i) { if (!i.chorus && chorusTexts[normText(i.lines)]) i.chorus = true; });
+
+  if (!infos.some(function (i) { return i.chorus; })) {
+    // немає позначок — шукаємо слайд, що повторюється найчастіше
+    var count = {}, first = {};
+    infos.forEach(function (i, n) { var k = normText(i.lines); count[k] = (count[k] || 0) + 1; if (!(k in first)) first[k] = n; });
+    var best = null;
+    Object.keys(count).forEach(function (k) {
+      if (count[k] < 2 || !k) return;
+      if (!best || count[k] > count[best] || (count[k] === count[best] && first[best] === 0 && first[k] > 0)) best = k;
+    });
+    if (best && count[best] < infos.length) {
+      infos.forEach(function (i) { if (normText(i.lines) === best) i.chorus = true; });
+      notes.push({ t: 'приспів знайдено за повтором', check: false });
+    } else notes.push({ t: 'приспів не знайдено', check: true });
+  }
+
+  // приспів записано лише один раз — ставимо після кожного куплету
+  var ch = infos.filter(function (i) { return i.chorus; });
+  var groups = {};
+  ch.forEach(function (i) { groups[normText(i.lines)] = 1; });
+  var c = infos.findIndex(function (i) { return i.chorus; });
+  var chorusBlock = [];
+  for (var n = c; n >= 0 && n < infos.length && infos[n].chorus; n++) chorusBlock.push(infos[n]);
+  var once = c >= 0 && ch.length === chorusBlock.length;          // інших приспівів у пісні немає
+  var verseLen = c;                                              // скільки слайдів займає куплет
+  var after = infos.slice(c + chorusBlock.length);
+  if (once && verseLen >= 1 && after.length >= verseLen) {
+    var out = infos.slice(0, c + chorusBlock.length), added = 0;
+    for (var k = 0; k < after.length; k += verseLen) {
+      var part = after.slice(k, k + verseLen);
+      out = out.concat(part);
+      if (part.length === verseLen) {
+        chorusBlock.forEach(function (x) { out.push({ lines: x.lines.slice(), chorus: true, added: true }); });
+        added++;
+      }
+    }
+    infos = out;
+    notes.push({ t: 'приспів додано після куплетів: ' + added + ' раз(и)', check: true });
+  }
+  var res = infos.map(function (i) { return { lines: i.lines, chorus: i.chorus, added: i.added }; });
+  res.notes = notes;
+  return res;
 }
 
 function baseName(name) { return String(name).replace(/\.pptx$/i, ''); }
@@ -1253,12 +1311,26 @@ function renderItem(item) {
     wait: 'чекає…', work: 'обробляю…', error: '⚠️ ' + (item.error || 'помилка'),
     saving: 'зберігаю…', saved: '✅ збережено'
   }[item.state] || '';
+  var notes = [];
   if (item.state === 'ready' && item.result) {
     var ch = item.result.slides.filter(function (s) { return s.chorus; }).length;
     meta = item.result.slides.length + ' слайд(ів) • розмір ' + item.result.size + (ch ? ' • приспівів: ' + ch : '');
+    notes = reviewNotes(item);
   }
-  item.el.querySelector('summary').innerHTML = item.name.replace(/</g, '&lt;') + '<br><span class="meta">' + meta + '</span>';
+  item.check = notes.some(function (n) { return n.check; });
+  item.el.classList.toggle('needs-check', item.check);
+  item.el.querySelector('summary').innerHTML = (item.check ? '⚠️ ' : '') + item.name.replace(/</g, '&lt;') + '<br><span class="meta">' + meta + '</span>' +
+    (notes.length ? '<br><span class="meta notes">' + notes.map(function (n) { return (n.check ? '<b>' : '') + n.t + (n.check ? '</b>' : ''); }).join(' • ') + '</span>' : '');
   if (item.el.open) drawItem(item);
+}
+/** Що варто перевірити людині: лише те, що програма зробила «на здогад». */
+function reviewNotes(item) {
+  var r = item.result, out = (item.parsed && item.parsed.notes || []).slice();
+  var split = r.slides.filter(function (s) { return s.auto; }).length;
+  if (split) out.push({ t: 'довгі куплети поділено навпіл', check: false });
+  if (r.slides.some(function (s) { return s.wrapped.some(function (g) { return g.length > 1; }); })) out.push({ t: 'є рядки, що переносяться', check: true });
+  if (r.slides.some(function (s) { return s.size < r.size; })) out.push({ t: 'на якомусь слайді менший шрифт', check: true });
+  return out;
 }
 function drawItem(item) {
   var box = item.el.querySelector('.slides');
@@ -1295,7 +1367,10 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
     renderItem(item);
   }
   batchBusy = false;
-  status('Перевірте слайди (натисніть на назву) і збережіть.');
+  var ready = batch.filter(function (i) { return i.state === 'ready'; });
+  var check = ready.filter(function (i) { return i.check; }).length;
+  status('Готово ' + ready.length + '. ' + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
+  batch.filter(function (i) { return i.check; }).reverse().forEach(function (i) { if (i.el) $('batchList').prepend(i.el); });
   updateBatchButton();
 }
 
