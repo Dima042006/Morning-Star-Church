@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import Header from './components/Header';
 import { About, Hero } from './sections/Top';
 import Stream from './sections/Stream';
-import { FirstVisit, Holidays, Schedule, SundaySchool } from './sections/Middle';
+import { FirstVisit, Holidays, Pastor, Schedule, SundaySchool } from './sections/Middle';
 import { Donate, Prayer } from './sections/Giving';
 import { Footer, Social } from './sections/Bottom';
 import { useLiteMode, useServiceClock } from './hooks';
@@ -70,6 +70,7 @@ export default function App() {
         {show.schedule && <Schedule />}
         {show.stream && <Stream />}
         {show.firstVisit && <FirstVisit />}
+        {show.pastor !== false && <Pastor />}
         {show.sundaySchool && <SundaySchool />}
         {show.holidays && <Holidays />}
         {show.prayer && <Prayer />}

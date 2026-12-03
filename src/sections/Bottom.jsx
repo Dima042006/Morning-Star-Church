@@ -53,7 +53,7 @@ export function Footer() {
           </div>
           <div>
             <h3 className="h3">Адреса</h3>
-            <p><a href={church.mapUrl} target="_blank" rel="noreferrer">{church.address}<br />{church.postal}</a></p>
+            <p><a href={church.mapUrl} target="_blank" rel="noreferrer">{church.address}<br />{church.city} {church.postal}</a></p>
           </div>
         </div>
         <div className="foot__photos">

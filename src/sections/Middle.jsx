@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimText, AnimTitle, Button, Photo, Reveal } from '../components/ui';
-import { firstVisit, holidays, schedule, sundaySchool, texts } from '../data';
+import { firstVisit, holidays, pastor, schedule, sundaySchool, texts } from '../data';
 
 export function Schedule() {
   return (
@@ -47,6 +47,29 @@ export function FirstVisit() {
               </details>
             ))}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Пастор церкви: фото, коротко про нього і як зв'язатися */
+export function Pastor() {
+  const tel = pastor.phone?.replace(/[^+\d]/g, '');
+  return (
+    <section className="sec sec--line" id="pastor">
+      <div className="wrap duo duo--top">
+        <Photo src={pastor.image} label={`${pastor.role} ${pastor.name}`} className="pastor__photo" px={0.1} />
+        <div className="pastor__text">
+          <p className="pastor__role">{pastor.role}</p>
+          <AnimTitle className="h2" text={pastor.name} />
+          <AnimText className="big" text={pastor.bio} />
+          <ul className="ways pastor__ways">
+            {pastor.phone && <li><small>Телефон</small><a href={`tel:${tel}`}>{pastor.phone}</a></li>}
+            {pastor.email && <li><small>Email</small><a href={`mailto:${pastor.email}?subject=${encodeURIComponent('Розмова з пастором')}`}>{pastor.email}</a></li>}
+            {pastor.talk && <li><small>Особиста розмова</small><span>{pastor.talk}</span></li>}
+          </ul>
+          {tel && <Button href={`tel:${tel}`} variant="dark">Зателефонувати пастору</Button>}
         </div>
       </div>
     </section>

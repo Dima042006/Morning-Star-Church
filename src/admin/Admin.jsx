@@ -126,7 +126,7 @@ export default function Admin() {
   );
 }
 
-const GROUP_SECTION = { about: 'about', schedule: 'schedule', stream: 'stream', firstVisit: 'firstVisit', school: 'sundaySchool', holidays: 'holidays', prayer: 'prayer', donate: 'donate', social: 'social' };
+const GROUP_SECTION = { pastor: 'pastor', about: 'about', schedule: 'schedule', stream: 'stream', firstVisit: 'firstVisit', school: 'sundaySchool', holidays: 'holidays', prayer: 'prayer', donate: 'donate', social: 'social' };
 const sectionOff = (c, id) => GROUP_SECTION[id] && c.sections[GROUP_SECTION[id]] === false;
 
 async function watchDeploy(setStatus) {

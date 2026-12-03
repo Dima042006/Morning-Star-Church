@@ -8,6 +8,7 @@ export const GROUPS = [
     { path: 'sections.schedule', label: 'Розклад', type: 'toggle' },
     { path: 'sections.stream', label: 'Трансляції', type: 'toggle' },
     { path: 'sections.firstVisit', label: 'Вперше у нас', type: 'toggle' },
+    { path: 'sections.pastor', label: 'Пастор', type: 'toggle' },
     { path: 'sections.sundaySchool', label: 'Недільна школа', type: 'toggle' },
     { path: 'sections.holidays', label: 'Свята', type: 'toggle' },
     { path: 'sections.prayer', label: 'Молитовні потреби', type: 'toggle' },
@@ -68,6 +69,15 @@ export const GROUPS = [
       { key: 'title', label: 'Назва', type: 'text' }, { key: 'text', label: 'Текст', type: 'textarea' }] },
     { path: 'firstVisit.faq', label: 'Питання й відповіді', type: 'list', add: { q: '', a: '' }, item: [
       { key: 'q', label: 'Питання', type: 'text' }, { key: 'a', label: 'Відповідь', type: 'textarea' }] },
+  ] },
+  { id: 'pastor', title: 'Пастор', fields: [
+    { path: 'pastor.name', label: 'Імʼя', type: 'text' },
+    { path: 'pastor.role', label: 'Служіння', type: 'text' },
+    { path: 'pastor.bio', label: 'Коротко про пастора', type: 'textarea' },
+    { path: 'pastor.phone', label: 'Телефон', type: 'text' },
+    { path: 'pastor.email', label: 'Email', type: 'text' },
+    { path: 'pastor.talk', label: 'Особиста розмова', type: 'text' },
+    { path: 'pastor.image', label: 'Фото', type: 'image' },
   ] },
   { id: 'school', title: 'Недільна школа', fields: [
     { path: 'texts.schoolTitle', label: 'Заголовок', type: 'text' },

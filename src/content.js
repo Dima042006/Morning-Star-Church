@@ -5,7 +5,7 @@ import * as D from './data';
 
 // які частини data.js можна змінювати
 export const KEYS = ['church', 'hero', 'stream', 'recordings', 'schedule', 'firstVisit', 'sundaySchool',
-  'holidays', 'donate', 'socials', 'instagram', 'texts', 'facts', 'sections', 'photos'];
+  'holidays', 'donate', 'socials', 'instagram', 'texts', 'facts', 'sections', 'photos', 'pastor'];
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 /** Стандартні значення — знімок data.js до будь-яких змін */

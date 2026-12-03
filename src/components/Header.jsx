@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { church, nav, sections, socials } from '../data';
 
 // пункт меню → блок, який можна сховати в адмін-панелі
-const SECTION_OF = { stream: 'stream', schedule: 'schedule', 'first-visit': 'firstVisit', 'sunday-school': 'sundaySchool', holidays: 'holidays', prayer: 'prayer', donate: 'donate' };
+const SECTION_OF = { stream: 'stream', schedule: 'schedule', 'first-visit': 'firstVisit', pastor: 'pastor', 'sunday-school': 'sundaySchool', holidays: 'holidays', prayer: 'prayer', donate: 'donate' };
 const visible = (id) => sections[SECTION_OF[id]] !== false;
 
 export default function Header({ live }) {
@@ -58,7 +58,7 @@ export default function Header({ live }) {
           </ol>
           <div className="menu__side">
             <p><small>Богослужіння</small>Неділя, 10:00 і 18:00</p>
-            <p><small>Адреса</small>{church.address}</p>
+            <p><small>Адреса</small>{church.address}, {church.city}</p>
             <p><small>Читати</small><a href="biblia.html">Біблія онлайн</a></p>
             <p><small>Ми в мережі</small>{socials.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noreferrer">{s.name}</a>)}</p>
           </div>
