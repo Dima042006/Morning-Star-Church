@@ -7,7 +7,8 @@ import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
 import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
-import { stems, matchNext } from './lib/follow.js';
+import { stems, matchNext, pickTranslation } from './lib/follow.js';
+import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
 const LIVE_KEY = 'bible-voice-live';
 const KEYS_KEY = 'bv-keys2';   // v2: PageDown/PageUp тепер — вірші (як у презентера)
@@ -214,6 +215,55 @@ export default function App() {
   const followRef = useRef(followMode); followRef.current = followMode;
   const followBuf = useRef([]);                 // основи слів, сказаних після останнього виводу
   const [followHint, setFollowHint] = useState(null);   // мітка вірша, який, схоже, читають
+  // Переклади: Огієнко вбудований, інші додаються з файлу і живуть лише в браузері цього комп'ютера
+  const [trs, setTrs] = useState([]);                    // [{ id, name, short, bible }]
+  const trsRef = useRef(trs); trsRef.current = trs;
+  const [trMode, setTrMode] = useState(() => localStorage.getItem('bv-tr-mode') || 'auto');   // 'auto' | id
+  const trModeRef = useRef(trMode); trModeRef.current = trMode;
+  const [activeTr, setActiveTr] = useState(() => localStorage.getItem('bv-tr') || 'ogienko');
+  const activeTrRef = useRef(activeTr); activeTrRef.current = activeTr;
+  const [trBusy, setTrBusy] = useState('');
+  useEffect(() => { listTranslations().then(setTrs); }, []);
+  const trName = (id) => (id === 'ogienko' ? 'Огієнко' : trsRef.current.find((t) => t.id === id)?.short || 'Огієнко');
+  /** той самий вірш у потрібному перекладі (якщо там його нема — Огієнко) */
+  const inTr = (v, id = activeTrRef.current) => {
+    if (!v || !bible) return v;
+    const t = id !== 'ogienko' && trsRef.current.find((x) => x.id === id);
+    const text = t ? t.bible.text(v.book, v.chapter, v.verse, v.verseEnd) : '';
+    return { ...v, text: text || bible.text(v.book, v.chapter, v.verse, v.verseEnd), tr: text ? id : 'ogienko' };
+  };
+  const chooseTr = (id, why) => {
+    setActiveTr(id); activeTrRef.current = id; localStorage.setItem('bv-tr', id);
+    const cur = liveRef.current;
+    if (cur) { const v = inTr(cur, id); setLive(v); localStorage.setItem(LIVE_KEY, JSON.stringify(v)); channel.current?.postMessage(v); }
+    if (why) setStatus(why);
+  };
+  // з якого перекладу читає проповідник: порівнюємо сказане з віршем на екрані (і наступним) у всіх перекладах
+  const trCheck = (interim) => {
+    const cur = liveRef.current;
+    if (trModeRef.current !== 'auto' || !cur || !trsRef.current.length) return;
+    const nxt = stepVerse(bible, cur, 1);
+    const ids = ['ogienko', ...trsRef.current.map((t) => t.id)];
+    const cands = ids.map((id) => ({ id, text: inTr(cur, id).text + ' ' + (nxt ? inTr(nxt, id).text : '') }));
+    const win = pickTranslation(followBuf.current.concat(stems(interim || '')), cands);
+    if (win && win !== activeTrRef.current) chooseTr(win, `Проповідник читає з перекладу: ${trName(win)} — показую його`);
+  };
+  const addTranslation = async (file) => {
+    if (!file || !bible) return;
+    setTrBusy('Читаю ' + file.name + '…');
+    try {
+      const t = await importFile(file, bible.books.map((b) => b.name));
+      await saveTranslation(t);
+      setTrs(await listTranslations());
+      setTrBusy(`Додано: ${t.name} (${t.verses.toLocaleString('uk')} віршів)`);
+    } catch (e) { setTrBusy('Не вийшло: ' + e.message); }
+  };
+  const removeTranslation = async (id) => {
+    await deleteTranslation(id);
+    setTrs(await listTranslations());
+    if (activeTrRef.current === id) chooseTr('ogienko');
+    if (trModeRef.current === id) { setTrMode('auto'); localStorage.setItem('bv-tr-mode', 'auto'); }
+  };
   const liveRef = useRef(null);
   liveRef.current = live;
 
@@ -350,6 +400,7 @@ export default function App() {
           else interim += t;
         }
         if (newFinal) followBuf.current = followBuf.current.concat(stems(newFinal)).slice(-60);
+        trCheck(interim);
         followCheck(interim);
         // попереднє речення теж — назва книги могла бути там, а числа тут
         newFinal = finalText.current.slice(-(newFinal.length + 80));
@@ -405,6 +456,7 @@ export default function App() {
   const publish = (v) => {
     if (!v) return;
     followBuf.current = []; setFollowHint(null);
+    v = inTr(v);
     setLive(v);
     localStorage.setItem(LIVE_KEY, JSON.stringify(v));
     channel.current?.postMessage(v);
@@ -420,7 +472,7 @@ export default function App() {
     const cur = liveRef.current;
     if (!followRef.current || !cur || !bible) return;
     const spoken = followBuf.current.concat(stems(interim || ''));
-    const m = matchNext(bible, cur, spoken, stepVerse);
+    const m = matchNext(bible, cur, spoken, (b, v, d) => inTr(stepVerse(b, v, d)));
     if (!m) return;
     if (m.kind === 'go') {
       publish(m.verse); setPreview(m.verse);
@@ -451,7 +503,7 @@ export default function App() {
     const before = [], after = [];
     for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, -1)); i++) before.unshift(v);
     for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, 1)); i++) after.push(v);
-    return [...before, { ...cur, current: true }, ...after];
+    return [...before, { ...cur, current: true }, ...after].map((v) => ({ ...inTr(v), current: v.current }));
   })();
   const openLive = async () => setStatus(await openOnProjector());
   const [screens, setScreens] = useState(null);
@@ -623,14 +675,14 @@ export default function App() {
                 {mode !== 'manual' ? <>
                 <div className="panel-head"><div><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
                 <div className="verse-card">
-                  {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{preview.text}»</blockquote></>
+                  {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{inTr(preview).text}»</blockquote></>
                     : <div className="verse-placeholder">Оберіть вірш із результатів, щоб побачити його тут.</div>}
                 </div>
                 <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
                 </> : null}
                 <div className="live-section">
                   <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
-                  <div className="live-card">{live ? <><strong>{live.label}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
+                  <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · клік — показати</> : 'Поруч · клік — одразу в LIVE'}</div>
                     {around.map((v) => (
@@ -660,6 +712,21 @@ export default function App() {
                   {[['system', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']].map(([k, n]) => (
                     <button key={k} className={theme === k ? 'on' : ''} onClick={() => chooseTheme(k)}>{n}</button>))}
                 </div>
+              </section>
+              <section className="panel"><h2>Переклади</h2>
+                <p className="settings-copy">Огієнко вбудований. Інші переклади додаються з файлу й зберігаються лише в браузері цього комп’ютера — на сайт вони не потрапляють. Підходять модулі MyBible (.SQLite3), Zefania XML, OSIS XML.</p>
+                <div className="theme-seg tr-seg">
+                  <button className={trMode === 'auto' ? 'on' : ''} onClick={() => { setTrMode('auto'); localStorage.setItem('bv-tr-mode', 'auto'); }}>За читанням</button>
+                  {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => (
+                    <button key={t.id} className={trMode === t.id ? 'on' : ''} onClick={() => { setTrMode(t.id); localStorage.setItem('bv-tr-mode', t.id); chooseTr(t.id); }}>{t.short}</button>))}
+                </div>
+                <p className="hint">{trMode === 'auto' ? `«За читанням» — слухаю, з якого перекладу читає проповідник, і показую його. Зараз: ${trName(activeTr)}.` : `Завжди показую: ${trName(trMode)}.`}</p>
+                {trs.map((t) => (
+                  <div className="key-line" key={t.id}><div><b>{t.short}</b><small>{t.name}</small></div>
+                    <button className="outline" onClick={() => removeTranslation(t.id)}>Видалити</button></div>))}
+                <label className="outline tr-add">＋ Додати переклад з файлу
+                  <input type="file" accept=".sqlite3,.SQLite3,.sqlite,.db,.xml,.json" hidden onChange={(e) => { addTranslation(e.target.files[0]); e.target.value = ''; }} /></label>
+                {trBusy ? <p className="hint">{trBusy}</p> : null}
               </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>

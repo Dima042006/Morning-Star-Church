@@ -48,3 +48,21 @@ export function matchNext(bible, live, spoken, stepVerse, ahead = 4) {
   }
   return best;
 }
+
+/**
+ * З якого перекладу читають? cands = [{ id, text }] — той самий вірш (і наступний) у різних перекладах.
+ * Рахуємо лише «відмітні» слова — ті, яких немає в усіх перекладах одразу.
+ * Повертає id переможця або null, якщо ще не ясно.
+ */
+export function pickTranslation(spoken, cands) {
+  if (cands.length < 2 || spoken.length < 4) return null;
+  const said = new Set(spoken);
+  const sets = cands.map((c) => new Set(stems(c.text)));
+  const common = [...sets[0]].filter((s) => sets.every((x) => x.has(s)));
+  const scored = cands.map((c, i) => {
+    const own = [...sets[i]].filter((s) => !common.includes(s));
+    return { id: c.id, hits: own.filter((s) => said.has(s)).length, total: own.length };
+  }).sort((a, b) => b.hits - a.hits);
+  const [a, b] = scored;
+  return a.hits >= 2 && a.hits - b.hits >= 2 ? a.id : null;
+}

@@ -203,3 +203,6 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 @keyframes bv-hint{0%,100%{background:rgba(255,159,10,.10)}50%{background:rgba(255,159,10,.26)}}
 .around-row.hint,html[data-theme] .around-row.hint{animation:bv-hint 1.4s ease-in-out infinite;box-shadow:inset 3px 0 #ff9f0a}
 .around-row.hint span{opacity:1}
+.tr-seg{flex-wrap:wrap}
+.tr-add{display:inline-flex;align-items:center;margin-top:10px;cursor:pointer}
+.tr-tag{font-style:normal;font-weight:600;font-size:11px;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(10,132,255,.12);color:#0a84ff;vertical-align:middle}
