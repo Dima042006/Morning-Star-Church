@@ -7,6 +7,7 @@ import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
 import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
+import { stems, matchNext } from './lib/follow.js';
 
 const LIVE_KEY = 'bible-voice-live';
 const KEYS_KEY = 'bv-keys2';   // v2: PageDown/PageUp тепер — вірші (як у презентера)
@@ -208,6 +209,11 @@ export default function App() {
   const [bibleReady, setBibleReady] = useState(false);
   const [speakerMode, setSpeakerMode] = useState(() => localStorage.getItem('bv-speaker') === 'on');
   const speakerRef = useRef(speakerMode); speakerRef.current = speakerMode;
+  // «Стежити за читанням»: слухаємо завжди і самі перемикаємо на наступний вірш, коли його читають
+  const [followMode, setFollowMode] = useState(() => localStorage.getItem('bv-follow') !== 'off');
+  const followRef = useRef(followMode); followRef.current = followMode;
+  const followBuf = useRef([]);                 // основи слів, сказаних після останнього виводу
+  const [followHint, setFollowHint] = useState(null);   // мітка вірша, який, схоже, читають
   const liveRef = useRef(null);
   liveRef.current = live;
 
@@ -343,6 +349,8 @@ export default function App() {
           if (e.results[i].isFinal) { finalText.current += t + ' '; newFinal += t + ' '; hasFinal = true; }
           else interim += t;
         }
+        if (newFinal) followBuf.current = followBuf.current.concat(stems(newFinal)).slice(-60);
+        followCheck(interim);
         // попереднє речення теж — назва книги могла бути там, а числа тут
         newFinal = finalText.current.slice(-(newFinal.length + 80));
         finalText.current = finalText.current.slice(-1500);
@@ -396,6 +404,7 @@ export default function App() {
 
   const publish = (v) => {
     if (!v) return;
+    followBuf.current = []; setFollowHint(null);
     setLive(v);
     localStorage.setItem(LIVE_KEY, JSON.stringify(v));
     channel.current?.postMessage(v);
@@ -404,8 +413,20 @@ export default function App() {
   // у режимі спікера слухання вмикається саме, щойно завантажилась Біблія
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (speakerMode && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
+    if ((speakerMode || followMode) && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
   });
+  // порівнюємо сказане з кількома наступними віршами; впевнено — перемикаємо, сумнівно — підсвічуємо в «Поруч»
+  const followCheck = (interim) => {
+    const cur = liveRef.current;
+    if (!followRef.current || !cur || !bible) return;
+    const spoken = followBuf.current.concat(stems(interim || ''));
+    const m = matchNext(bible, cur, spoken, stepVerse);
+    if (!m) return;
+    if (m.kind === 'go') {
+      publish(m.verse); setPreview(m.verse);
+      setStatus(`Читає далі → ${m.verse.label} (збіг ${m.hits} з ${m.total} слів)`);
+    } else setFollowHint((h) => (h === m.verse.label ? h : m.verse.label));
+  };
 
   const clear = () => {
     setLive(null);
@@ -486,6 +507,7 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="top-status"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
+            {followMode ? <span className="speaker-chip follow-chip" title="Коли проповідник читає наступний вірш, він сам з’являється на екрані">● Стежу за читанням</span> : null}
             {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
           </div>
           <div className="top-actions">
@@ -610,9 +632,9 @@ export default function App() {
                   <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
                   <div className="live-card">{live ? <><strong>{live.label}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
-                    <div className="around-head">Поруч · клік — одразу в LIVE</div>
+                    <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · клік — показати</> : 'Поруч · клік — одразу в LIVE'}</div>
                     {around.map((v) => (
-                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '')} onClick={() => { setPreview(v); publish(v); }} title={v.text}>
+                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '')} onClick={() => { setPreview(v); publish(v); }} title={v.text}>
                         <b>{v.label.replace(/^.* (?=\d+:\d+$)/, '')}</b><span>{v.text}</span>
                       </button>))}
                   </div> : null}
@@ -641,6 +663,8 @@ export default function App() {
               </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
+                <label className="key-line"><div><b>Стежити за читанням</b><small>{followMode ? 'слухаю завжди; коли читають наступний вірш — показую його сам' : 'вимкнено — вірші перемикає оператор'}</small></div>
+                  <input type="checkbox" checked={followMode} onChange={(e) => { const on = e.target.checked; setFollowMode(on); localStorage.setItem('bv-follow', on ? 'on' : 'off'); setFollowHint(null); if (on && !listeningRef.current && bible) start(); }} /></label>
                 <label className="key-line"><div><b>Увімкнути режим спікера</b><small>{speakerMode ? 'увімкнено' : 'вимкнено — презентер гортає вірші як звичайно'}</small></div>
                   <input type="checkbox" checked={speakerMode} onChange={(e) => { const on = e.target.checked; setSpeakerMode(on); localStorage.setItem('bv-speaker', on ? 'on' : 'off'); if (on && !listeningRef.current && bible) start(); }} /></label>
                 <div className="format"><b>Кнопки презентера в цьому режимі</b>
