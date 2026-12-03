@@ -759,6 +759,31 @@ function renderAdvice(raw, size) {
 }
 function escAttr(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
+/* ---------- КАПС: слова, написані ВЕЛИКИМИ, переводимо у звичайні ---------- */
+var SACRED_RE = /^(бог|бога|богу|богом|богові|боже|божий|божого|божому|божим|божа|божої|божій|божу|божою|боже|божі|божих|божими|господ\p{L}*|ісус\p{L}*|христ(ос|а|у|ом|е|ові)|отче|отець|отця|отцю|отцем|отцеві|спасител\p{L}*|агн(ець|ця|цю|цем|цеві)|ізраїл\p{L}*|сіон\p{L}*|єрусалим\p{L}*|алілуя|алелуя|амінь|еммануїл|емануїл|ієгов\p{L}*|саваот\p{L}*|месі\p{L}*)$/u;
+function isCapsWord(w) {
+  var letters = w.replace(/[^\p{L}]/gu, '');
+  return letters.length >= 2 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
+}
+function capFirst(w) { return w.replace(/\p{L}/u, function (c) { return c.toUpperCase(); }); }
+/** Повертає [рядок, чи щось змінили] */
+function fixCaps(line, prevEnded) {
+  var words = line.split(' '), changed = false, prevWord = '';
+  var out = words.map(function (w, i) {
+    var res = w;
+    if (isCapsWord(w)) {
+      changed = true;
+      var low = w.toLowerCase(), bare = low.replace(/[^\p{L}ʼ’'-]/gu, '');
+      var start = i === 0 ? prevEnded !== false : /[.!?…]["»”]?$/.test(words[i - 1]);
+      var holyDuh = /^дух(а|у|ом|ові|е)?$/.test(bare);   // у піснях «Дух» майже завжди — Святий Дух
+      res = (start || SACRED_RE.test(bare) || holyDuh) ? capFirst(low) : low;
+    }
+    prevWord = w.toLowerCase().replace(/[^\p{L}]/gu, '');
+    return res;
+  });
+  return [out.join(' '), changed];
+}
+
 /* ===================== ПЕРЕНОСИ І РОЗМІР ===================== */
 function tokens(text) {
   var words = text.split(' '), out = [], carry = '';
@@ -949,7 +974,11 @@ async function build() {
 /** Спільний алгоритм для нового тексту і для готових презентацій. */
 async function buildSlides(slides, title, progress) {
   progress = progress || function () {};
-  slides = slides.map(function (s) { return { lines: s.lines.slice(), chorus: s.chorus, added: s.added }; });
+  var capsFixed = 0;
+  slides = slides.map(function (s) {
+    var lines = s.lines.map(function (l) { var r = fixCaps(l); if (r[1]) capsFixed++; return r[0]; });
+    return { lines: lines, chorus: s.chorus, added: s.added };
+  });
   progress('Завантажую шрифт…');
   await Promise.all([loadFont(settings.weight), loadFont(settings.chorusWeight)]);
 
@@ -991,7 +1020,7 @@ async function buildSlides(slides, title, progress) {
                                  function () { done++; return null; });   // фото не завантажилось — слайд буде чорний
   }));
   slides.forEach(function (s, i) { s.photo = photos[i]; });
-  return { slides: slides, size: size, title: title };
+  return { slides: slides, size: size, title: title, capsFixed: capsFixed };
 }
 
 /* ---------- попередній перегляд ---------- */
@@ -1327,6 +1356,7 @@ function renderItem(item) {
 function reviewNotes(item) {
   var r = item.result, out = (item.parsed && item.parsed.notes || []).slice();
   var split = r.slides.filter(function (s) { return s.auto; }).length;
+  if (r.capsFixed) out.push({ t: 'прибрано капс (' + r.capsFixed + ' ряд.) — гляньте великі літери в «Ти», «Він»', check: true });
   if (split) out.push({ t: 'довгі куплети поділено навпіл', check: false });
   if (r.slides.some(function (s) { return s.wrapped.some(function (g) { return g.length > 1; }); })) out.push({ t: 'є рядки, що переносяться', check: true });
   if (r.slides.some(function (s) { return s.size < r.size; })) out.push({ t: 'на якомусь слайді менший шрифт', check: true });
