@@ -435,6 +435,7 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
       <div class="row dark-only"><span>Фото природи на фоні</span><input id="photos" type="checkbox"></div>
       <div class="row dark-only"><span>Фото неба, якщо згадується небо</span><input id="sky" type="checkbox"></div>
       <div class="row"><span>Перший слайд — назва</span><input id="titleSlide" type="checkbox"></div>
+      <div class="row"><span>Ключ Gemini (ШІ перевіряє приспіви, де правила не впевнені; зберігається лише в цьому браузері)</span><input id="geminiKey" type="password" placeholder="вставте ключ"></div>
     </div>
   </details>
 
@@ -1241,7 +1242,10 @@ async function parsePptx(buffer) {
     if (tree) collectTree(tree, info);
     infos.push(info);
   }
-  return detectChoruses(infos);
+  var raw = JSON.stringify(infos);
+  var res = detectChoruses(infos);
+  res.raw = raw;                                    // сирі слайди — щоб перебудувати пісню за відповіддю ШІ
+  return res;
 }
 
 /** Приспів:
@@ -1252,7 +1256,7 @@ async function parsePptx(buffer) {
 function normText(lines) {
   return lines.join(' ').toLowerCase().replace(/[ʼ’'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
-function detectChoruses(infos) {
+function detectChoruses(infos, aiRoles) {
   var notes = [];
   infos.forEach(function (i) {
     i.label = false;
@@ -1281,9 +1285,16 @@ function detectChoruses(infos) {
     expanded.push(i);
   });
   infos = expanded;
-  infos.forEach(function (i) { if (!i.chorus && chorusTexts[normText(i.lines)]) i.chorus = true; });
+  var base = infos.map(function (i) { return i.lines.slice(); });   // слайди до вставок — їх бачить ШІ
+  var aiUsed = false;
+  if (aiRoles && aiRoles.length === infos.length) {
+    // ШІ розмітив кожен слайд: verse / chorus / bridge / other
+    infos.forEach(function (i, n) { i.chorus = aiRoles[n] === 'chorus'; i.bridge = aiRoles[n] === 'bridge'; });
+    aiUsed = true;
+  }
+  infos.forEach(function (i) { if (!aiUsed && !i.chorus && chorusTexts[normText(i.lines)]) i.chorus = true; });
 
-  if (!infos.some(function (i) { return i.chorus; })) {
+  if (!aiUsed && !infos.some(function (i) { return i.chorus; })) {
     // немає позначок — шукаємо слайд, що повторюється найчастіше
     var count = {}, first = {};
     infos.forEach(function (i, n) { var k = normText(i.lines); count[k] = (count[k] || 0) + 1; if (!(k in first)) first[k] = n; });
@@ -1308,7 +1319,22 @@ function detectChoruses(infos) {
   var once = c >= 0 && ch.length === chorusBlock.length;          // інших приспівів у пісні немає
   var verseLen = c;                                              // скільки слайдів займає куплет
   var after = infos.slice(c + chorusBlock.length);
-  if (once && verseLen >= 1 && after.length >= verseLen) {
+  if (aiUsed && once) {
+    // за розміткою ШІ: після кожного блоку куплетів (не бриджу), за яким немає приспіву, — приспів
+    // куплет займає стільки слайдів, скільки перший (до першого приспіву)
+    var out2 = infos.slice(0, c + chorusBlock.length), added2 = 0, run = 0, vlen = Math.max(1, verseLen);
+    after.forEach(function (x, k) {
+      out2.push(x);
+      if (x.bridge) { run = 0; return; }
+      run++;
+      var next = after[k + 1];
+      if (run >= vlen && (!next || !next.chorus)) {
+        chorusBlock.forEach(function (y) { out2.push({ lines: y.lines.slice(), chorus: true, added: true }); });
+        added2++; run = 0;
+      }
+    });
+    if (added2) { infos = out2; notes.push({ t: 'приспів додано після куплетів: ' + added2 + ' раз(и)', check: true }); }
+  } else if (once && verseLen >= 1 && after.length >= verseLen) {
     var out = infos.slice(0, c + chorusBlock.length), added = 0;
     for (var k = 0; k < after.length; k += verseLen) {
       var part = after.slice(k, k + verseLen);
@@ -1323,7 +1349,100 @@ function detectChoruses(infos) {
   }
   var res = infos.map(function (i) { return { lines: i.lines, chorus: i.chorus, added: i.added }; });
   res.notes = notes;
+  res.base = base;
+  res.uncertain = !aiUsed && notes.length > 0;     // правила щось вгадували — варто спитати ШІ
+  res.ai = aiUsed;
   return res;
+}
+
+/* ===================== ШІ (Gemini): розмітка структури пісні ===================== */
+// Ключ Gemini зберігається лише в цьому браузері. ШІ отримує лише номери й текст слайдів
+// і повертає роль кожного слайда — текст пісні він не змінює.
+var AI_CACHE_KEY = 'sz-ai-cache';
+function aiCache() { try { return JSON.parse(localStorage.getItem(AI_CACHE_KEY) || '{}'); } catch (e) { return {}; } }
+function aiCachePut(k, v) { var c = aiCache(); c[k] = v; try { localStorage.setItem(AI_CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+function songKey(base) { return base.map(function (l) { return normText(l); }).join(' | '); }
+
+async function askGemini(songs) {          // songs: [{ id, slides: [[рядки]] }] → { id: [ролі] }
+  var key = (localStorage.getItem('geminiKey') || '').trim();
+  if (!key) throw Object.assign(new Error('немає ключа Gemini'), { code: 'nokey' });
+  var prompt = 'Ти аналізуєш тексти християнських пісень для слайдів. Для кожної пісні дано пронумеровані слайди. ' +
+    'Визнач роль КОЖНОГО слайда: "verse" (куплет або його частина), "chorus" (приспів — частина, що повторюється між куплетами, або явно приспів, навіть якщо записаний один раз), ' +
+    '"bridge" (бридж/перехід, звучить раз-два, відрізняється від куплетів і приспіву), "other" (назва, автор, інше). ' +
+    'Якщо приспів розбитий на кілька слайдів — кожен із них "chorus". Якщо приспіву в пісні справді немає — не вигадуй його. ' +
+    'Поверни лише JSON: {"songs":[{"id":<id>,"roles":["verse",...]}]} — кількість ролей має дорівнювати кількості слайдів.\n\n' +
+    songs.map(function (sg) {
+      return 'ПІСНЯ id=' + sg.id + '\n' + sg.slides.map(function (l, n) { return '[' + (n + 1) + '] ' + l.join(' / '); }).join('\n');
+    }).join('\n\n');
+  var models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+  for (var m = 0; m < models.length; m++) {
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[m] + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
+    });
+    if (res.status === 404 && m < models.length - 1) continue;
+    if (res.status === 429) throw Object.assign(new Error('ліміт Gemini на сьогодні вичерпано'), { code: 'limit' });
+    if (res.status === 400 || res.status === 403) throw Object.assign(new Error('Gemini не прийняв ключ (' + res.status + ')'), { code: 'nokey' });
+    if (!res.ok) throw new Error('Gemini: помилка ' + res.status);
+    var j = await res.json();
+    var text = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
+    var data = JSON.parse(String(text || '{}').replace(/^```(json)?|```$/g, ''));
+    var out = {};
+    (data.songs || []).forEach(function (sg) { out[sg.id] = (sg.roles || []).map(function (r) { return String(r).toLowerCase(); }); });
+    return out;
+  }
+}
+
+/** Дублікати (за текстом, а не назвою) і ШІ для пісень, де правила вгадували. */
+async function aiPass() {
+  var ready = batch.filter(function (i) { return i.state === 'ready' && i.parsed; });
+  // дублікати
+  var seen = {};
+  ready.forEach(function (i) {
+    var k = songKey(i.parsed.base || []);
+    if (seen[k] && seen[k] !== i) { i.dupOf = seen[k].name; } else { seen[k] = i; i.dupOf = null; }
+  });
+  var todo = ready.filter(function (i) { return !i.dupOf && i.parsed.uncertain && !i.aiDone; });
+  if (!todo.length) { ready.forEach(renderItem); return; }
+  if (!(localStorage.getItem('geminiKey') || '').trim()) {
+    status('Правила вгадували в ' + todo.length + ' піснях. Щоб їх перевірив ШІ — вставте ключ Gemini в «Налаштуваннях».');
+    ready.forEach(renderItem); return;
+  }
+  var chorusSet = function (parsed) {
+    return parsed.filter(function (x) { return x.chorus && !x.added; }).map(function (x) { return normText(x.lines); }).sort().join('|');
+  };
+  var cache = aiCache(), apply = async function (item, roles) {
+    var rulesSet = chorusSet(item.parsed);
+    item.parsed = Object.assign(detectChoruses(JSON.parse(item.parsed.raw), roles), { raw: item.parsed.raw });
+    var aiSet = chorusSet(item.parsed);
+    item.parsed.notes.unshift(aiSet === rulesSet ? { t: 'ШІ підтвердив приспів', check: false }
+      : { t: aiSet ? 'ШІ змінив приспів — гляньте' : 'ШІ вважає, що приспіву немає — гляньте', check: true });
+    item.aiDone = true;
+    item.result = await buildSlides(item.parsed, baseName(item.name));
+    renderItem(item);
+  };
+  // що вже питали раніше — з кешу
+  for (var i = 0; i < todo.length; i++) {
+    var k = songKey(todo[i].parsed.base);
+    if (cache[k]) await apply(todo[i], cache[k]);
+  }
+  todo = todo.filter(function (i) { return !i.aiDone; });
+  for (var g = 0; g < todo.length; g += 8) {
+    var group = todo.slice(g, g + 8);
+    status('ШІ перевіряє структуру пісень: ' + Math.min(g + 8, todo.length) + ' із ' + todo.length + '…');
+    try {
+      var roles = await askGemini(group.map(function (it, n) { return { id: n + 1, slides: it.parsed.base }; }));
+      for (var n = 0; n < group.length; n++) {
+        var r = roles[n + 1];
+        if (r && r.length === group[n].parsed.base.length) { aiCachePut(songKey(group[n].parsed.base), r); await apply(group[n], r); }
+      }
+    } catch (e) {
+      status('ШІ: ' + e.message + (e.code === 'limit' ? '. Решту перевірю, коли додасте файли знову (ліміт оновлюється о ~10:00).' : ''));
+      break;
+    }
+    await new Promise(function (r) { setTimeout(r, 4500); });   // не більше ~13 запитів на хвилину
+  }
+  ready.forEach(renderItem);
 }
 
 function baseName(name) { return String(name).replace(/\.pptx$/i, ''); }
@@ -1355,6 +1474,7 @@ function renderItem(item) {
 /** Що варто перевірити людині: лише те, що програма зробила «на здогад». */
 function reviewNotes(item) {
   var r = item.result, out = (item.parsed && item.parsed.notes || []).slice();
+  if (item.dupOf) out.unshift({ t: 'дублікат «' + item.dupOf + '» — не зберігатиму', check: false });
   var split = r.slides.filter(function (s) { return s.auto; }).length;
   if (r.capsFixed) out.push({ t: 'прибрано капс (' + r.capsFixed + ' ряд.) — гляньте великі літери в «Ти», «Він»', check: true });
   if (split) out.push({ t: 'довгі куплети поділено навпіл', check: false });
@@ -1396,10 +1516,12 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
     }
     renderItem(item);
   }
+  await aiPass();
   batchBusy = false;
   var ready = batch.filter(function (i) { return i.state === 'ready'; });
   var check = ready.filter(function (i) { return i.check; }).length;
-  status('Готово ' + ready.length + '. ' + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
+  var dups = ready.filter(function (i) { return i.dupOf; }).length;
+  status('Готово ' + ready.length + '. ' + (dups ? 'Дублікатів: ' + dups + ' (не зберігатиму). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
   batch.filter(function (i) { return i.check; }).reverse().forEach(function (i) { if (i.el) $('batchList').prepend(i.el); });
   updateBatchButton();
 }
@@ -1415,7 +1537,7 @@ async function rebuildBatch() {               // після зміни нала�
 
 async function saveBatch() {
   batchBusy = true; updateBatchButton();
-  var todo = batch.filter(function (i) { return i.state === 'ready'; });
+  var todo = batch.filter(function (i) { return i.state === 'ready' && !i.dupOf; });
   var ok = 0;
   for (var i = 0; i < todo.length; i++) {
     var item = todo[i];
@@ -1622,6 +1744,8 @@ function applySettingsToUI() {
   $('family').value = settings.family; fillWeights();
   $('fontSize').value = String(settings.fontSize || 48);
   $('photos').checked = settings.photos; $('sky').checked = settings.sky; $('titleSlide').checked = settings.titleSlide;
+  $('geminiKey').value = localStorage.getItem('geminiKey') || '';
+  $('geminiKey').oninput = function () { localStorage.setItem('geminiKey', this.value.trim()); };
 }
 var saveTimer = null;
 function readSettingsFromUI(e) {
