@@ -128,6 +128,7 @@ input[type=checkbox] { width:20px; height:20px; accent-color:var(--red); }
 .btn:hover { border-color:var(--ink); }
 .btn.dark { background:var(--ink); color:var(--bg); border-color:var(--ink); }
 #tabBatch .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ai-all { display:flex; gap:8px; align-items:center; font-size:13px; opacity:.8; margin:10px 0 4px; }
 #batchList .needs-check { box-shadow: inset 3px 0 #ff9f0a; }
 #batchList .meta.notes b { color:#c46a00; font-weight:600; }
 #batchList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:12px; margin-top:14px; align-items:start; }
@@ -397,7 +398,9 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
     <div class="btns"><label class="btn dark">Вибрати файли .pptx
       <input id="files" type="file" multiple hidden
         accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>
-    <button class="btn" id="fromDrive">Взяти всі з папки «Оригінали»</button></div>
+    <button class="btn" id="fromDrive">Взяти всі з папки «Оригінали»</button>
+    <button class="btn" id="zipBatch" hidden>Скачати все на комп’ютер (zip)</button></div>
+    <label class="ai-all"><input id="aiAll" type="checkbox"> ШІ перевіряє всі пісні, а не лише сумнівні (для тесту — витрачає більше ліміту)</label>
     <div id="batchList"></div>
   </section>
 
@@ -1382,8 +1385,10 @@ async function askGemini(songs) {          // songs: [{ id, slides: [[рядки
     });
     if (res.status === 404 && m < models.length - 1) continue;
     if (res.status === 429) throw Object.assign(new Error('ліміт Gemini на сьогодні вичерпано'), { code: 'limit' });
-    if (res.status === 400 || res.status === 403) throw Object.assign(new Error('Gemini не прийняв ключ (' + res.status + ')'), { code: 'nokey' });
-    if (!res.ok) throw new Error('Gemini: помилка ' + res.status);
+    if (!res.ok) {
+      var why = ''; try { var ej = await res.json(); why = (ej.error && ej.error.message) || ''; } catch (e) {}
+      throw new Error('Gemini відповів ' + res.status + (why ? ': ' + why.slice(0, 160) : ''));
+    }
     var j = await res.json();
     var text = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
     var data = JSON.parse(String(text || '{}').replace(/^```(json)?|```$/g, ''));
@@ -1402,10 +1407,12 @@ async function aiPass() {
     var k = songKey(i.parsed.base || []);
     if (seen[k] && seen[k] !== i) { i.dupOf = seen[k].name; } else { seen[k] = i; i.dupOf = null; }
   });
-  var todo = ready.filter(function (i) { return !i.dupOf && i.parsed.uncertain && !i.aiDone; });
-  if (!todo.length) { ready.forEach(renderItem); return; }
+  var all = localStorage.getItem('sz-ai-all') === '1';
+  var todo = ready.filter(function (i) { return !i.dupOf && (all || i.parsed.uncertain) && !i.aiDone; });
+  aiMsg = '';
+  if (!todo.length) { aiMsg = 'ШІ: сумнівних пісень немає.'; ready.forEach(renderItem); return; }
   if (!(localStorage.getItem('geminiKey') || '').trim()) {
-    status('Правила вгадували в ' + todo.length + ' піснях. Щоб їх перевірив ШІ — вставте ключ Gemini в «Налаштуваннях».');
+    aiMsg = 'ШІ не запускався: вставте ключ Gemini в «Налаштуваннях» (сумнівних пісень: ' + todo.length + ').';
     ready.forEach(renderItem); return;
   }
   var chorusSet = function (parsed) {
@@ -1426,7 +1433,9 @@ async function aiPass() {
     var k = songKey(todo[i].parsed.base);
     if (cache[k]) await apply(todo[i], cache[k]);
   }
+  var fromCache = todo.filter(function (i) { return i.aiDone; }).length, asked = 0;
   todo = todo.filter(function (i) { return !i.aiDone; });
+  var failed = '';
   for (var g = 0; g < todo.length; g += 8) {
     var group = todo.slice(g, g + 8);
     status('ШІ перевіряє структуру пісень: ' + Math.min(g + 8, todo.length) + ' із ' + todo.length + '…');
@@ -1434,15 +1443,46 @@ async function aiPass() {
       var roles = await askGemini(group.map(function (it, n) { return { id: n + 1, slides: it.parsed.base }; }));
       for (var n = 0; n < group.length; n++) {
         var r = roles[n + 1];
-        if (r && r.length === group[n].parsed.base.length) { aiCachePut(songKey(group[n].parsed.base), r); await apply(group[n], r); }
+        if (r && r.length === group[n].parsed.base.length) { aiCachePut(songKey(group[n].parsed.base), r); await apply(group[n], r); asked++; }
       }
     } catch (e) {
-      status('ШІ: ' + e.message + (e.code === 'limit' ? '. Решту перевірю, коли додасте файли знову (ліміт оновлюється о ~10:00).' : ''));
+      failed = '⚠ ШІ: ' + e.message + (e.code === 'limit' ? '. Решту перевірю, коли додасте файли знову (ліміт оновлюється о ~10:00).' : '');
       break;
     }
     await new Promise(function (r) { setTimeout(r, 4500); });   // не більше ~13 запитів на хвилину
   }
+  aiMsg = (failed ? failed + ' ' : '') + 'ШІ перевірив пісень: ' + (asked + fromCache) + ' із ' + (todo.length + fromCache) + '.';
   ready.forEach(renderItem);
+}
+var aiMsg = '';
+
+/** Скачати всі готові пісні одним zip-архівом (разом зі звітом) — без збереження в Drive. */
+async function zipBatch() {
+  var todo = batch.filter(function (i) { return i.state === 'ready' && !i.dupOf; });
+  if (!todo.length) return;
+  batchBusy = true; updateBatchButton();
+  try {
+    await waitForLib();
+    var zip = new JSZip(), names = {}, report = [];
+    for (var i = 0; i < todo.length; i++) {
+      var item = todo[i];
+      status('Готую до скачування ' + (i + 1) + ' із ' + todo.length + '…');
+      var name = (item.result.title || baseName(item.name)).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'пісня';
+      while (names[name]) name += ' (2)';
+      names[name] = 1;
+      zip.file(name + '.pptx', await makePptx(item.result).write({ outputType: 'arraybuffer' }));
+      report.push((item.check ? '⚠ ' : '  ') + name + ' — ' + reviewNotes(item).map(function (n) { return n.t; }).join('; '));
+    }
+    batch.filter(function (i) { return i.dupOf; }).forEach(function (i) { report.push('  ' + baseName(i.name) + ' — дублікат «' + i.dupOf + '», не включено'); });
+    zip.file('звіт.txt', report.join('\r\n'));
+    var blob = await zip.generateAsync({ type: 'blob' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'стандартизовані-пісні.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    status('Скачано ' + todo.length + ' пісень у zip (зі звітом). У Drive нічого не зберігалось.');
+  } catch (e) { status('Не вдалося зібрати zip: ' + ((e && e.message) || e)); }
+  batchBusy = false; updateBatchButton();
 }
 
 function baseName(name) { return String(name).replace(/\.pptx$/i, ''); }
@@ -1521,7 +1561,8 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
   var ready = batch.filter(function (i) { return i.state === 'ready'; });
   var check = ready.filter(function (i) { return i.check; }).length;
   var dups = ready.filter(function (i) { return i.dupOf; }).length;
-  status('Готово ' + ready.length + '. ' + (dups ? 'Дублікатів: ' + dups + ' (не зберігатиму). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
+  $('zipBatch').hidden = !ready.length;
+  status((aiMsg ? aiMsg + ' ' : '') + 'Готово ' + ready.length + '. ' + (dups ? 'Дублікатів: ' + dups + ' (не зберігатиму). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
   batch.filter(function (i) { return i.check; }).reverse().forEach(function (i) { if (i.el) $('batchList').prepend(i.el); });
   updateBatchButton();
 }
@@ -1745,6 +1786,9 @@ function applySettingsToUI() {
   $('fontSize').value = String(settings.fontSize || 48);
   $('photos').checked = settings.photos; $('sky').checked = settings.sky; $('titleSlide').checked = settings.titleSlide;
   $('geminiKey').value = localStorage.getItem('geminiKey') || '';
+  $('aiAll').checked = localStorage.getItem('sz-ai-all') === '1';
+  $('aiAll').onchange = function () { localStorage.setItem('sz-ai-all', this.checked ? '1' : '0'); };
+  $('zipBatch').onclick = zipBatch;
   $('geminiKey').oninput = function () { localStorage.setItem('geminiKey', this.value.trim()); };
 }
 var saveTimer = null;
