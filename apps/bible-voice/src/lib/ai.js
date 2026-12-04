@@ -28,7 +28,7 @@ export function readKeyFromHash() {
 }
 
 /** → [{ book, chapter, verse, verseEnd, confidence, ai: true }] — лише ті, що існують у Біблії */
-export async function askAI(text, bible, timeoutMs = 8000, fn = 'bibleAI') {
+export async function askAI(text, bible, timeoutMs = 20000, fn = 'bibleAI') {   // Apps Script після простою «прокидається» до 10–15 с
   const { key, url } = aiConfig();
   if (!key) throw new Error('немає ключа доступу');
   const ctrl = new AbortController();
@@ -54,4 +54,4 @@ export async function askAI(text, bible, timeoutMs = 8000, fn = 'bibleAI') {
 }
 
 /** Уривок / переказ / цитата з іншого перекладу → місця в Біблії (до 3). */
-export const askAIQuote = (text, bible) => askAI(text, bible, 12000, 'bibleQuote');
+export const askAIQuote = (text, bible) => askAI(text, bible, 20000, 'bibleQuote');

@@ -8,6 +8,7 @@ import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } 
 import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
+import { makeReadingIndex } from './lib/reading.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
 const LIVE_KEY = 'bible-voice-live';
@@ -174,6 +175,8 @@ const EXTRA_TRANSLATIONS = false;
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 export default function App() {
   const [bible, setBible] = useState(null);
+  const readingRef = useRef(null);         // пошук вірша за прочитаним текстом
+  const readingAt = useRef(0);
   const searchRef = useRef(null);
   const [query, setQuery] = useState('');
   const [transcript, setTranscript] = useState({ f: '', i: '' });   // f — остаточно розпізнане, i — ще «на льоту»
@@ -291,7 +294,7 @@ export default function App() {
   useEffect(() => {
     channel.current = new BroadcastChannel(LIVE_KEY);
     loadBible('./ogienko.json')
-      .then((b) => { setBible(b); searchRef.current = makeSearch(b); setStatus('Готово. Біблія Огієнка: 66 книг'); setBibleReady(true); })
+      .then((b) => { setBible(b); searchRef.current = makeSearch(b); setTimeout(() => { readingRef.current = makeReadingIndex(b); }, 500); setStatus('Готово. Біблія Огієнка: 66 книг'); setBibleReady(true); })
       .catch((e) => setStatus('Помилка: ' + e.message));
     return () => channel.current?.close();
   }, []);
@@ -304,7 +307,7 @@ export default function App() {
     const fresh = refs.filter((r) => !(seen.current.get(r.label) > now - 60000));
     if (!fresh.length) return;
     fresh.forEach((r) => seen.current.set(r.label, now));
-    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.ctx ? 'з контексту' : 'голос' }));
+    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
     setResults((prev) => {
       const next = [...verses.reverse(), ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
       return next.slice(0, 30);
@@ -423,6 +426,7 @@ export default function App() {
         if (newFinal) followBuf.current = followBuf.current.concat(stems(newFinal)).slice(-60);
         trCheck(interim);
         followCheck(interim);
+        readingCheck(interim);
         // попереднє речення теж — назва книги могла бути там, а числа тут
         newFinal = finalText.current.slice(-(newFinal.length + 80));
         finalText.current = finalText.current.slice(-1500);
@@ -516,6 +520,21 @@ export default function App() {
   useEffect(() => {
     if ((speakerMode || followMode) && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
   });
+  // Проповідник читає текст Біблії — знаходимо вірш за самими словами, як би (і чи) не назвали місце.
+  const readingCheck = (interim) => {
+    const find = readingRef.current, now = Date.now();
+    if (!find || now - readingAt.current < 700) return;
+    readingAt.current = now;
+    const words = (finalText.current + ' ' + (interim || '')).trim().split(/\s+/);
+    const window = words.slice(-16).join(' ');
+    const hints = [lastBookMentioned(words.slice(-80).join(' ')), liveRef.current?.book].filter((x) => x != null);
+    const r = find(window, hints);
+    if (!r) return;
+    const cur = liveRef.current;
+    // це поточний вірш або кілька наступних — тим займається «Стежити за читанням»
+    if (cur && r.book === cur.book && r.chapter === cur.chapter && r.verse >= cur.verse && r.verse <= (cur.verseEnd || cur.verse) + 4) return;
+    addDetected([{ ...r, verseEnd: null, label: toVerse(bible, r).label, read: true }]);
+  };
   // порівнюємо сказане з кількома наступними віршами; впевнено — перемикаємо, сумнівно — підсвічуємо в «Поруч»
   const followCheck = (interim) => {
     const cur = liveRef.current;
