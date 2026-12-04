@@ -438,6 +438,17 @@ export default function App() {
             const cut = new Set(findReferences((base + words.slice(0, -2).join(' ')).slice(-300), bible).map((x) => x.label));
             const stable = full.filter((x) => cut.has(x.label));
             if (stable.length) addDetected(stable);
+            else if (!full.length) {
+              // без назви книги поруч: «Петра… перше послання… з 15 вірша… перший розділ» — книга з контексту
+              const key = (r) => `${r.chapter}:${r.verse}`;
+              const cutBare = new Set(findBareRefs(words.slice(0, -2).join(' ').slice(-200)).map(key));
+              const bare = findBareRefs(words.join(' ').slice(-200)).filter((r) => cutBare.has(key(r)));
+              const ctx = bare.length ? (lastBookMentioned(base + interim) ?? liveRef.current?.book ?? previewRef.current?.book) : null;
+              const ok = ctx != null ? bare.map((r) => ({ ...r, book: ctx, confidence: 0.7 }))
+                .filter((r) => r.chapter <= bible.chapterCount(r.book) && r.verse <= bible.verseCount(r.book, r.chapter))
+                .map((r) => ({ ...r, label: toVerse(bible, r).label, ctx: true })) : [];
+              if (ok.length) addDetected(ok);
+            }
           }
           return;
         }

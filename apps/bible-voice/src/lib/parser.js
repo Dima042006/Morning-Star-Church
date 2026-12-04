@@ -256,6 +256,24 @@ export function findBareRefs(text) {
       break;
     }
   }
+  // зворотний порядок: «прочитаємо з 15 вірша, написано так, перший розділ»
+  for (let i = 0; i < tokens.length; i++) {
+    if (!VERSE_WORD.test(tokens[i].word) || /^віршів$/.test(tokens[i].word)) continue;
+    let v = numAt(i - 1), after = i + 1;
+    if (v == null) { v = numAt(i + 1); after = i + 2; }
+    if (v == null) continue;
+    // «з 15 по 16 вірш» — діапазон перед словом «вірш»
+    let ve = null;
+    if (numAt(i - 1) != null && RANGE_WORD.has(tokens[i - 2]?.word) && numAt(i - 3) != null) { ve = v; v = numAt(i - 3); }
+    for (let j = after; j < Math.min(tokens.length, after + 6); j++) {
+      if (!CHAPTER_WORD.test(tokens[j].word) || /^(розділів|глав)$/.test(tokens[j].word)) continue;
+      let ch = numAt(j - 1);
+      if (ch == null || j - 1 < after) ch = numAt(j + 1);
+      if (ch == null) break;
+      if (!out.some((o) => o.chapter === ch && o.verse === v)) out.push({ chapter: ch, verse: v, verseEnd: ve && ve > v ? ve : null });
+      break;
+    }
+  }
   return out;
 }
 
