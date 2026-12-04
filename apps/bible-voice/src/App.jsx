@@ -9,7 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
-import { GladiaRecognition, getEngine, setEngine, getGladiaKey, setGladiaKey } from './lib/gladia.js';
+import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
 const LIVE_KEY = 'bible-voice-live';
@@ -178,7 +178,7 @@ export default function App() {
   const [bible, setBible] = useState(null);
   // рушій розпізнавання: вбудований у Chrome (безкоштовно) або Gladia (точніше на швидкій мові й суржику)
   const [engine, setEngineState] = useState(getEngine);
-  const [gladiaKey, setGladiaKeyState] = useState(getGladiaKey);
+  const [cloudKeys, setCloudKeys] = useState(() => ({ gladia: getCloudKey('gladia'), deepgram: getCloudKey('deepgram') }));
   const readingRef = useRef(null);         // пошук вірша за прочитаним текстом
   const readingAt = useRef(0);
   const searchRef = useRef(null);
@@ -388,13 +388,13 @@ export default function App() {
 
   const start = () => {
     if (listeningRef.current || !bible) return;
-    const useGladia = engine === 'gladia' && gladiaKey;
-    const SR = useGladia ? GladiaRecognition : (window.SpeechRecognition || window.webkitSpeechRecognition);
+    const useCloud = engine !== 'chrome' && cloudKeys[engine] ? engine : null;
+    const SR = useCloud ? function Cloud() { return new CloudRecognition(useCloud); } : (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (!SR) { setStatus('Тут немає розпізнавання мови. Відкрийте в Google Chrome.'); return; }
     finalText.current = '';
     seen.current = new Map();
     setTranscript({ f: '', i: '' });
-    setDiag({ ...EMPTY_DIAG, hint: useGladia || isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
+    setDiag({ ...EMPTY_DIAG, hint: useCloud || isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
     peak.current = 0; lastResultAt.current = Date.now(); soundSince.current = 0;
     meter.current?.stop();
     startMeter((v) => {
@@ -494,7 +494,7 @@ export default function App() {
         }
         // збої зв'язку з розпізнаванням (network тощо) під час довгого служіння — не зупиняємось, onend перезапустить
         if (!['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
-          setStatus(`Розпізнавання перервалось (${e.error}) — продовжую слухати`);
+          setStatus(e.message ? `⚠ ${e.message}` : `Розпізнавання перервалось (${e.error}) — продовжую слухати`);
           return;
         }
         setDiag((d) => ({ ...d, hint: e.message || micErrorHint(e.error, d.device) }));
@@ -509,7 +509,7 @@ export default function App() {
       launch();
       listeningRef.current = true;
       setListening(true);
-      setStatus(useGladia ? 'Слухаю через Gladia. Знайдені вірші з’являтимуться в списку' : 'Слухаю. Знайдені вірші з’являтимуться в списку');
+      setStatus(useCloud ? `Слухаю через ${useCloud === 'deepgram' ? 'Deepgram' : 'Gladia'}. Знайдені вірші з’являтимуться в списку` : 'Слухаю. Знайдені вірші з’являтимуться в списку');
     } catch (e) { setStatus('Не вдалося ввімкнути мікрофон: ' + e.message); }
   };
 
@@ -826,15 +826,15 @@ export default function App() {
                 </form>
               </section></> : null}
               <section className="panel"><h2>Розпізнавання мови</h2>
-                <p className="settings-copy">Chrome — безкоштовно, добре для звичайної мови. Gladia — точніше на швидкій мові й суржику, платно (на старті безкоштовний кредит). Ключ Gladia зберігається лише в цьому браузері.</p>
+                <p className="settings-copy">Chrome — безкоштовно, добре для звичайної мови. Deepgram і Gladia — точніше на швидкій мові й суржику, платно (на старті безкоштовний кредит). Ключі зберігаються лише в цьому браузері.</p>
                 <div className="theme-seg">
-                  <button className={engine === 'chrome' ? 'on' : ''} onClick={() => { setEngine('chrome'); setEngineState('chrome'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }}>Chrome</button>
-                  <button className={engine === 'gladia' ? 'on' : ''} onClick={() => { setEngine('gladia'); setEngineState('gladia'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }}>Gladia</button>
+                  {[['chrome', 'Chrome'], ['deepgram', 'Deepgram'], ['gladia', 'Gladia']].map(([id, label]) => (
+                    <button key={id} className={engine === id ? 'on' : ''} onClick={() => { setEngine(id); setEngineState(id); if (listeningRef.current) { stop(); setTimeout(start, 400); } }}>{label}</button>))}
                 </div>
-                {engine === 'gladia' ? <label className="key-line"><div><b>Ключ Gladia</b><small>{gladiaKey ? 'збережено ✓' : 'gladia.io → API keys → скопіюйте і вставте сюди'}</small></div>
-                  <input type="password" className="gl-key" placeholder="вставте ключ" defaultValue={gladiaKey}
-                    onChange={(e) => { setGladiaKey(e.target.value); setGladiaKeyState(e.target.value.trim()); }} /></label> : null}
-                {engine === 'gladia' && !gladiaKey ? <p className="hint">Без ключа слухатиму через Chrome.</p> : null}
+                {engine !== 'chrome' ? <label className="key-line"><div><b>Ключ {engine === 'deepgram' ? 'Deepgram' : 'Gladia'}</b><small>{cloudKeys[engine] ? 'збережено ✓' : engine === 'deepgram' ? 'console.deepgram.com → API Keys → Create → вставте сюди' : 'gladia.io → API keys → скопіюйте і вставте сюди'}</small></div>
+                  <input key={engine} type="password" className="gl-key" placeholder="вставте ключ" defaultValue={cloudKeys[engine]}
+                    onChange={(e) => { setCloudKey(engine, e.target.value); setCloudKeys((k) => ({ ...k, [engine]: e.target.value.trim() })); }} /></label> : null}
+                {engine !== 'chrome' && !cloudKeys[engine] ? <p className="hint">Без ключа слухатиму через Chrome.</p> : null}
               </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
