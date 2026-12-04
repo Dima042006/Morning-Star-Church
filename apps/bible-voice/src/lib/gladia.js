@@ -26,9 +26,14 @@ async function initSession(key) {
     const { encoding, sample_rate, bit_depth, channels } = CONFIG;
     res = await post({ encoding, sample_rate, bit_depth, channels, language_config: { languages: ['uk', 'ru'], code_switching: true } });
   }
-  if (res.status === 401 || res.status === 403) throw Object.assign(new Error('Gladia не прийняла ключ — перевірте його в налаштуваннях'), { code: 'not-allowed' });
-  if (res.status === 402 || res.status === 429) throw Object.assign(new Error('Gladia: закінчився кредит або забагато запитів'), { code: 'service-not-allowed' });
-  if (!res.ok) throw new Error(`Gladia: помилка ${res.status} ${(await res.text()).slice(0, 120)}`);
+  if (!res.ok) {
+    // показуємо, що саме відповів сервер, — так легше зрозуміти причину
+    let why = ''; try { const t = await res.text(); try { const j = JSON.parse(t); why = j.message || j.error || t; } catch { why = t; } } catch {}
+    why = String(why).replace(/\s+/g, ' ').slice(0, 160);
+    const fatal = [401, 402, 403, 429].includes(res.status);
+    const head = res.status === 401 || res.status === 403 ? 'Gladia не прийняла ключ' : res.status === 402 || res.status === 429 ? 'Gladia: закінчився кредит або забагато запитів' : 'Gladia: помилка';
+    throw Object.assign(new Error(`${head} (${res.status}${why ? ': ' + why : ''})`), fatal ? { code: 'not-allowed' } : {});
+  }
   return res.json();                              // { id, url }
 }
 
