@@ -1372,12 +1372,21 @@ function songKey(base) { return base.map(function (l) { return normText(l); }).j
 function aiProvider() { return localStorage.getItem('sz-ai') === 'gemini' ? 'gemini' : 'claude'; }
 function aiKey() { return (localStorage.getItem(aiProvider() === 'claude' ? 'claudeKey' : 'geminiKey') || '').trim(); }
 function aiName() { return aiProvider() === 'claude' ? 'Claude' : 'Gemini'; }
+// відповідь — прості рядки «3: verse chorus verse bridge» (надійніше за JSON); JSON теж розуміємо
 function parseRoles(text) {
-  var t = String(text || '').replace(/```(json)?/g, '');
-  var a = t.indexOf('{'), b = t.lastIndexOf('}');
-  var data = JSON.parse(a >= 0 ? t.slice(a, b + 1) : '{}');
-  var out = {};
-  (data.songs || []).forEach(function (sg) { out[sg.id] = (sg.roles || []).map(function (r) { return String(r).toLowerCase(); }); });
+  var t = String(text || '').replace(/```(json|text)?/g, ''), out = {};
+  t.split(/\n/).forEach(function (line) {
+    var m = line.match(/^\s*(?:id\s*=?\s*)?(\d+)\s*[:.)\-–]\s*(.+)$/i);
+    if (!m) return;
+    var roles = (m[2].toLowerCase().match(/verse|chorus|bridge|other/g) || []);
+    if (roles.length) out[m[1]] = roles;
+  });
+  if (Object.keys(out).length) return out;
+  try {
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    var data = JSON.parse(a >= 0 ? t.slice(a, b + 1) : '{}');
+    (data.songs || []).forEach(function (sg) { out[sg.id] = (sg.roles || []).map(function (r) { return String(r).toLowerCase(); }); });
+  } catch (e) {}
   return out;
 }
 async function askAI(songs) {              // songs: [{ id, slides: [[рядки]] }] → { id: [ролі] }
@@ -1387,7 +1396,8 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
     'Визнач роль КОЖНОГО слайда: "verse" (куплет або його частина), "chorus" (приспів — частина, що повторюється між куплетами, або явно приспів, навіть якщо записаний один раз), ' +
     '"bridge" (бридж/перехід, звучить раз-два, відрізняється від куплетів і приспіву), "other" (назва, автор, інше). ' +
     'Якщо приспів розбитий на кілька слайдів — кожен із них "chorus". Якщо приспіву в пісні справді немає — не вигадуй його. ' +
-    'Поверни лише JSON: {"songs":[{"id":<id>,"roles":["verse",...]}]} — кількість ролей має дорівнювати кількості слайдів.\n\n' +
+    'Відповідь — ЛИШЕ рядки, по одному на пісню, у форматі `id: роль роль роль` (ролі через пробіл, по одній на кожен слайд, у тому ж порядку; кількість ролей = кількості слайдів). ' +
+    'Наприклад: `1: verse chorus verse chorus bridge chorus`. Нічого іншого не пиши.\n\n' +
     songs.map(function (sg) {
       return 'ПІСНЯ id=' + sg.id + '\n' + sg.slides.map(function (l, n) { return '[' + (n + 1) + '] ' + l.join(' / '); }).join('\n');
     }).join('\n\n');
@@ -1466,10 +1476,18 @@ async function aiPass() {
     var group = todo.slice(g, g + 8);
     status(aiName() + ' перевіряє структуру пісень: ' + Math.min(g + 8, todo.length) + ' із ' + todo.length + '…');
     try {
-      var roles = await askAI(group.map(function (it, n) { return { id: n + 1, slides: it.parsed.base }; }));
+      var roles = {};
+      try { roles = await askAI(group.map(function (it, n) { return { id: n + 1, slides: it.parsed.base }; })); }
+      catch (e1) { if (e1.code === 'limit' || e1.code === 'nokey' || /401|403|credit|баланс|ключ/i.test(e1.message)) throw e1; }
       for (var n = 0; n < group.length; n++) {
         var r = roles[n + 1];
+        // відповідь не підійшла — питаємо про цю пісню окремо
+        if (!r || r.length !== group[n].parsed.base.length) {
+          try { r = (await askAI([{ id: 1, slides: group[n].parsed.base }]))[1]; }
+          catch (e2) { if (e2.code === 'limit' || e2.code === 'nokey' || /401|403|credit|баланс|ключ/i.test(e2.message)) throw e2; r = null; }
+        }
         if (r && r.length === group[n].parsed.base.length) { aiCachePut(songKey(group[n].parsed.base), r); await apply(group[n], r); asked++; }
+        else { group[n].aiFail = true; renderItem(group[n]); }
       }
     } catch (e) {
       failed = '⚠ ШІ: ' + e.message + (e.code === 'limit' ? '. Решту перевірю, коли додасте файли знову (ліміт оновлюється о ~10:00).' : '');
@@ -1541,6 +1559,7 @@ function renderItem(item) {
 function reviewNotes(item) {
   var r = item.result, out = (item.parsed && item.parsed.notes || []).slice();
   if (item.dupOf) out.unshift({ t: 'дублікат «' + item.dupOf + '» — не зберігатиму', check: false });
+  if (item.aiFail && !item.aiDone) out.push({ t: 'ШІ не дав зрозумілої відповіді', check: true });
   var split = r.slides.filter(function (s) { return s.auto; }).length;
   if (r.capsFixed) out.push({ t: 'прибрано капс (' + r.capsFixed + ' ряд.) — гляньте великі літери в «Ти», «Він»', check: true });
   if (split) out.push({ t: 'довгі куплети поділено навпіл', check: false });
