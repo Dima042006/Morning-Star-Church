@@ -9,6 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
+import { GladiaRecognition, getEngine, setEngine, getGladiaKey, setGladiaKey } from './lib/gladia.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
 const LIVE_KEY = 'bible-voice-live';
@@ -175,6 +176,9 @@ const EXTRA_TRANSLATIONS = false;
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 export default function App() {
   const [bible, setBible] = useState(null);
+  // рушій розпізнавання: вбудований у Chrome (безкоштовно) або Gladia (точніше на швидкій мові й суржику)
+  const [engine, setEngineState] = useState(getEngine);
+  const [gladiaKey, setGladiaKeyState] = useState(getGladiaKey);
   const readingRef = useRef(null);         // пошук вірша за прочитаним текстом
   const readingAt = useRef(0);
   const searchRef = useRef(null);
@@ -384,12 +388,13 @@ export default function App() {
 
   const start = () => {
     if (listeningRef.current || !bible) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const useGladia = engine === 'gladia' && gladiaKey;
+    const SR = useGladia ? GladiaRecognition : (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (!SR) { setStatus('Тут немає розпізнавання мови. Відкрийте в Google Chrome.'); return; }
     finalText.current = '';
     seen.current = new Map();
     setTranscript({ f: '', i: '' });
-    setDiag({ ...EMPTY_DIAG, hint: isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
+    setDiag({ ...EMPTY_DIAG, hint: useGladia || isRealChrome() ? '' : 'Це не Google Chrome — розпізнавання може не працювати. Відкрийте сторінку в Chrome.' });
     peak.current = 0; lastResultAt.current = Date.now(); soundSince.current = 0;
     meter.current?.stop();
     startMeter((v) => {
@@ -492,8 +497,8 @@ export default function App() {
           setStatus(`Розпізнавання перервалось (${e.error}) — продовжую слухати`);
           return;
         }
-        setDiag((d) => ({ ...d, hint: micErrorHint(e.error, d.device) }));
-        setStatus('Мікрофон: ' + micErrorHint(e.error));
+        setDiag((d) => ({ ...d, hint: e.message || micErrorHint(e.error, d.device) }));
+        setStatus(e.message || 'Мікрофон: ' + micErrorHint(e.error));
         listeningRef.current = false; setListening(false);
         meter.current?.stop(); meter.current = null; setLevel(0);
       };
@@ -504,7 +509,7 @@ export default function App() {
       launch();
       listeningRef.current = true;
       setListening(true);
-      setStatus('Слухаю. Знайдені вірші з’являтимуться в списку');
+      setStatus(useGladia ? 'Слухаю через Gladia. Знайдені вірші з’являтимуться в списку' : 'Слухаю. Знайдені вірші з’являтимуться в списку');
     } catch (e) { setStatus('Не вдалося ввімкнути мікрофон: ' + e.message); }
   };
 
@@ -820,6 +825,17 @@ export default function App() {
                   <button className="outline">Додати</button>
                 </form>
               </section></> : null}
+              <section className="panel"><h2>Розпізнавання мови</h2>
+                <p className="settings-copy">Chrome — безкоштовно, добре для звичайної мови. Gladia — точніше на швидкій мові й суржику, платно (на старті безкоштовний кредит). Ключ Gladia зберігається лише в цьому браузері.</p>
+                <div className="theme-seg">
+                  <button className={engine === 'chrome' ? 'on' : ''} onClick={() => { setEngine('chrome'); setEngineState('chrome'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }}>Chrome</button>
+                  <button className={engine === 'gladia' ? 'on' : ''} onClick={() => { setEngine('gladia'); setEngineState('gladia'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }}>Gladia</button>
+                </div>
+                {engine === 'gladia' ? <label className="key-line"><div><b>Ключ Gladia</b><small>{gladiaKey ? 'збережено ✓' : 'gladia.io → API keys → скопіюйте і вставте сюди'}</small></div>
+                  <input type="password" className="gl-key" placeholder="вставте ключ" defaultValue={gladiaKey}
+                    onChange={(e) => { setGladiaKey(e.target.value); setGladiaKeyState(e.target.value.trim()); }} /></label> : null}
+                {engine === 'gladia' && !gladiaKey ? <p className="hint">Без ключа слухатиму через Chrome.</p> : null}
+              </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>
                 <label className="key-line"><div><b>Стежити за читанням</b><small>{followMode ? 'слухаю завжди; коли читають наступний вірш — показую його сам' : 'вимкнено — вірші перемикає оператор'}</small></div>

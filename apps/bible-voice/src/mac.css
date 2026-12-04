@@ -214,3 +214,4 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .preacher-row{display:flex;gap:8px;align-items:center}
 .preacher-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .preacher-add input{flex:1;min-width:160px}
+.gl-key{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2,#ccc);background:var(--paper,#fff);color:inherit;width:220px}
