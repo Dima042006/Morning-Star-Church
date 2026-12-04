@@ -428,7 +428,19 @@ export default function App() {
         finalText.current = finalText.current.slice(-1500);
         const all = (finalText.current + interim).trim();
         setTranscript({ f: finalText.current.slice(-1400), i: interim });
-        if (!hasFinal) return;
+        if (!hasFinal) {
+          // Chrome інколи довго не «закриває» фразу (пастор говорить без пауз) — шукаємо й у проміжному тексті.
+          // Беремо лише посилання, які не змінюються, якщо відкинути останні 2 слова: «11 розділ 2…» ще може стати «28».
+          const words = interim.trim().split(/\s+/);
+          if (words.length >= 3) {
+            const base = finalText.current.slice(-160) + ' ';
+            const full = findReferences((base + words.join(' ')).slice(-300), bible).filter((x) => x.verse != null);
+            const cut = new Set(findReferences((base + words.slice(0, -2).join(' ')).slice(-300), bible).map((x) => x.label));
+            const stable = full.filter((x) => cut.has(x.label));
+            if (stable.length) addDetected(stable);
+          }
+          return;
+        }
         const refs = findReferences(finalText.current.slice(-300), bible);   // лише остаточно розпізнаний текст
         addDetected(refs);
         // «у 12-му розділі, 14-му вірші» без назви книги — беремо книгу з контексту:
