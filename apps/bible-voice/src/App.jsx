@@ -458,12 +458,17 @@ export default function App() {
             : `На вході ${d.device ? '«' + d.device + '»' : ''} тиша. Chrome слухає не той мікрофон або він вимкнений: значок 🎤 в адресному рядку → «Керувати» → вибрати потрібний вхід.` }));
           return;
         }
+        // збої зв'язку з розпізнаванням (network тощо) під час довгого служіння — не зупиняємось, onend перезапустить
+        if (!['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
+          setStatus(`Розпізнавання перервалось (${e.error}) — продовжую слухати`);
+          return;
+        }
         setDiag((d) => ({ ...d, hint: micErrorHint(e.error, d.device) }));
         setStatus('Мікрофон: ' + micErrorHint(e.error));
         listeningRef.current = false; setListening(false);
         meter.current?.stop(); meter.current = null; setLevel(0);
       };
-      r.onend = () => { if (listeningRef.current) setTimeout(() => listeningRef.current && launch(), 150); };   // Chrome сам зупиняється — перезапускаємо
+      r.onend = () => { if (listeningRef.current) setTimeout(() => { if (listeningRef.current) { try { launch(); } catch { setTimeout(() => listeningRef.current && launch(), 1000); } } }, 300); };   // Chrome сам зупиняється — перезапускаємо
       r.start();
     };
     try {
