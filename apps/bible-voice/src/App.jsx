@@ -440,7 +440,9 @@ export default function App() {
             const base = finalText.current.slice(-160) + ' ';
             const full = findReferences((base + words.join(' ')).slice(-300), bible).filter((x) => x.verse != null);
             const cut = new Set(findReferences((base + words.slice(0, -2).join(' ')).slice(-300), bible).map((x) => x.label));
-            const stable = full.filter((x) => cut.has(x.label));
+            // фраза закінчилась словом «вірш/вірша» — посилання вже повне, не чекаємо наступних слів
+            const done = /^вірш/.test(normalize(words[words.length - 1]));
+            const stable = full.filter((x) => done || cut.has(x.label));
             if (stable.length) addDetected(stable);
             else if (!full.length) {
               // без назви книги поруч: «Петра… перше послання… з 15 вірша… перший розділ» — книга з контексту
