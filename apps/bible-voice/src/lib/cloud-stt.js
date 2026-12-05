@@ -34,7 +34,7 @@ async function gladiaUrl(key) {
 // language=uk: російські слова суржику записуються українськими літерами — так наш пошук віршів їх і розуміє
 const DEEPGRAM_URL = 'wss://api.deepgram.com/v1/listen?' + new URLSearchParams({
   model: 'nova-3', language: 'uk', encoding: 'linear16', sample_rate: String(RATE), channels: '1',
-  interim_results: 'true', punctuate: 'true', smart_format: 'true', endpointing: '300',
+  interim_results: 'true', punctuate: 'true', endpointing: '300',   // без smart_format: він зливає «один шість» у «16»
 });
 
 export class CloudRecognition {
