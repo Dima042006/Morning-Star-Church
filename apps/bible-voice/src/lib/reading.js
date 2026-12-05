@@ -45,8 +45,10 @@ export function makeReadingIndex(bible) {
       else if (cov > second) { second = cov; secondId = id; }
     }
     if (typeof process !== 'undefined' && process.env.RD_DEBUG && best) console.log('   best', best.cov.toFixed(2), 'second', second.toFixed(2));
-    if (!best || best.cov < 0.45) return null;
+    if (!best) return null;
     let r = refs[best.id];
+    // книгу щойно називали — досить і помірного збігу; інакше вимагаємо більше (менше хибних «за текстом»)
+    if (best.cov < (hintBooks.includes(r.book) ? 0.45 : 0.6)) return null;
     const o = refs[secondId];
     // друге місце — сусідній вірш того ж розділу: читають кілька віршів поспіль, беремо перший з них
     const nb = o && o.book === r.book && o.chapter === r.chapter && Math.abs(o.verse - r.verse) === 1;

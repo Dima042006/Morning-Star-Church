@@ -133,6 +133,7 @@ export function findReferences(text, bible) {
     ref.from = tokens[start].from;
     ref.to = tokens[Math.max(i + hit.len - 1, j - 1)].to;
     refs.push(ref);
+    if (ref.alt) { const a = ref.alt; delete ref.alt; refs.push({ ...a, from: ref.from, to: ref.to, alt: true }); }
     i = Math.max(i, j - 1);
   }
   // «Якова 1:21–25 … Якова перший розділ» — повтор розділу без вірша не потрібен
@@ -203,7 +204,15 @@ function interpret(book, nums, bible) {
     for (let k = 1; k < s.length; k++) {
       if (s[k] === '0') continue;
       ref = make(Number(s.slice(0, k)), Number(s.slice(k)), null, 0.75);
-      if (ref) return ref;
+      if (ref) {
+        // «1416» могло бути й «14, з 1 по 6» — показуємо обидва варіанти, текст підкаже, який правильний
+        const vs = String(ref.verse);
+        if (vs.length === 2 && vs[0] !== '0' && Number(vs[1]) > Number(vs[0])) {
+          const alt = make(ref.chapter, Number(vs[0]), Number(vs[1]), 0.7);
+          if (alt) ref.alt = alt;
+        }
+        return ref;
+      }
     }
   }
   // «Івана 3 162»? — вірш склеївся з наступним числом: пробуємо обрізати (лише тризначні)

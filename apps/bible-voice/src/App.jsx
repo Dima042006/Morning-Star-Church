@@ -311,12 +311,14 @@ export default function App() {
     const fresh = refs.filter((r) => !(seen.current.get(r.label) > now - 60000));
     if (!fresh.length) return;
     fresh.forEach((r) => seen.current.set(r.label, now));
-    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
+    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.alt ? 'або так' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
+    // найновіше зверху, але варіант «або так» — одразу під основним
+    const list = verses.slice().reverse().sort((a, b) => (a.src === 'або так') - (b.src === 'або так'));
     setResults((prev) => {
-      const next = [...verses.reverse(), ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
+      const next = [...list, ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
       return next.slice(0, 30);
     });
-    setPreview(verses[0]);
+    setPreview(list[0]);
     setStatus(`Почуто: ${verses.map((v) => v.label).join(', ')}`);
   }, [bible]);
 
