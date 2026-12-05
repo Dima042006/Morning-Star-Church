@@ -308,20 +308,20 @@ export default function App() {
   /** Новий знайдений вірш з мовлення — зверху списку, одразу в попередній перегляд. */
   const addDetected = useCallback((refs) => {
     if (!bible || !refs.length) return;
-    // «Івана 1416»: це 14:16 чи 14:1–6? Показуємо один вірш, а другий варіант тримаємо в запасі —
-    // щойно пастор почне читати, текст покаже, який правильний, і картка сама виправиться
-    const alts = refs.filter((r) => r.alt);
-    refs = refs.filter((r) => !r.alt);
-    alts.forEach((a) => { const main = refs.find((r) => r.from === a.from); if (main) ambiguous.current = { label: main.label, alt: a, at: Date.now() }; });
-    if (!refs.length) return;
+    // «Івана 1416»: це 14:16 чи 14:1–6? Показуємо обидва варіанти (другий — одразу під першим),
+    // а щойно пастор почне читати, зайвий варіант зникне сам
+    refs.filter((r) => r.alt).forEach((a) => {
+      const main = refs.find((r) => !r.alt && r.from === a.from);
+      if (main) ambiguous.current = { label: main.label, main, alt: a, at: Date.now() };
+    });
     // той самий вірш, почутий знову протягом хвилини, не дублюємо
     const now = Date.now();
     const fresh = refs.filter((r) => !(seen.current.get(r.label) > now - 60000));
     if (!fresh.length) return;
     fresh.forEach((r) => seen.current.set(r.label, now));
-    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
+    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.alt ? 'або так' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
     // найновіше зверху, але варіант «або так» — одразу під основним
-    const list = verses.slice().reverse();
+    const list = verses.slice().reverse().sort((a, b) => (a.src === 'або так') - (b.src === 'або так'));
     verses.forEach((v) => shown.current.push({ book: v.book, chapter: v.chapter, from: v.verse, to: v.verseEnd || v.verse, at: now }));
     shown.current = shown.current.filter((x) => now - x.at < 300000);
     setResults((prev) => {
@@ -549,19 +549,23 @@ export default function App() {
     const hints = [lastBookMentioned(words.slice(-80).join(' ')), liveRef.current?.book].filter((x) => x != null);
     const r = find(window, hints);
     if (!r) return;
-    // злите «1416» уточнилось: пастор читає 14:1 — замінюємо картку 14:16 на 14:1–6
+    // злите «1416» уточнилось за прочитаним текстом: лишаємо правильний варіант, зайвий прибираємо
     const amb = ambiguous.current;
-    if (amb && Date.now() - amb.at < 180000 && r.book === amb.alt.book && r.chapter === amb.alt.chapter && r.verse >= amb.alt.verse && r.verse <= amb.alt.verseEnd) {
-      ambiguous.current = null;
-      const v = { ...toVerse(bible, amb.alt), at: Date.now(), src: 'уточнено за текстом' };
-      setResults((prev) => [v, ...prev.filter((p) => p.label !== amb.label && p.label !== v.label)]);
-      setPreview((p) => (!p || p.label === amb.label ? v : p));
-      seen.current.set(v.label, Date.now());
-      shown.current.push({ book: v.book, chapter: v.chapter, from: v.verse, to: v.verseEnd || v.verse, at: Date.now() });
-      setStatus(`Уточнено за текстом: ${amb.label} → ${v.label}`);
-      return;
+    if (amb && Date.now() - amb.at < 180000 && r.book === amb.alt.book && r.chapter === amb.alt.chapter) {
+      const isAlt = r.verse >= amb.alt.verse && r.verse <= amb.alt.verseEnd && r.verse !== amb.main.verse;
+      const isMain = r.verse === amb.main.verse;
+      if (isAlt || isMain) {
+        ambiguous.current = null;
+        const keep = isAlt ? amb.alt : amb.main, drop = isAlt ? amb.main : amb.alt;
+        const v = { ...toVerse(bible, keep), at: Date.now(), src: 'уточнено за текстом' };
+        setResults((prev) => [v, ...prev.filter((p) => p.label !== drop.label && p.label !== v.label)]);
+        setPreview((p) => (!p || p.label === drop.label || p.label === keep.label ? v : p));
+        seen.current.set(v.label, Date.now());
+        shown.current.push({ book: v.book, chapter: v.chapter, from: v.verse, to: v.verseEnd || v.verse, at: Date.now() });
+        setStatus(`Уточнено за текстом: ${v.label}`);
+        return;
+      }
     }
-    if (amb && r.book === amb.alt.book && r.chapter === amb.alt.chapter) ambiguous.current = null;   // читає саме те, що показали
     // цей вірш уже є в списку (як частина знайденого діапазону) — не дублюємо
     if (shown.current.some((x) => Date.now() - x.at < 300000 && x.book === r.book && x.chapter === r.chapter && r.verse >= x.from && r.verse <= x.to)) return;
     const cur = liveRef.current;

@@ -207,7 +207,7 @@ function interpret(book, nums, bible) {
       if (ref) {
         // «1416» могло бути й «14, з 1 по 6» — показуємо обидва варіанти, текст підкаже, який правильний
         const vs = String(ref.verse);
-        if (vs.length === 2 && vs[0] !== '0' && Number(vs[1]) > Number(vs[0])) {
+        if (s.length >= 4 && vs.length === 2 && vs[0] !== '0' && Number(vs[1]) > Number(vs[0])) {   // лише явне злиття на зразок «1416»
           const alt = make(ref.chapter, Number(vs[0]), Number(vs[1]), 0.7);
           if (alt) ref.alt = alt;
         }
