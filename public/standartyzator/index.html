@@ -1343,16 +1343,31 @@ function detectChoruses(infos, aiRoles) {
   infos = tagged;
   var isItalic = function (i) { return i.chars && i.italic > i.chars / 2; };
   var mostItalic = infos.filter(isItalic).length > infos.length / 2;
-  infos.forEach(function (i) { if (!i.tag && isItalic(i) && !mostItalic) i.tag = 'bridge'; });   // курсив — зазвичай бридж
+  // курсив: звучить раз — бридж; повторюється (перед кожним приспівом) — це «заспів», без позначки й не приспів
+  var italicCount = {};
+  infos.forEach(function (i) { if (isItalic(i)) { var k = normText(i.lines); italicCount[k] = (italicCount[k] || 0) + 1; } });
+  infos.forEach(function (i) {
+    if (i.tag || !isItalic(i) || mostItalic) return;
+    if (italicCount[normText(i.lines)] > 1) i.pre = true; else i.tag = 'bridge';
+  });
   var withText = infos.filter(function (i) { return i.chars; });
   var isBold = function (i) { return i.chars && i.bold > i.chars / 2; };
   var mostBold = withText.filter(isBold).length > withText.length / 2;
   var chorusTexts = {};
   infos.forEach(function (i, n) {
     var titleLike = n === 0 && i.lines.length <= 1 && (i.lines[0] || '').split(' ').length <= 6;
-    i.chorus = !!(i.label || (isBold(i) && !mostBold && !titleLike && i.tag !== 'bridge'));
+    i.chorus = !!(i.label || (isBold(i) && !mostBold && !titleLike && i.tag !== 'bridge' && !i.pre));
     if (i.chorus && i.lines.length) chorusTexts[normText(i.lines)] = 1;
   });
+  // жирний слайд, що звучить раз, — не приспів, якщо в пісні є інший блок, який повторюється (справжній приспів)
+  var rep = {};
+  infos.forEach(function (i) { var k = normText(i.lines); if (k) rep[k] = (rep[k] || 0) + 1; });
+  var boldRepeats = infos.some(function (i) { return i.chorus && !i.label && rep[normText(i.lines)] > 1; });
+  var otherRepeats = infos.some(function (i) { return !i.chorus && !i.pre && i.tag !== 'bridge' && rep[normText(i.lines)] > 1; });
+  if (!boldRepeats && otherRepeats && !infos.some(function (i) { return i.label; })) {
+    infos.forEach(function (i) { i.chorus = false; });
+    chorusTexts = {};
+  }
   // «Приспів» без тексту — повтор попереднього
   var lastChorus = null, expanded = [];
   infos.forEach(function (i) {
@@ -1378,13 +1393,16 @@ function detectChoruses(infos, aiRoles) {
   if (!aiUsed && !infos.some(function (i) { return i.chorus; })) {
     // немає позначок — шукаємо слайд, що повторюється найчастіше
     var count = {}, first = {};
-    infos.forEach(function (i, n) { var k = normText(i.lines); count[k] = (count[k] || 0) + 1; if (!(k in first)) first[k] = n; });
+    infos.forEach(function (i, n) {
+      if (i.pre || i.tag === 'bridge') return;                       // заспів і бридж не приспів
+      var k = normText(i.lines); count[k] = (count[k] || 0) + 1; if (!(k in first)) first[k] = n;
+    });
     var best = null;
     Object.keys(count).forEach(function (k) {
       if (count[k] < 2 || !k) return;
       if (!best || count[k] > count[best] || (count[k] === count[best] && first[best] === 0 && first[k] > 0)) best = k;
     });
-    if (best && count[best] < infos.length) {
+    if (best && count[best] < infos.length && infos.some(function (i) { return normText(i.lines) !== best; })) {
       infos.forEach(function (i) { if (normText(i.lines) === best) i.chorus = true; });
       notes.push({ t: 'приспів знайдено за повтором', check: false });
     } else notes.push({ t: 'приспів не знайдено', check: true });
