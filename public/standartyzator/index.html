@@ -507,7 +507,7 @@ function fontInfo(weight) {
   return { file: f[0], face: f[1], bold: f[2], synthetic: !!f[3], weight: best, linePct: LINE_HEIGHT / fam.base };
 }
 var WEIGHT_NAMES = {100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
-var DEFAULTS = { theme: 'light', fontSize: 48, family: 'Mariupol', overlay: 90, weight: 400, chorusWeight: 700, photos: true, sky: true, titleSlide: false };
+var DEFAULTS = { theme: 'light', fontSize: 42, family: 'Mariupol', overlay: 90, weight: 400, chorusWeight: 700, photos: true, sky: true, titleSlide: false };
 
 var L = '\\p{L}*';
 var KEYWORDS = {
@@ -1911,6 +1911,13 @@ function setupKeyAndInstall() {
   fillFamilies();
   setupKeyAndInstall();
   var saved = loadLocalSettings();
+  // розмір за замовчуванням змінився з 48 на 42 (щоб довгі рядки вміщались) — переносимо старе значення один раз
+  try {
+    if (!localStorage.getItem('sz-font42')) {
+      if (saved.fontSize === 48) { saved.fontSize = 42; localStorage.setItem('settings', JSON.stringify(saved)); }
+      localStorage.setItem('sz-font42', '1');
+    }
+  } catch (e) {}
   settings = Object.assign({}, DEFAULTS, saved);
   if (!FAMILIES[settings.family]) settings.family = DEFAULTS.family;
   applySettingsToUI();
