@@ -604,6 +604,7 @@ export default function App() {
   };
   // сусідні вірші: 5 до і 5 після того, що в ефірі (або в перегляді)
   const around = (() => {
+    // список тримається навколо того, що в ефірі, — щоб від одного кліку (перегляд) рядки не стрибали
     const cur = live || preview;
     if (!bible || !cur) return [];
     const before = [], after = [];
@@ -796,9 +797,10 @@ export default function App() {
                     <button onClick={() => setTrFor(trHint)}>Перемкнути</button><button className="ghost" onClick={() => { trIgnore.current = trHint; setTrHint(null); }}>Ні</button></div> : null}
                   <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
-                    <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · клік — показати</> : 'Поруч · клік — одразу в LIVE'}</div>
+                    <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · подвійний клік — показати</> : <>Поруч · клік — перегляд · <b>подвійний — у LIVE</b></>}</div>
                     {around.map((v) => (
-                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '')} onClick={() => { setPreview(v); publish(v); }} title={v.text}>
+                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '') + (!v.current && preview && v.label === preview.label ? ' pv' : '')}
+                        onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title={v.text}>
                         <b>{v.label.replace(/^.* (?=\d+:\d+$)/, '')}</b><span>{v.text}</span>
                       </button>))}
                   </div> : null}
