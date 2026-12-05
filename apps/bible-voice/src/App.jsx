@@ -180,6 +180,7 @@ export default function App() {
   const [engine, setEngineState] = useState(getEngine);
   const [cloudKeys, setCloudKeys] = useState(() => ({ gladia: getCloudKey('gladia'), deepgram: getCloudKey('deepgram') }));
   const readingRef = useRef(null);         // пошук вірша за прочитаним текстом
+  const ambiguous = useRef(null);          // { label, alt, at } — злите число з двома прочитаннями
   const readingAt = useRef(0);
   const searchRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -306,14 +307,20 @@ export default function App() {
   /** Новий знайдений вірш з мовлення — зверху списку, одразу в попередній перегляд. */
   const addDetected = useCallback((refs) => {
     if (!bible || !refs.length) return;
+    // «Івана 1416»: це 14:16 чи 14:1–6? Показуємо один вірш, а другий варіант тримаємо в запасі —
+    // щойно пастор почне читати, текст покаже, який правильний, і картка сама виправиться
+    const alts = refs.filter((r) => r.alt);
+    refs = refs.filter((r) => !r.alt);
+    alts.forEach((a) => { const main = refs.find((r) => r.from === a.from); if (main) ambiguous.current = { label: main.label, alt: a, at: Date.now() }; });
+    if (!refs.length) return;
     // той самий вірш, почутий знову протягом хвилини, не дублюємо
     const now = Date.now();
     const fresh = refs.filter((r) => !(seen.current.get(r.label) > now - 60000));
     if (!fresh.length) return;
     fresh.forEach((r) => seen.current.set(r.label, now));
-    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.alt ? 'або так' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
+    const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
     // найновіше зверху, але варіант «або так» — одразу під основним
-    const list = verses.slice().reverse().sort((a, b) => (a.src === 'або так') - (b.src === 'або так'));
+    const list = verses.slice().reverse();
     setResults((prev) => {
       const next = [...list, ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
       return next.slice(0, 30);
@@ -539,6 +546,18 @@ export default function App() {
     const hints = [lastBookMentioned(words.slice(-80).join(' ')), liveRef.current?.book].filter((x) => x != null);
     const r = find(window, hints);
     if (!r) return;
+    // злите «1416» уточнилось: пастор читає 14:1 — замінюємо картку 14:16 на 14:1–6
+    const amb = ambiguous.current;
+    if (amb && Date.now() - amb.at < 180000 && r.book === amb.alt.book && r.chapter === amb.alt.chapter && r.verse >= amb.alt.verse && r.verse <= amb.alt.verseEnd) {
+      ambiguous.current = null;
+      const v = { ...toVerse(bible, amb.alt), at: Date.now(), src: 'уточнено за текстом' };
+      setResults((prev) => [v, ...prev.filter((p) => p.label !== amb.label && p.label !== v.label)]);
+      setPreview((p) => (!p || p.label === amb.label ? v : p));
+      seen.current.set(v.label, Date.now());
+      setStatus(`Уточнено за текстом: ${amb.label} → ${v.label}`);
+      return;
+    }
+    if (amb && r.book === amb.alt.book && r.chapter === amb.alt.chapter) ambiguous.current = null;   // читає саме те, що показали
     const cur = liveRef.current;
     // це поточний вірш або кілька наступних — тим займається «Стежити за читанням»
     if (cur && r.book === cur.book && r.chapter === cur.chapter && r.verse >= cur.verse && r.verse <= (cur.verseEnd || cur.verse) + 4) return;
