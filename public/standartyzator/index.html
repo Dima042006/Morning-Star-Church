@@ -483,7 +483,7 @@ var MAX_SIZE = 56, MIN_SIZE = 28, WIDTH_SAFETY = 1.04;
 var LINE_HEIGHT = 1.15;
 var V_PAD = 0.03, H_PAD = 0.02;   // поля: 2% з боків — ширше місце для довгих рядків
 var RECOMMENDED_LINES = 6;                           // максимум рядків на екрані на одному слайді (в ідеалі 4–5)
-var CHORUS_LABEL = 'Приспів', TAG_LABELS = { bridge: 'Бридж', repeat: 'Повтор' }, CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
+var CHORUS_LABEL = 'Приспів', TAG_LABELS = { bridge: 'Бридж', repeat: 'Повтор', verse: 'Куплет' }, CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
     400: ['Mariupol-Regular', 'Mariupol', false, false],
@@ -539,6 +539,7 @@ var REPEAT_RE = /^\s*(повтор|повторити|повторюємо|repea
 var CHORUS_KW = /^\s*(приспів|припев|рефрен|chorus|refrain)(?![\p{L}])/iu;
 var BRIDGE_KW = /^\s*(бридж|брідж|bridge|мост|перехід)(?![\p{L}])/iu;
 var REPEAT_KW = /^\s*(повтор|повторити|повторюємо|repeat)(?![\p{L}])/iu;
+var VERSE_KW = /^\s*(куплет|verse)(?![\p{L}])/iu;
 var NOTE_RE = /^(\([^)]{1,40}\)|\[[^\]]{1,40}\]|\d+\s*(?:р\.?|рази|раз|разів|x|х|×)(?![\p{L}])|[x×х]\s*\d+(?![\p{L}])|\d+(?![\p{L}\d])|(?:двічі|тричі|повільно|тихо|голосно|швидко|соло|разом|всі|чоловіки|жінки|а капела|модуляція|на тон вище|тон вище)(?![\p{L}]))\s*[:.\-–—,]?\s*/iu;
 /** Розібрати рядок-позначку: { rest — текст пісні в тому ж рядку, note — примітка } або null */
 function splitLabel(line, kw) {
@@ -549,20 +550,26 @@ function splitLabel(line, kw) {
     notes.push(nm[1].replace(/^[(\[]\s*|\s*[)\]]$/g, ''));
     r = r.slice(nm[0].length);
   }
-  return { rest: r.trim(), note: notes.join(' ') };
+  return { rest: r.trim(), note: notes.join(' · ') };
 }
 function capFirstLetter(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 function slideLabel(s) {
+  if (s.tag === 'verse' && !s.chorus) {
+    // «Куплет» показуємо лише з приміткою: «Куплет: 2 рази» → «Куплет 2 рази» (номер куплета — не примітка)
+    var n = (s.note || '').split(' · ').filter(function (w) { return w && !/^\d+$/.test(w); }).join(' · ');
+    return n ? 'Куплет ' + n : '';
+  }
   var base = s.chorus ? CHORUS_LABEL : TAG_LABELS[s.tag] || '';
   return base && s.note ? base + ' ' + s.note : base;
 }
 /** Зняти з першого рядка позначку «Бридж:»/«Повтор:» — повертає { tag, note } або null */
 function takeTag(lines) {
-  var kw = BRIDGE_KW.test(lines[0] || '') ? BRIDGE_KW : REPEAT_KW.test(lines[0] || '') ? REPEAT_KW : null;
+  var l0 = lines[0] || '';
+  var kw = BRIDGE_KW.test(l0) ? BRIDGE_KW : REPEAT_KW.test(l0) ? REPEAT_KW : VERSE_KW.test(l0) ? VERSE_KW : null;
   if (!kw) return null;
-  var lab = splitLabel(lines[0], kw);
+  var lab = splitLabel(l0, kw);
   if (lab.rest) lines[0] = capFirstLetter(lab.rest); else lines.shift();
-  return { tag: kw === BRIDGE_KW ? 'bridge' : 'repeat', note: lab.note };
+  return { tag: kw === BRIDGE_KW ? 'bridge' : kw === REPEAT_KW ? 'repeat' : 'verse', note: lab.note };
 }  // «Куплет 2», «Бридж:», просто «2.»
 
 /* ===================== СТАН ===================== */
