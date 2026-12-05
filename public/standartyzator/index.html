@@ -535,15 +535,34 @@ var SECTION_RE = /^\s*(?:(куплет|verse|кода|coda|інтро|intro|ау
 // позначки «Бридж:» і «Повтор:» — у кутку слайда, як «Приспів»
 var BRIDGE_RE = /^\s*(бридж|брідж|bridge|мост|перехід)\s*\d*\s*[:.\-–—]?\s*/i;
 var REPEAT_RE = /^\s*(повтор|повторити|повторюємо|repeat)\s*\d*\s*[:.\-–—]?\s*/i;
-function slideLabel(s) { return s.chorus ? CHORUS_LABEL : TAG_LABELS[s.tag] || ''; }
-/** Зняти з першого рядка позначку «Бридж:»/«Повтор:» — повертає тег або null */
+// Примітка біля позначки — «Приспів: 2р», «Бридж (тихо):», «Повтор x2» — іде в куток слайда разом із позначкою
+var CHORUS_KW = /^\s*(приспів|припев|рефрен|chorus|refrain)(?![\p{L}])/iu;
+var BRIDGE_KW = /^\s*(бридж|брідж|bridge|мост|перехід)(?![\p{L}])/iu;
+var REPEAT_KW = /^\s*(повтор|повторити|повторюємо|repeat)(?![\p{L}])/iu;
+var NOTE_RE = /^(\([^)]{1,40}\)|\[[^\]]{1,40}\]|\d+\s*(?:р\.?|рази|раз|разів|x|х|×)(?![\p{L}])|[x×х]\s*\d+(?![\p{L}])|\d+(?![\p{L}\d])|(?:двічі|тричі|повільно|тихо|голосно|швидко|соло|разом|всі|чоловіки|жінки|а капела|модуляція|на тон вище|тон вище)(?![\p{L}]))\s*[:.\-–—,]?\s*/iu;
+/** Розібрати рядок-позначку: { rest — текст пісні в тому ж рядку, note — примітка } або null */
+function splitLabel(line, kw) {
+  var m = (line || '').match(kw);
+  if (!m) return null;
+  var r = line.slice(m[0].length).replace(/^\s*[:.\-–—]?\s*/, ''), notes = [], nm;
+  while (r && (nm = r.match(NOTE_RE))) {
+    notes.push(nm[1].replace(/^[(\[]\s*|\s*[)\]]$/g, ''));
+    r = r.slice(nm[0].length);
+  }
+  return { rest: r.trim(), note: notes.join(' ') };
+}
+function capFirstLetter(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function slideLabel(s) {
+  var base = s.chorus ? CHORUS_LABEL : TAG_LABELS[s.tag] || '';
+  return base && s.note ? base + ' ' + s.note : base;
+}
+/** Зняти з першого рядка позначку «Бридж:»/«Повтор:» — повертає { tag, note } або null */
 function takeTag(lines) {
-  var re = BRIDGE_RE.test(lines[0] || '') ? BRIDGE_RE : REPEAT_RE.test(lines[0] || '') ? REPEAT_RE : null;
-  if (!re) return null;
-  var tag = re === BRIDGE_RE ? 'bridge' : 'repeat';
-  var rest = lines[0].replace(re, '').trim();
-  if (rest) lines[0] = rest.charAt(0).toUpperCase() + rest.slice(1); else lines.shift();
-  return tag;
+  var kw = BRIDGE_KW.test(lines[0] || '') ? BRIDGE_KW : REPEAT_KW.test(lines[0] || '') ? REPEAT_KW : null;
+  if (!kw) return null;
+  var lab = splitLabel(lines[0], kw);
+  if (lab.rest) lines[0] = capFirstLetter(lab.rest); else lines.shift();
+  return { tag: kw === BRIDGE_KW ? 'bridge' : 'repeat', note: lab.note };
 }  // «Куплет 2», «Бридж:», просто «2.»
 
 /* ===================== СТАН ===================== */
@@ -682,26 +701,28 @@ function parseText(raw) {
   blocks.forEach(function (block) {
     var lines = blockLines(block);
     if (!lines.length) return;
-    var tag = takeTag(lines);
-    if (tag && !lines.length) {
+    var tg = takeTag(lines);
+    if (tg && !lines.length) {
       // «Повтор» окремим рядком — повторити попередній слайд; «Бридж:» окремо — позначка для наступного блоку
-      if (tag === 'repeat' && slides.length) { var last = slides[slides.length - 1]; slides.push({ lines: last.lines.slice(), chorus: last.chorus, tag: last.chorus ? null : 'repeat' }); }
-      else pendingTag = tag;
+      if (tg.tag === 'repeat' && slides.length) {
+        var last = slides[slides.length - 1];
+        slides.push(last.chorus ? { lines: last.lines.slice(), chorus: true, note: tg.note || last.note } : { lines: last.lines.slice(), chorus: false, tag: 'repeat', note: tg.note });
+      } else pendingTag = tg;
       return;
     }
-    tag = tag || pendingTag; pendingTag = null;
-    if (tag) { slides.push({ lines: lines, chorus: false, tag: tag }); prevWasChorus = false; return; }
-    if (CHORUS_RE.test(lines[0])) {
-      var rest = lines[0].replace(CHORUS_RE, '').trim();
-      if (rest) lines[0] = rest.charAt(0).toUpperCase() + rest.slice(1); else lines.shift();
+    tg = tg || pendingTag; pendingTag = null;
+    if (tg) { slides.push({ lines: lines, chorus: false, tag: tg.tag, note: tg.note }); prevWasChorus = false; return; }
+    var lab = splitLabel(lines[0], CHORUS_KW);
+    if (lab) {
+      if (lab.rest) lines[0] = capFirstLetter(lab.rest); else lines.shift();
       if (!lines.length) {                      // «Приспів» без тексту — повтор усіх частин
-        chorusParts.forEach(function (part) { slides.push({ lines: part.slice(), chorus: true }); });
+        chorusParts.forEach(function (part) { slides.push({ lines: part.slice(), chorus: true, note: lab.note }); });
         prevWasChorus = false;
         return;
       }
       if (!prevWasChorus) chorusParts = [];     // новий приспів
       chorusParts.push(lines.slice());
-      slides.push({ lines: lines, chorus: true });
+      slides.push({ lines: lines, chorus: true, note: lab.note });
       prevWasChorus = true;
       return;
     }
@@ -1006,7 +1027,7 @@ async function buildSlides(slides, title, progress) {
   var capsFixed = 0;
   slides = slides.map(function (s) {
     var lines = s.lines.map(function (l) { var r = fixCaps(l); if (r[1]) capsFixed++; return r[0]; });
-    return { lines: lines, chorus: s.chorus, added: s.added, tag: s.tag };
+    return { lines: lines, chorus: s.chorus, added: s.added, tag: s.tag, note: s.note };
   });
   progress('Завантажую шрифт…');
   await Promise.all([loadFont(settings.weight), loadFont(settings.chorusWeight)]);
@@ -1027,8 +1048,8 @@ async function buildSlides(slides, title, progress) {
       if (s.lines.length < 2 || (shown <= RECOMMENDED_LINES && fits(s.lines, size, w, true))) { expanded.push(s); return; }
       var k = splitPoint(s.lines, rows, s.chorus);
       if (!k) k = Math.ceil(s.lines.length / 2);
-      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag },
-                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag }]);
+      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note },
+                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note }]);
     });
   })(slides);
   slides = expanded;
@@ -1288,12 +1309,13 @@ function detectChoruses(infos, aiRoles) {
   var notes = [];
   infos.forEach(function (i) {
     i.label = false;
-    i.tag = i.lines.length ? takeTag(i.lines) : null;
+    var tg = i.lines.length ? takeTag(i.lines) : null;
+    i.tag = tg ? tg.tag : null; i.note = tg ? tg.note : '';
     if (i.tag && !i.lines.length) i.tagOnly = true;
-    if (i.lines.length && CHORUS_RE.test(i.lines[0])) {
-      i.label = true;
-      var rest = i.lines[0].replace(CHORUS_RE, '').trim();
-      if (rest) i.lines[0] = rest.charAt(0).toUpperCase() + rest.slice(1); else i.lines.shift();
+    var lab = i.lines.length ? splitLabel(i.lines[0], CHORUS_KW) : null;
+    if (lab) {
+      i.label = true; i.note = lab.note;
+      if (lab.rest) i.lines[0] = capFirstLetter(lab.rest); else i.lines.shift();
     }
     i.lines = i.lines.filter(function (l) { return !SECTION_RE.test(l); });
   });
@@ -1303,11 +1325,11 @@ function detectChoruses(infos, aiRoles) {
   infos.forEach(function (i) {
     if (i.tagOnly) {
       var prev = tagged[tagged.length - 1];
-      if (i.tag === 'repeat' && prev) tagged.push({ lines: prev.lines.slice(), chars: prev.chars, bold: prev.bold, italic: prev.italic, label: prev.label, tag: 'repeat' });
-      else pend = i.tag;
+      if (i.tag === 'repeat' && prev) tagged.push({ lines: prev.lines.slice(), chars: prev.chars, bold: prev.bold, italic: prev.italic, label: prev.label, tag: 'repeat', note: i.note });
+      else pend = { tag: i.tag, note: i.note };
       return;
     }
-    if (pend && !i.tag) i.tag = pend;
+    if (pend && !i.tag) { i.tag = pend.tag; i.note = i.note || pend.note; }
     pend = null;
     tagged.push(i);
   });
@@ -1327,7 +1349,7 @@ function detectChoruses(infos, aiRoles) {
   // «Приспів» без тексту — повтор попереднього
   var lastChorus = null, expanded = [];
   infos.forEach(function (i) {
-    if (i.label && !i.lines.length) { if (lastChorus) expanded.push({ lines: lastChorus.slice(), chorus: true }); return; }
+    if (i.label && !i.lines.length) { if (lastChorus) expanded.push({ lines: lastChorus.slice(), chorus: true, note: i.note }); return; }
     if (i.tag === 'bridge') i.bridge = true;
     if (i.chorus) lastChorus = i.lines;
     expanded.push(i);
@@ -1399,7 +1421,7 @@ function detectChoruses(infos, aiRoles) {
     infos = out;
     notes.push({ t: 'приспів додано після куплетів: ' + added + ' раз(и)', check: true });
   }
-  var res = infos.map(function (i) { return { lines: i.lines, chorus: i.chorus, added: i.added, tag: i.chorus ? null : (i.tag || null) }; });
+  var res = infos.map(function (i) { return { lines: i.lines, chorus: i.chorus, added: i.added, tag: i.chorus ? null : (i.tag || null), note: i.note || '' }; });
   res.notes = notes;
   res.base = base;
   res.uncertain = !aiUsed && notes.length > 0;     // правила щось вгадували — варто спитати ШІ
