@@ -181,6 +181,7 @@ export default function App() {
   const [cloudKeys, setCloudKeys] = useState(() => ({ gladia: getCloudKey('gladia'), deepgram: getCloudKey('deepgram') }));
   const readingRef = useRef(null);         // пошук вірша за прочитаним текстом
   const ambiguous = useRef(null);          // { label, alt, at } — злите число з двома прочитаннями
+  const shown = useRef([]);                // нещодавно знайдені місця { book, chapter, from, to, at } — щоб «за текстом» не дублювало
   const readingAt = useRef(0);
   const searchRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -321,6 +322,8 @@ export default function App() {
     const verses = fresh.map((r) => ({ ...toVerse(bible, r), ai: r.ai, at: now, src: r.ai ? 'ШІ' : r.read ? 'за текстом' : r.ctx ? 'з контексту' : 'голос' }));
     // найновіше зверху, але варіант «або так» — одразу під основним
     const list = verses.slice().reverse();
+    verses.forEach((v) => shown.current.push({ book: v.book, chapter: v.chapter, from: v.verse, to: v.verseEnd || v.verse, at: now }));
+    shown.current = shown.current.filter((x) => now - x.at < 300000);
     setResults((prev) => {
       const next = [...list, ...prev.filter((p) => !verses.some((v) => v.label === p.label))];
       return next.slice(0, 30);
@@ -554,10 +557,13 @@ export default function App() {
       setResults((prev) => [v, ...prev.filter((p) => p.label !== amb.label && p.label !== v.label)]);
       setPreview((p) => (!p || p.label === amb.label ? v : p));
       seen.current.set(v.label, Date.now());
+      shown.current.push({ book: v.book, chapter: v.chapter, from: v.verse, to: v.verseEnd || v.verse, at: Date.now() });
       setStatus(`Уточнено за текстом: ${amb.label} → ${v.label}`);
       return;
     }
     if (amb && r.book === amb.alt.book && r.chapter === amb.alt.chapter) ambiguous.current = null;   // читає саме те, що показали
+    // цей вірш уже є в списку (як частина знайденого діапазону) — не дублюємо
+    if (shown.current.some((x) => Date.now() - x.at < 300000 && x.book === r.book && x.chapter === r.chapter && r.verse >= x.from && r.verse <= x.to)) return;
     const cur = liveRef.current;
     // це поточний вірш або кілька наступних — тим займається «Стежити за читанням»
     if (cur && r.book === cur.book && r.chapter === cur.chapter && r.verse >= cur.verse && r.verse <= (cur.verseEnd || cur.verse) + 4) return;
@@ -715,7 +721,7 @@ export default function App() {
                     </button>
                     <div className="listen-info">
                       <b>{listening ? 'Слухаю' : 'Не слухаю'}</b>
-                      <small>{listening ? (diag.device || 'мікрофон') : `Натисніть кнопку або ${keyName(keys.start)}`}</small>
+                      <small>{(engine !== 'chrome' && cloudKeys[engine] ? (engine === 'deepgram' ? 'Deepgram' : 'Gladia') : 'Chrome') + ' · '}{listening ? (diag.device || 'мікрофон') : `Натисніть кнопку або ${keyName(keys.start)}`}</small>
                     </div>
                     <div className="wave" aria-label="Рівень звуку">
                       {Array.from({ length: 28 }, (_, k) => {
