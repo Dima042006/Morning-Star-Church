@@ -482,7 +482,8 @@ var MAX_SIZE = 56, MIN_SIZE = 28, WIDTH_SAFETY = 1.04;
 // від «природної» висоти рядка шрифту (base) — так її однаково розуміють Keynote і PowerPoint.
 var LINE_HEIGHT = 1.15;
 var V_PAD = 0.03, H_PAD = 0.02;   // поля: 2% з боків — ширше місце для довгих рядків
-var RECOMMENDED_LINES = 6;                           // максимум рядків на екрані на одному слайді (в ідеалі 4–5)
+var RECOMMENDED_LINES = 6;                           // фізичний максимум рядків на екрані на одному слайді
+var SPLIT_LINES = 4;                                 // блок довший за 4 рядки ділимо на кілька слайдів (5 → 2+3, 8 → 4+4)
 var CHORUS_LABEL = 'Приспів', TAG_LABELS = { bridge: 'Бридж', repeat: 'Повтор', verse: 'Куплет' }, CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
@@ -746,20 +747,81 @@ function parseText(raw) {
 // Шукаємо найрівніший поділ, але не розриваємо «купку» коротких рядків (1–2 слова: «Амінь / Святий / Навіки»)
 // і не лишаємо на слайді один короткий рядок.
 function isShortLine(l) { return l.split(/\s+/).filter(Boolean).length <= 2; }
-function splitPoint(lines, rows, chorus) {
-  var n = lines.length, total = rows.reduce(function (a, b) { return a + b; }, 0), best = 0, bestCost = 1e9, a = 0;
-  for (var k = 1; k < n; k++) {
-    a += rows[k - 1];
-    var b = total - a;
-    if (a < 2 || b < 2) continue;                       // на кожному слайді — щонайменше 2 рядки на екрані
-    var cost = Math.abs(a - b);
-    if (isShortLine(lines[k - 1]) && isShortLine(lines[k])) cost += 3;   // розірвали купку коротких рядків
-    cost += 2 * Math.max(0, a - RECOMMENDED_LINES) + 2 * Math.max(0, b - RECOMMENDED_LINES);
-    if (chorus && n >= 6 && n - k === 4) cost -= 1;     // кінцівка приспіву з 4 рядків — часто повторюється
-    if (n >= 4 && k % 2) cost += 2;                     // пісні римуються парами — ріжемо після парного рядка
-    if (cost < bestCost) { bestCost = cost; best = k; }
+// Чи римуються два рядки (грубо: однакові два останні звуки останнього слова) — щоб не розривати пару «AA».
+function rhymeKey(l) { var w = l.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).pop() || ''; return w.length >= 3 ? w.slice(-2) : ''; }
+function rhymes(a, b) { var x = rhymeKey(a); return !!x && x === rhymeKey(b); }
+// Ділимо блок на кілька слайдів: lines — рядки з листка, rows — скільки рядків кожен займає на екрані.
+// Шукаємо рівні частини (5 → 2+3, 6 → 3+3 або 4+2 за римою, 8 → 4+4), ріжемо після парного рядка,
+// не розриваємо пару, що римується, і «купку» коротких рядків, і не лишаємо на слайді один рядок.
+function splitPlan(lines, rows, chorus) {
+  var n = lines.length, total = rows.reduce(function (a, b) { return a + b; }, 0);
+  if (n < 2) return [];
+  var parts = Math.max(2, Math.ceil(Math.max(n / SPLIT_LINES, total / (SPLIT_LINES + 1))));
+  parts = Math.min(parts, Math.floor(n / 2) || 1);
+  if (parts < 2) parts = 2;
+  var avg = total / parts, best = null;
+  function cutCost(k) {                                   // різати перед рядком k
+    var c = 0;
+    if (k % 2) c += 1;                                    // пісні римуються парами — краще після парного рядка
+    if (rhymes(lines[k - 1], lines[k]) && !(k >= 2 && rhymes(lines[k - 2], lines[k - 1]))) c += 1.5;   // розірвали пару «AA»
+    if (isShortLine(lines[k - 1]) && isShortLine(lines[k])) c += 3;
+    if (/[,:;—–-]$/.test(lines[k - 1]) && !/[.!?…]$/.test(lines[k - 1])) c += 0.5;   // речення продовжується
+    return c;
   }
-  return best;
+  (function go(start, left, cuts, cost) {
+    if (best && cost >= best.cost) return;
+    if (left === 1) {
+      var r = 0; for (var i = start; i < n; i++) r += rows[i];
+      if (n - start < 1 || (r < 2 && n > 2)) return;
+      var c = cost + Math.pow(r - avg, 2) + 3 * Math.max(0, r - SPLIT_LINES);
+      if (!best || c < best.cost) best = { cost: c, cuts: cuts.slice() };
+      return;
+    }
+    var rr = 0;
+    for (var k = start + 1; k <= n - (left - 1); k++) {
+      rr += rows[k - 1];
+      if (rr < 2 && n > 2) continue;                       // щонайменше 2 рядки на екрані
+      var prevSize = cuts.length ? null : null;
+      var c2 = cost + Math.pow(rr - avg, 2) + 3 * Math.max(0, rr - SPLIT_LINES) + cutCost(k);
+      if (chorus && n >= 6 && n - k === 4) c2 -= 0.5;      // кінцівка приспіву з 4 рядків — часто повторюється
+      cuts.push(k); go(k, left - 1, cuts, c2); cuts.pop();
+    }
+  })(0, parts, [], 0);
+  return best ? best.cuts : [];
+}
+// Уривки рядків з листка («І прийняв смерть, / щоб я жив у свободі.») зливаємо в один рядок,
+// але тільки коли через них блок не влазить на слайд (> SPLIT_LINES рядків) і злитий рядок вміщається без переносу.
+// Наступний рядок має починатися з малої літери — тобто це продовження фрази, а не новий рядок вірша.
+function mergeFragments(lines, size, weight, maxW) {
+  if (lines.length <= SPLIT_LINES) return lines;
+  var cur = lines.slice();
+  function candidates(ls) {
+    var out = [];
+    for (var i = 0; i + 1 < ls.length; i++) {
+      if (/[.!?…]["»”)]?$/.test(ls[i])) continue;
+      if (!/^[«"„(]?\p{Ll}/u.test(ls[i + 1])) continue;
+      var m = ls[i] + ' ' + ls[i + 1], w = measure(m, size, weight);
+      if (w <= maxW * 0.95) out.push({ i: i, w: w, m: m });
+    }
+    return out.sort(function (a, b) { return a.w - b.w; });
+  }
+  function apply(ls, c) { var r = ls.slice(); r.splice(c.i, 2, c.m); return r; }
+  var trial = cur.slice();
+  while (trial.length > SPLIT_LINES) {
+    var c = candidates(trial)[0];
+    if (!c) break;
+    trial = apply(trial, c);
+  }
+  if (trial.length <= SPLIT_LINES) return trial;
+  // до 4 рядків не дійти — хоча б зробимо парну кількість, щоб поділ був рівний (5 → 4, 7 → 6)
+  if (cur.length % 2) { var c1 = candidates(cur)[0]; if (c1) return apply(cur, c1); }
+  return cur;
+}
+function splitPoint(lines, rows, chorus) { return splitPlan(lines, rows, chorus)[0] || 0; }
+// Чи треба ділити блок: більше SPLIT_LINES рядків із листка, або на екрані помітно більше рядків через переноси
+function needsSplit(lines, rows) {
+  var shown = rows.reduce(function (a, b) { return a + b; }, 0);
+  return lines.length > SPLIT_LINES || shown > SPLIT_LINES + 1;
 }
 function analyzeBlocks(raw, size) {
   var a = textArea(), out = [];
@@ -775,7 +837,7 @@ function analyzeBlocks(raw, size) {
     var w = chorus ? settings.chorusWeight : settings.weight;
     var rows = lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
     var shown = rows.reduce(function (x, y) { return x + y; }, 0);
-    if (shown <= RECOMMENDED_LINES) return;
+    if (!needsSplit(lines, rows)) return;
     var capacity = Math.floor(a.h / (size * LINE_HEIGHT) + 1e-6);
     out.push({ idx: idx, chorus: chorus, first: lines[0], n: lines.length, shown: shown,
       overflow: shown > capacity, at: splitPoint(lines, rows, chorus) });
@@ -808,7 +870,7 @@ function renderAdvice(raw, size) {
   box.innerHTML = list.map(function (b) {
     var what = (b.chorus ? 'Приспів' : 'Блок') + ' «' + escAttr(b.first.slice(0, 32)) + (b.first.length > 32 ? '…' : '') + '»';
     var why = b.overflow ? 'не вміщається на один слайд — програма сама розділила його, але краще вирішіть, де різати'
-                         : 'на екрані ' + b.shown + ' рядків, рекомендовано до ' + RECOMMENDED_LINES;
+                         : 'на екрані ' + b.shown + ' рядків — програма сама поділить, але можна вирішити, де різати';
     var btn = b.at ? '<button class="btn" data-split="' + b.idx + '" data-at="' + b.at + '" data-chorus="' + (b.chorus ? 1 : 0) + '">Розділити ' +
       b.at + ' + ' + (b.n - b.at) + '</button>' : '<span class="advice-note">Скоротіть рядки або розділіть вручну порожнім рядком</span>';
     return '<div class="advice-item' + (b.overflow ? ' bad' : '') + '"><div><b>' + what + '</b><small>' + why + '</small></div>' + btn + '</div>';
@@ -876,7 +938,7 @@ function balanced(toks, n, maxW, size, weight) {
     if (w > lim) continue;
     var c = (maxW - w) * (maxW - w);
     if (line.indexOf(' ') < 0 && t > 1) c += maxW * maxW;                        // рядок з одного слова
-    if (i < t && /[,.;:!?]$/.test(line)) c -= (0.2 * maxW) * (0.2 * maxW);    // межа на розділовому знаку
+    if (i < t && /[,.;:!?…]$/.test(line)) c -= (0.35 * maxW) * (0.35 * maxW);    // межа на розділовому знаку
     if (cost[j - 1][k] + c < cost[j][i]) { cost[j][i] = cost[j - 1][k] + c; from[j][i] = k; }
   }
   if (cost[n][t] >= INF) return null;
@@ -889,6 +951,22 @@ function wrapLine(text, size, weight, maxW) {
   var toks = tokens(text);
   if (toks.length < 2) return [text];
   var n = greedy(toks, maxW, size, weight).length;
+  // Рядок ділиться надвоє — спершу пробуємо різати на комі / тире / крапці, як людина:
+  // «Ранами Своїми Ти зцілив, / милістю простив», а не «…зцілив, милістю / простив».
+  if (n === 2) {
+    var bestP = null;
+    for (var p = 1; p < toks.length; p++) {
+      var left = toks.slice(0, p).join(' '), right = toks.slice(p).join(' ');
+      if (!/[,;:.!?…]$|\s[—–-]$/.test(left)) continue;
+      var lw = measure(left, size, weight), rw = measure(right, size, weight);
+      if (lw > maxW || rw > maxW) continue;
+      if (left.split(' ').length < 2 || right.split(' ').length < 2) continue;
+      var ratio = Math.min(lw, rw) / Math.max(lw, rw);
+      if (ratio < 0.4) continue;                            // не лишаємо «хвіст» з двох слів
+      if (!bestP || ratio > bestP.ratio) bestP = { ratio: ratio, lines: [left, right] };
+    }
+    if (bestP) return bestP.lines;
+  }
   var lo = 1, hi = measure(text, size, weight);
   for (var i = 0; i < 30; i++) {
     var mid = (lo + hi) / 2;
@@ -1050,13 +1128,18 @@ async function buildSlides(slides, title, progress) {
   (function splitToFit(list) {
     list.forEach(function (s) {
       var w = s.chorus ? settings.chorusWeight : settings.weight;
+      if (!s.auto) s.lines = mergeFragments(s.lines, size, w, a.w);
       var rows = s.lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
-      var shown = rows.reduce(function (x, y) { return x + y; }, 0);
-      if (s.lines.length < 2 || (shown <= RECOMMENDED_LINES && fits(s.lines, size, w, true))) { expanded.push(s); return; }
-      var k = splitPoint(s.lines, rows, s.chorus);
-      if (!k) k = Math.ceil(s.lines.length / 2);
-      splitToFit([{ lines: s.lines.slice(0, k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note },
-                  { lines: s.lines.slice(k), chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note }]);
+      if (s.lines.length < 2 || (!needsSplit(s.lines, rows) && fits(s.lines, size, w, true))) { expanded.push(s); return; }
+      var cuts = splitPlan(s.lines, rows, s.chorus);
+      if (!cuts.length) cuts = [Math.ceil(s.lines.length / 2)];
+      var parts = [], st = 0;
+      cuts.concat([s.lines.length]).forEach(function (k) { parts.push(s.lines.slice(st, k)); st = k; });
+      parts.forEach(function (ls) {
+        var part = { lines: ls, chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note };
+        var r2 = ls.map(function (l) { return wrapLine(l, size, w, a.w).length; });
+        if (ls.length >= 2 && !fits(ls, size, w, true)) splitToFit([part]); else expanded.push(part);
+      });
     });
   })(slides);
   slides = expanded;
