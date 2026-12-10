@@ -532,7 +532,7 @@ var NO_BREAK_AFTER = new Set(('і й та а але або чи що щоб як
   'the a an and or but of to in on at by for with from as').split(' '));
 var PUNCT = /^[«»"'„“”()\[\],.;:!?…]+|[«»"'„“”()\[\],.;:!?…]+$/g;
 var CHORUS_RE = /^\s*(приспів|припев|рефрен|chorus|refrain)\s*\d*\s*[:.\-–—]?\s*/i;
-var SECTION_RE = /^\s*(?:(куплет|verse|кода|coda|інтро|intro|аутро|outro|тег|tag)\s*\d*|\d{1,2})\s*[:.\-–—)]?\s*$/i;
+var SECTION_RE = /^\s*(?:(?:\d{1,2}\s*(?:-?\s*(?:й|ий|ій|ше|ге|тє))?\s*[.)]?\s*)?(куплет|verse|кода|coda|інтро|intro|аутро|outro|тег|tag)\s*\d*|\d{1,2})\s*[:.\-–—)]?\s*$/i;
 // позначки «Бридж:» і «Повтор:» — у кутку слайда, як «Приспів»
 var BRIDGE_RE = /^\s*(бридж|брідж|bridge|мост|перехід)\s*\d*\s*[:.\-–—]?\s*/i;
 var REPEAT_RE = /^\s*(повтор|повторити|повторюємо|repeat)\s*\d*\s*[:.\-–—]?\s*/i;
@@ -540,7 +540,7 @@ var REPEAT_RE = /^\s*(повтор|повторити|повторюємо|repea
 var CHORUS_KW = /^\s*(приспів|припев|рефрен|chorus|refrain)(?![\p{L}])/iu;
 var BRIDGE_KW = /^\s*(бридж|брідж|bridge|мост|перехід)(?![\p{L}])/iu;
 var REPEAT_KW = /^\s*(повтор|повторити|повторюємо|repeat)(?![\p{L}])/iu;
-var VERSE_KW = /^\s*(куплет|verse)(?![\p{L}])/iu;
+var VERSE_KW = /^\s*(?:\d{1,2}\s*(?:-?\s*(?:й|ий|ій|ше|ге|тє))?\s*[.)]?\s*)?(куплет|verse)(?![\p{L}])/iu;
 var NOTE_RE = /^(\([^)]{1,40}\)|\[[^\]]{1,40}\]|\d+\s*(?:р\.?|рази|раз|разів|x|х|×)(?![\p{L}])|[x×х]\s*\d+(?![\p{L}])|\d+(?![\p{L}\d])|(?:двічі|тричі|повільно|тихо|голосно|швидко|соло|разом|всі|чоловіки|жінки|а капела|модуляція|на тон вище|тон вище)(?![\p{L}]))\s*[:.\-–—,]?\s*/iu;
 /** Розібрати рядок-позначку: { rest — текст пісні в тому ж рядку, note — примітка } або null */
 function splitLabel(line, kw) {
@@ -703,8 +703,26 @@ function blockLines(block) {
 }
 /* Приспів може складатися з кількох частин: «Приспів:» + текст, порожній рядок, ще «Приспів:» + текст.
    Порожній «Приспів:» далі в пісні повторює всі частини. */
+// Рядок-позначка посеред блоку («Приспів.», «3 куплет:», «Повтор: …») — початок нового блоку,
+// навіть якщо перед ним немає порожнього рядка.
+function isLabelLine(l) {
+  if (SECTION_RE.test(l)) return true;
+  return [CHORUS_KW, VERSE_KW, BRIDGE_KW, REPEAT_KW].some(function (kw) {
+    var m = l.match(kw); return m && /^\s*([:.(\[\-–—]|\d|$)/.test(l.slice(m[0].length));
+  });
+}
+function splitAtLabels(block) {
+  var out = [], cur = [];
+  block.split('\n').forEach(function (l) {
+    if (cur.some(function (x) { return x.trim(); }) && isLabelLine(l.trim())) { out.push(cur.join('\n')); cur = []; }
+    cur.push(l);
+  });
+  out.push(cur.join('\n'));
+  return out;
+}
 function parseText(raw) {
-  var blocks = raw.replace(/\r/g, '').split(/\n\s*\n/);
+  var blocks = [];
+  raw.replace(/\r/g, '').split(/\n\s*\n/).forEach(function (b) { blocks = blocks.concat(splitAtLabels(b)); });
   var slides = [], chorusParts = [], prevWasChorus = false, pendingTag = null;
   blocks.forEach(function (block) {
     var lines = blockLines(block);
