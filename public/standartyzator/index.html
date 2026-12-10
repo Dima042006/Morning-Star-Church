@@ -20,12 +20,14 @@
     try { t = t || localStorage.getItem('st-ui') || 'system'; } catch (e) { t = 'system'; }
     var dark = t === 'dark' || (t === 'system' && mq && mq.matches);
     document.documentElement.setAttribute('data-ui', dark ? 'dark' : 'light');
-    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#1c1c1e' : '#f5f5f7';
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0b0b0c' : '#ebebee';
   };
   applyUiTheme();
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { applyUiTheme(); });
 })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
 <script defer src="pptxgen.bundle.js"></script>
 <style>
 @font-face{font-family:'Onest';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ui/onest-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -353,6 +355,65 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
   html[data-ui] .tabs button{flex:1;padding:6px 4px}
   html[data-ui] .side-link{margin-left:auto}
 }
+
+/* =====================================================================
+   Стиль сайту «Світанкова Зоря»: #ebebee / #0b0b0c, Inter Tight, кнопки-пігулки.
+   Будова iOS лишається (картки, сегменти, нижня панель), змінюються кольори й шрифт.
+   ===================================================================== */
+html[data-ui=light]{
+  --bg:#ebebee;--side:rgba(235,235,238,.86);--paper:#ffffff;--paper2:#f4f4f6;--ctl:#ffffff;--seg:rgba(11,11,12,.07);--seg-on:#ffffff;
+  --line:rgba(11,11,12,.08);--line2:rgba(11,11,12,.16);--ink:#0b0b0c;--muted:#55555c;--faint:#6c6c72;
+  --accent:#0b0b0c;--on-accent:#ffffff;--red:#0b0b0c;--red2:#2a2a2e;--redsoft:rgba(11,11,12,.07);--danger:#e5342a;--warn:#c98a12;--green:#2f9e5b;
+  --bar-bg:rgba(235,235,238,.86);--ring:0 0 0 3.5px rgba(11,11,12,.16)}
+html[data-ui=dark]{
+  --bg:#0b0b0c;--side:rgba(20,20,22,.86);--paper:#18181a;--paper2:#222225;--ctl:#2a2a2e;
+  --ink:#ebebee;--muted:#a2a2a8;--faint:#86868c;
+  --accent:#ebebee;--on-accent:#0b0b0c;--red:#ebebee;--red2:#ffffff;--redsoft:rgba(235,235,238,.1);--danger:#ff5a4f;--green:#3fbf73;
+  --bar-bg:rgba(11,11,12,.82);--ring:0 0 0 3.5px rgba(235,235,238,.25)}
+html[data-ui],html[data-ui] body{font-family:"Inter Tight",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Onest,system-ui,sans-serif;letter-spacing:-.01em}
+html[data-ui] ::selection{color:var(--on-accent)}
+html[data-ui] :is(.btn.dark,.advice-item .btn,button.main){color:var(--on-accent)}
+html[data-ui] :is(.btn,button.main,.side-link){border-radius:999px}
+html[data-ui] .tabs,html[data-ui] .tabs button{border-radius:999px}
+html[data-ui] :is(h1,h2,.panel h2,.card b,.brand strong){font-weight:500;letter-spacing:-.035em}
+html[data-ui] .brand strong{font-weight:600;letter-spacing:-.02em}
+html[data-ui=light] .brand .star path{fill:#0b0b0c;stroke:#0b0b0c}
+html[data-ui=dark] .brand .star path{fill:#ebebee;stroke:#ebebee}
+html[data-ui] :is(.panel,details,.col-right,.card){border-radius:16px}
+html[data-ui] :is(input[type=text],input[type=date],input[type=number],input[type=password],textarea,select){border-radius:12px}
+html[data-ui] .status a{text-decoration:underline;text-underline-offset:2px}
+
+/* ===== Черга питань до оператора (картки «Це приспів?», «Як розбити?») ===== */
+.qbanner{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 12px;padding:14px 16px;border:0;border-radius:16px;
+  background:var(--accent,#0b0b0c);color:var(--on-accent,#fff);font:inherit;text-align:left;cursor:pointer}
+.qbanner b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);font-weight:600}
+html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
+.qbanner span{flex:1;display:flex;flex-direction:column;line-height:1.3}
+.qbanner small{opacity:.8;font-size:12.5px}
+.qsheet{position:fixed;inset:0;z-index:60;background:rgba(11,11,12,.35);display:flex;align-items:center;justify-content:center}
+.qsheet[hidden]{display:none}
+.qcard{width:100%;max-width:460px;max-height:94vh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:22px;
+  padding:16px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+@media (max-width:600px){.qsheet{align-items:stretch}.qcard{max-width:none;max-height:none;height:100%;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}}
+.qtop{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--muted);font-size:14px}
+.qlink{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;min-width:44px;min-height:44px;cursor:pointer;padding:0 4px}
+.qprog{height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
+.qprog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.qsong{margin-top:18px;font-size:13px;color:var(--muted)}
+.qpreview{margin-top:10px;display:grid;gap:8px}
+.qpreview canvas{width:100%;display:block;border-radius:12px;border:1px solid var(--line2);background:#fff}
+.qpreview.two{grid-template-columns:1fr 1fr}
+.qcard h2{margin:22px 0 0;font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-.035em}
+.qhint{margin-top:12px;background:var(--paper);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;color:var(--muted)}
+.qbtns{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:10px}
+.qbtn{min-height:54px;border-radius:999px;border:0;background:var(--seg);color:var(--ink);font:inherit;font-size:16px;font-weight:500;cursor:pointer;padding:10px 18px}
+.qbtn.primary{background:var(--accent);color:var(--on-accent,#fff)}
+.qbtn.out{background:transparent;border:1px solid var(--line2);min-height:48px;font-size:15px}
+.qopt{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.qopt .qpreview{margin:0}
+.qopt b{font-weight:600;display:flex;justify-content:space-between}
+.qopt b small{font-weight:400;color:var(--muted)}
+.qfoot{text-align:center;font-size:12px;color:var(--faint);margin-top:10px}
 </style>
 </head>
 <body>
@@ -403,6 +464,7 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
   </section>
 
   <section id="tabBatch" class="panel" hidden>
+    <button type="button" id="qBanner" class="qbanner" hidden></button>
         <div class="hint">Стандартизує вже готові презентації (.pptx) за тим самим алгоритмом.
       Виберіть файли на телефоні або покладіть їх у Google Drive у папку
       «Стандартизатор презентацій / Оригінали». Після збереження оригінали з Drive переносяться в «Оригінали / Готово».</div>
@@ -790,7 +852,7 @@ function splitPlan(lines, rows, chorus) {
   var parts = Math.max(2, Math.ceil(Math.max(n / SPLIT_LINES, total / (SPLIT_LINES + 1))));
   parts = Math.min(parts, Math.floor(n / 2) || 1);
   if (parts < 2) parts = 2;
-  var avg = total / parts, best = null;
+  var avg = total / parts, best = null, top = [];   // top — два найкращі різні варіанти (для питання «як розбити?»)
   function cutCost(k) {                                   // різати перед рядком k
     var c = 0;
     if (k % 2) c += 1;                                    // пісні римуються парами — краще після парного рядка
@@ -800,12 +862,15 @@ function splitPlan(lines, rows, chorus) {
     return c;
   }
   (function go(start, left, cuts, cost) {
-    if (best && cost >= best.cost) return;
+    if (top.length === 2 && cost >= top[1].cost) return;
     if (left === 1) {
       var r = 0; for (var i = start; i < n; i++) r += rows[i];
       if (n - start < 1 || (r < 2 && n > 2)) return;
       var c = cost + Math.pow(r - avg, 2) + 3 * Math.max(0, r - SPLIT_LINES);
-      if (!best || c < best.cost) best = { cost: c, cuts: cuts.slice() };
+      top.push({ cost: c, cuts: cuts.slice() });
+      top.sort(function (a, b) { return a.cost - b.cost; });
+      if (top.length > 2) top.length = 2;
+      best = top[0];
       return;
     }
     var rr = 0;
@@ -818,8 +883,16 @@ function splitPlan(lines, rows, chorus) {
       cuts.push(k); go(k, left - 1, cuts, c2); cuts.pop();
     }
   })(0, parts, [], 0);
+  lastSplitAlts = top.slice();
   return best ? best.cuts : [];
 }
+var lastSplitAlts = [];
+/* ---------- пам'ять рішень оператора ---------- */
+// sz-split: { «текст блоку»: [номери рядків, де різати] або [] — не ділити }
+// sz-answers: { ключ пісні: { roles: [ролі базових слайдів], who: 'оператор' } }
+function memGet(k) { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } }
+function memPut(k, id, v) { var m = memGet(k); m[id] = v; try { localStorage.setItem(k, JSON.stringify(m)); } catch (e) {} }
+function blockKey(lines, chorus) { return (chorus ? 'c|' : 'v|') + normText(lines); }
 // Уривки рядків з листка («І прийняв смерть, / щоб я жив у свободі.») зливаємо в один рядок,
 // але тільки коли через них блок не влазить на слайд (> SPLIT_LINES рядків) і злитий рядок вміщається без переносу.
 // Наступний рядок має починатися з малої літери — тобто це продовження фрази, а не новий рядок вірша.
@@ -1155,14 +1228,20 @@ async function buildSlides(slides, title, progress) {
   var picker = new PhotoPicker();
   var picks = [];
   // Слайд не вміщається з тим самим розміром — ділимо його на кілька, а не зменшуємо шрифт
-  var expanded = [];
+  var expanded = [], splitQs = [], asked = {}, splitMem = memGet('sz-split');
   (function splitToFit(list) {
     list.forEach(function (s) {
       var w = s.chorus ? settings.chorusWeight : settings.weight;
       if (!s.auto) s.lines = mergeFragments(s.lines, size, w, a.w);
       var rows = s.lines.map(function (l) { return wrapLine(l, size, w, a.w).length; });
-      if (s.lines.length < 2 || (!needsSplit(s.lines, rows) && fits(s.lines, size, w, true))) { expanded.push(s); return; }
-      var cuts = splitPlan(s.lines, rows, s.chorus);
+      var bk = blockKey(s.lines, s.chorus), chosen = s.auto ? null : splitMem[bk];
+      if (chosen && !chosen.length && fits(s.lines, size, w, true)) { expanded.push(s); return; }   // оператор: «не ділити»
+      if (s.lines.length < 2 || (!chosen && !needsSplit(s.lines, rows) && fits(s.lines, size, w, true))) { expanded.push(s); return; }
+      var cuts = chosen && chosen.length ? chosen.filter(function (k) { return k > 0 && k < s.lines.length; }) : splitPlan(s.lines, rows, s.chorus);
+      if (!chosen && !s.auto && lastSplitAlts.length === 2 && lastSplitAlts[1].cost - lastSplitAlts[0].cost < 1 && !asked[bk]) {
+        asked[bk] = 1;                                   // два варіанти майже рівноцінні — питаємо оператора
+        splitQs.push({ key: bk, lines: s.lines.slice(), chorus: s.chorus, options: [lastSplitAlts[0].cuts, lastSplitAlts[1].cuts], canKeep: fits(s.lines, size, w, true) });
+      }
       if (!cuts.length) cuts = [Math.ceil(s.lines.length / 2)];
       var parts = [], st = 0;
       cuts.concat([s.lines.length]).forEach(function (k) { parts.push(s.lines.slice(st, k)); st = k; });
@@ -1191,7 +1270,7 @@ async function buildSlides(slides, title, progress) {
                                  function () { done++; return null; });   // фото не завантажилось — слайд буде чорний
   }));
   slides.forEach(function (s, i) { s.photo = photos[i]; });
-  return { slides: slides, size: size, title: title, capsFixed: capsFixed };
+  return { slides: slides, size: size, title: title, capsFixed: capsFixed, splitQs: splitQs };
 }
 
 /* ---------- попередній перегляд ---------- */
@@ -1658,12 +1737,12 @@ function addAiUsage(inTok, outTok, songs, provider) {
   try { localStorage.setItem('sz-ai-usage', JSON.stringify(u)); } catch (e) {}
   renderAiUsage();
 }
-function fmtUsd(x) { return '$' + (x < 0.01 ? x.toFixed(4) : x.toFixed(2)); }
+function fmtUsd(x) { return x <= 0 ? '$0' : '$' + (x < 0.01 ? x.toFixed(4) : x.toFixed(2)); }
 function renderAiUsage() {
   var u = aiUsage(), lim = aiLimit(), pct = lim > 0 ? Math.min(100, u.cost / lim * 100) : 0;
   var months = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
   var html = 'ШІ у ' + months[new Date().getMonth()] + ': ' + u.songs + ' пісень · ' + fmtUsd(u.cost) +
-    '<span class="bar" title="' + Math.round(pct) + '% місячного ліміту"><i class="' + (pct >= 80 ? 'hot' : '') + '" style="width:' + pct + '%"></i></span>' +
+    ' <span class="bar" title="' + Math.round(pct) + '% місячного ліміту"><i class="' + (pct >= 80 ? 'hot' : '') + '" style="width:' + pct + '%"></i></span> ' +
     'ліміт ' + fmtUsd(lim) + (u.songs ? ' · ≈' + fmtUsd(u.cost / u.songs) + ' за пісню' : '');
   ['aiUsageBatch', 'aiUsageSettings'].forEach(function (id) { var el = $(id); if (el) el.innerHTML = html; });
 }
@@ -1716,6 +1795,164 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
   }
 }
 
+
+/* ===================== ЧЕРГА ПИТАНЬ ДО ОПЕРАТОРА ===================== */
+// Програма (правила + ШІ) не впевнена — питає людину картками. Відповідь перебудовує пісню
+// і запам'ятовується (sz-answers, sz-split), тож про ту саму пісню вдруге не питаємо.
+var qList = [], qPos = 0, qAnswered = 0;
+function baseRoles(item) {
+  var p = item.parsed, own = p.filter(function (x) { return !x.added; });
+  var role = function (x) { return x.chorus ? 'chorus' : x.tag === 'bridge' ? 'bridge' : 'verse'; };
+  if (own.length === p.base.length) return own.map(role);
+  var by = {}; own.forEach(function (x) { by[normText(x.lines)] = role(x); });
+  return p.base.map(function (b) { return by[normText(b)] || 'verse'; });
+}
+async function applyRoles(item, roles, why) {
+  var raw = item.parsed.raw;
+  item.parsed = Object.assign(detectChoruses(JSON.parse(raw), roles), { raw: raw });
+  item.parsed.notes = item.parsed.notes.filter(function (n) { return !/приспів/.test(n.t); });
+  item.parsed.notes.unshift({ t: why, check: false });
+  item.aiDone = true; item.qChorusDone = true;
+  item.result = await buildSlides(item.parsed, baseName(item.name));
+  renderItem(item);
+}
+function chorusDoubt(item) {
+  if (item.qChorusDone || !item.parsed) return false;
+  if (item.aiFail && !item.aiDone) return true;
+  var ai = item.parsed.ai;
+  // питаємо, коли ШІ не погодився з правилами / не відповів, або коли ШІ не було і правила вгадували приспів
+  return (item.parsed.notes || []).some(function (n) {
+    return n.check && (/ШІ змінив|ШІ вважає|не знайдено|ШІ не дав/.test(n.t) || (!ai && /приспів/.test(n.t)));
+  });
+}
+function collectQuestions() {
+  var out = [];
+  batch.forEach(function (item) {
+    if (item.state !== 'ready' || !item.result) return;
+    item.qSkip = item.qSkip || {};
+    if (item.nameClash && !item.qSkip.name) {
+      var other = batch.find(function (x) { return x !== item && x.name === item.nameClash; });
+      if (other && batch.indexOf(other) < batch.indexOf(item)) out.push({ type: 'name', item: item, other: other });
+    }
+    if (chorusDoubt(item) && !item.qSkip.chorus) out.push({ type: 'chorus', item: item });
+    (item.result.splitQs || []).forEach(function (q) { if (!item.qSkip[q.key] && !(q.key in memGet('sz-split'))) out.push({ type: 'split', item: item, q: q }); });
+  });
+  return out;
+}
+function updateQBanner() {
+  var b = $('qBanner'); if (!b) return;
+  var qs = collectQuestions();
+  b.hidden = !qs.length;
+  if (!qs.length) return;
+  var songs = []; qs.forEach(function (q) { var n = baseName(q.item.name); if (songs.indexOf(n) < 0) songs.push(n); });
+  b.innerHTML = '<b>' + qs.length + '</b><span>' + (qs.length === 1 ? 'Одне питання чекає на вас' : 'Питання чекають на вас') +
+    '<small>' + songs.slice(0, 2).map(function (n) { return n.replace(/</g, '&lt;'); }).join(', ') + (songs.length > 2 ? ' та ще ' + (songs.length - 2) : '') + '</small></span><span aria-hidden="true" style="flex:none">›</span>';
+}
+function openQuestions() {
+  qList = collectQuestions(); qPos = 0; qAnswered = 0;
+  if (!qList.length) return;
+  $('qSheet').hidden = false; document.body.style.overflow = 'hidden';
+  showQuestion();
+}
+function closeQuestions() {
+  $('qSheet').hidden = true; document.body.style.overflow = '';
+  updateQBanner();
+  if (qAnswered) status('Враховано відповідей: ' + qAnswered + '. ' + (collectQuestions().length ? 'Ще лишились питання.' : 'Питань більше немає — можна зберігати.'));
+}
+function nextQuestion() { qPos++; if (qPos >= qList.length) { qList = collectQuestions(); qPos = 0; if (!qList.length) return closeQuestions(); } showQuestion(); }
+function qButton(text, cls, fn) {
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'qbtn ' + (cls || ''); b.textContent = text;
+  b.onclick = async function () { b.disabled = true; try { await fn(); qAnswered++; } finally { nextQuestion(); } };
+  return b;
+}
+function previewInto(box, slides, size) {
+  box.innerHTML = ''; box.className = 'qpreview' + (slides.length === 2 ? ' two' : '');
+  slides.forEach(function (sl) { var c = document.createElement('canvas'); box.appendChild(c); drawPreview(c, sl, size); });
+}
+function splitSlides(item, lines, chorus, cuts) {
+  var w = chorus ? settings.chorusWeight : settings.weight, size = item.result.size, a = textArea(), out = [], st = 0;
+  cuts.concat([lines.length]).forEach(function (k) {
+    var ls = lines.slice(st, k); st = k;
+    out.push({ lines: ls, chorus: chorus, weight: w, size: size, wrapped: ls.map(function (l) { return wrapLine(l, size, w, a.w); }) });
+  });
+  return out;
+}
+function showQuestion() {
+  var q = qList[qPos], item = q.item, total = qList.length;
+  $('qCount').textContent = 'Питання ' + (qPos + 1) + ' з ' + total;
+  $('qProg').style.width = Math.round((qPos + 1) / total * 100) + '%';
+  $('qSong').textContent = baseName(item.name);
+  var btns = $('qBtns'); btns.innerHTML = '';
+  var hint = $('qHint'); hint.hidden = true;
+  var pv = $('qPreview'); pv.innerHTML = ''; pv.className = 'qpreview';
+  $('qSkip').onclick = function () { item.qSkip[q.type === 'split' ? q.q.key : q.type] = true; nextQuestion(); };
+
+  if (q.type === 'chorus') {
+    var roles = baseRoles(item), base = item.parsed.base;
+    var chorusSlides = item.result.slides.filter(function (x) { return x.chorus; });
+    var notes = (item.parsed.notes || []).filter(function (n) { return n.check; }).map(function (n) { return n.t; });
+    var remember = function (r) { memPut('sz-answers', songKey(base), { roles: r }); };
+    if (chorusSlides.length) {
+      previewInto(pv, [chorusSlides[0]], item.result.size);
+      $('qTitle').textContent = 'Це приспів?';
+      if (notes.length) { hint.hidden = false; hint.textContent = capFirstLetter(notes.join('; ')) + '.'; }
+      btns.appendChild(qButton('Так, це приспів', 'primary', async function () { remember(roles); await applyRoles(item, roles, 'приспів підтвердив оператор'); }));
+      btns.appendChild(qButton('Ні, приспіву немає', '', async function () {
+        var r = roles.map(function (x) { return x === 'chorus' ? 'verse' : x; }); remember(r); await applyRoles(item, r, 'оператор: приспіву немає');
+      }));
+    } else {
+      $('qTitle').textContent = 'Приспів не знайдено. Який блок — приспів?';
+    }
+    // інший блок: кожен унікальний блок пісні — кнопкою з першим рядком
+    var seen = {}, alt = document.createElement('div'); alt.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    base.forEach(function (b, n) {
+      var k = normText(b); if (!k || seen[k] || roles[n] === 'chorus') return; seen[k] = 1;
+      alt.appendChild(qButton('«' + b[0].slice(0, 42) + (b[0].length > 42 ? '…' : '') + '» — приспів', 'out', async function () {
+        var r = base.map(function (bb, m) { return normText(bb) === k ? 'chorus' : roles[m] === 'chorus' ? 'verse' : roles[m]; });
+        remember(r); await applyRoles(item, r, 'приспів обрав оператор');
+      }));
+    });
+    if (alt.children.length) {
+      if (chorusSlides.length) {
+        var more = document.createElement('button'); more.type = 'button'; more.className = 'qbtn out'; more.textContent = 'Приспів — інший блок…';
+        more.onclick = function () { more.replaceWith(alt); }; btns.appendChild(more);
+      } else btns.appendChild(alt);
+    }
+    if (!chorusSlides.length) btns.appendChild(qButton('У пісні немає приспіву', 'primary', async function () { remember(roles); item.qChorusDone = true; item.parsed.notes = item.parsed.notes.filter(function (n) { return !/приспів/.test(n.t); }); renderItem(item); }));
+  } else if (q.type === 'split') {
+    var Q = q.q, n = Q.lines.length;
+    $('qTitle').textContent = 'Як розбити ' + (Q.chorus ? 'приспів' : 'куплет') + ' на слайди?';
+    hint.hidden = false; hint.textContent = n + ' рядків не вміщаються красиво на один слайд. Обидва варіанти майже рівні — вирішіть самі.';
+    [0, 1].forEach(function (o) {
+      var cuts = Q.options[o], sizes = [], st = 0; cuts.concat([n]).forEach(function (k) { sizes.push(k - st); st = k; });
+      var opt = document.createElement('button'); opt.type = 'button'; opt.className = 'qopt';
+      opt.innerHTML = '<b>Варіант ' + (o ? 'Б' : 'А') + '<small>' + sizes.join(' + ') + (o ? '' : ' · радить програма') + '</small></b>';
+      var box = document.createElement('div'); opt.appendChild(box);
+      previewInto(box, splitSlides(item, Q.lines, Q.chorus, cuts).slice(0, 2), item.result.size);
+      opt.onclick = async function () { opt.disabled = true; memPut('sz-split', Q.key, cuts); item.result = await buildSlides(item.parsed, baseName(item.name)); renderItem(item); qAnswered++; nextQuestion(); };
+      btns.appendChild(opt);
+    });
+    if (Q.canKeep) btns.appendChild(qButton('Не ділити — лишити один слайд', 'out', async function () {
+      memPut('sz-split', Q.key, []); item.result = await buildSlides(item.parsed, baseName(item.name)); renderItem(item);
+    }));
+  } else if (q.type === 'name') {
+    $('qTitle').textContent = 'Дві пісні з однаковою назвою, але різним текстом. Яку лишити?';
+    hint.hidden = false; hint.textContent = '«' + baseName(q.other.name) + '» і «' + baseName(item.name) + '».';
+    var keep = function (win, lose) {
+      return async function () {
+        batchRemoved.push({ name: lose.name, of: win.name, why: 'оператор лишив іншу версію' });
+        dropFromBatch(lose); win.nameClash = null; lose.nameClash = null; renderItem(win); updateBatchButton();
+      };
+    };
+    btns.appendChild(qButton('Лишити «' + baseName(q.other.name) + '»', 'primary', keep(q.other, item)));
+    btns.appendChild(qButton('Лишити «' + baseName(item.name) + '»', '', keep(item, q.other)));
+    btns.appendChild(qButton('Лишити обидві', 'out', async function () { item.nameClash = null; q.other.nameClash = null; renderItem(item); renderItem(q.other); }));
+  }
+}
+document.addEventListener('DOMContentLoaded', function () {
+  if ($('qBanner')) $('qBanner').onclick = openQuestions;
+  if ($('qClose')) $('qClose').onclick = closeQuestions;
+});
 /* ---------- дублікати ---------- */
 var batchRemoved = [];   // [{ name, of, why }] — для звіту
 // Зміст пісні: усі різні рядки без регістру, розділових знаків і поділу на слайди.
@@ -1768,6 +2005,12 @@ async function aiPass() {
   // дублікати: однаковий зміст — лишаємо одну копію, другу прибираємо зі списку;
   // однакова назва, але різний текст — нічого не видаляємо, лише просимо перевірити
   ready = removeDuplicates(ready);
+  // рішення оператора з минулих разів — важливіші за ШІ
+  var answers = memGet('sz-answers');
+  for (var ai0 = 0; ai0 < ready.length; ai0++) {
+    var it0 = ready[ai0], mem0 = it0.parsed && !it0.aiDone && answers[songKey(it0.parsed.base || [])];
+    if (mem0 && mem0.roles && mem0.roles.length === it0.parsed.base.length) await applyRoles(it0, mem0.roles, 'як ви вирішили раніше');
+  }
   var all = aiAllOn();
   var todo = ready.filter(function (i) { return !i.dupOf && (all || i.parsed.uncertain) && !i.aiDone; });
   aiMsg = '';
@@ -1938,9 +2181,10 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
   var check = ready.filter(function (i) { return i.check; }).length;
   var dups = batchRemoved.length;
   $('zipBatch').hidden = !ready.length;
-  status((aiMsg ? aiMsg + ' ' : '') + 'Готово ' + ready.length + '. ' + (dups ? 'Прибрано дублікатів: ' + dups + ' (' + batchRemoved.map(function (d) { return '«' + baseName(d.name) + '»'; }).join(', ') + '). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
+  status((aiMsg ? aiMsg + ' ' : '') + 'Готово ' + ready.length + '. ' + (dups ? 'Прибрано дублікатів: ' + dups + ' (' + batchRemoved.map(function (d) { return '«' + baseName(d.name) + '»'; }).join(', ') + '). ' : '') + (collectQuestions().length ? 'Є питання до вас (' + collectQuestions().length + ') — натисніть чорну плашку вгорі.' : check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
   batch.filter(function (i) { return i.check; }).reverse().forEach(function (i) { if (i.el) $('batchList').prepend(i.el); });
   updateBatchButton();
+  updateQBanner();
 }
 
 async function rebuildBatch() {               // після зміни налаштувань
@@ -2315,5 +2559,17 @@ function setupKeyAndInstall() {
   });
 })();
 </script>
+<div id="qSheet" class="qsheet" hidden role="dialog" aria-modal="true" aria-labelledby="qTitle">
+  <div class="qcard">
+    <div class="qtop"><button type="button" class="qlink" id="qClose" aria-label="Закрити">✕</button><span id="qCount"></span><button type="button" class="qlink" id="qSkip">Пропустити</button></div>
+    <div class="qprog"><i id="qProg"></i></div>
+    <div class="qsong" id="qSong"></div>
+    <div id="qPreview" class="qpreview"></div>
+    <h2 id="qTitle"></h2>
+    <div class="qhint" id="qHint" hidden></div>
+    <div class="qbtns" id="qBtns"></div>
+    <div class="qfoot">Відповідь запам'ятається — для цієї пісні більше не спитаю</div>
+  </div>
+</div>
 </body>
 </html>
