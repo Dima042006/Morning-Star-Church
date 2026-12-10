@@ -76,11 +76,13 @@ async function getScreens() {
 }
 
 /** Відкриває вікно LIVE на весь вибраний екран (за замовчуванням — не той, де оператор). */
-async function openOnProjector() {
+async function openOnProjector(layout = '') {
+  const q = layout ? '&layout=' + layout : '';
+  const name = layout ? 'biblevoice_' + layout : 'biblevoice_output';
   let info = null;
   try { info = await getScreens(); } catch { info = null; }
   if (!info || info.screens.length < 2) {
-    window.open('?output=1', 'biblevoice_output', 'popup,width=1280,height=720');
+    window.open('?output=1' + q, name, 'popup,width=1280,height=720');
     return info ? 'Другий екран не знайдено. Підключіть проєктор (режим «Розширити», не «Дублювати») і натисніть ще раз.'
       : 'Браузер не бачить екранів — перетягніть вікно LIVE на проєктор і двічі клацніть по ньому.';
   }
@@ -88,14 +90,16 @@ async function openOnProjector() {
   const target = info.screens.find((s, i) => screenName(s, i) === saved && s !== info.current)
     || info.screens.find((s) => s !== info.current && !s.isPrimary)
     || info.screens.find((s) => s !== info.current);
-  const w = window.open('?output=1&fs=1', 'biblevoice_output',
+  const w = window.open('?output=1&fs=1' + q, name,
     `popup,fullscreen,left=${target.left},top=${target.top},width=${target.width},height=${target.height}`);
   if (!w) return 'Chrome заблокував вікно — дозвольте спливаючі вікна для цього сайту.';
-  return `LIVE відкрито на «${target.label || 'другому екрані'}». Якщо видно рамку вікна — двічі клацніть по ньому.`;
+  return `${layout ? 'Нижню третину' : 'LIVE'} відкрито на «${target.label || 'другому екрані'}». Якщо видно рамку вікна — двічі клацніть по ньому.`;
 }
 
 /* ======================= ВІКНО LIVE (для проєктора / OBS) ======================= */
 export function Output() {
+  // layout=lower — «нижня третина» для накладання на камеру через ATEM (хромакей по зеленому фону)
+  const lower = new URLSearchParams(location.search).get('layout') === 'lower';
   const [live, setLive] = useState(() => getStore(LIVE_KEY, null));
   const textRef = useRef(null), boxRef = useRef(null), stageRef = useRef(null), refRef = useRef(null);
 
@@ -112,6 +116,20 @@ export function Output() {
   const fit = useCallback(() => {
     const t = textRef.current, box = boxRef.current, stage = stageRef.current;
     if (!t || !box || !stage) return;
+    if (lower) {
+      // плашка внизу: текст до 5.2% висоти екрана, сама плашка — не вище ~30% кадру
+      const vh = window.innerHeight;
+      if (refRef.current) refRef.current.style.fontSize = Math.round(vh * 0.032) + 'px';
+      const maxH = vh * 0.24;
+      let lo = 10, hi = Math.max(12, Math.round(vh * 0.052)) + 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        t.style.fontSize = mid + 'px';
+        if (t.scrollHeight <= maxH && t.scrollWidth <= box.clientWidth) lo = mid; else hi = mid;
+      }
+      t.style.fontSize = lo + 'px';
+      return;
+    }
     const sh = stage.clientHeight;
     if (refRef.current) refRef.current.style.fontSize = Math.round(sh * 0.0486) + 'px';
     let lo = 10, hi = Math.max(12, Math.round(sh * 0.1167)) + 1;   // 48 pt на висоту 5.714″ — як пісні
@@ -147,10 +165,22 @@ export function Output() {
     };
     document.addEventListener('fullscreenchange', onFs);
     window.addEventListener('keydown', onKey);
-    document.title = 'LIVE — Біблія';
+    document.title = lower ? 'Нижня третина — Біблія' : 'LIVE — Біблія';
     return () => { keysBc.close(); document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('keydown', onKey); };
   }, [fit]);
   const toggleFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}));
+
+  if (lower) return (
+    <div className="screen lower" onDoubleClick={toggleFs}>
+      {!full ? <div className="screen-hint">Двічі клацніть (або F) — на весь екран · зелений фон вирізає ATEM</div> : null}
+      {live ? (
+        <div className="lt" ref={stageRef}>
+          <div className="lt-ref" ref={refRef}>{live.label}</div>
+          <div className="lt-box" ref={boxRef}><div className="lt-text" ref={textRef}>{live.text}</div></div>
+        </div>
+      ) : null}
+    </div>
+  );
 
   return (
     <div className="screen" onDoubleClick={toggleFs}>
@@ -613,6 +643,7 @@ export default function App() {
     return [...before, { ...cur, current: true }, ...after].map((v) => ({ ...inTr(v), current: v.current }));
   })();
   const openLive = async () => setStatus(await openOnProjector());
+  const openLower = async () => setStatus(await openOnProjector('lower'));
   const [screens, setScreens] = useState(null);
   const [screenSel, setScreenSel] = useState(() => localStorage.getItem(SCREEN_KEY) || '');
   const loadScreens = async () => {
@@ -675,6 +706,7 @@ export default function App() {
               {preachers.map((p) => <option key={p.id} value={p.id}>{p.name} · {trName(p.tr)}</option>)}
             </select> : null}
             <button className="outline small" onClick={openLive}>▣ На проєктор</button>
+            <button className="outline small" onClick={openLower} title="Вірш плашкою внизу на зеленому фоні — для накладання на камеру спікера (ATEM → Chroma Key)">▭ На камеру</button>
             <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
               title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></div>
         </header>

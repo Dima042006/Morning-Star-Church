@@ -166,3 +166,11 @@ input[type=checkbox],input[type=radio]{accent-color:var(--red)}
 .result{user-select:none}
 /* білий фон на весь екран, коли є вірш — без чорних смуг на моніторі/проєкторі 16:9 */
 .screen:has(.stage:not(.stage--empty)){background:#fff}
+
+/* ===== Нижня третина для камери: зелений фон (#00ff00) вирізає ATEM, лишається плашка з віршем ===== */
+.screen.lower{background:#00ff00!important;color:#fff}
+.screen.lower .screen-hint{color:#003300;border-color:rgba(0,60,0,.4)}
+.lt{position:absolute;left:5vw;right:5vw;bottom:7vh;background:#151515;color:#fff;padding:1.8vh 2.4vw 2.2vh;border-left:.7vh solid #e2483b;box-sizing:border-box}
+.lt-ref{font-family:'Mariupol','Onest',sans-serif;font-weight:700;color:#f0c75e;line-height:1;margin-bottom:1vh;letter-spacing:.02em}
+.lt-box{width:100%}
+.lt-text{font-family:'Mariupol','Onest',sans-serif;line-height:1.22;text-align:left;text-wrap:pretty}
