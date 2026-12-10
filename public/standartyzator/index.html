@@ -136,6 +136,10 @@ input[type=checkbox] { width:20px; height:20px; accent-color:var(--red); }
 #tabBatch .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .opts .row[hidden] { display:none !important; }
 .ai-all { display:flex; gap:8px; align-items:center; font-size:13px; opacity:.8; margin:10px 0 4px; }
+.ai-usage { font-size:13px; opacity:.85; margin:2px 0 8px; }
+.ai-usage .bar { display:inline-block; vertical-align:middle; width:120px; height:6px; border-radius:3px; background:var(--line2); margin:0 8px; overflow:hidden; }
+.ai-usage .bar i { display:block; height:100%; background:#3b7d4f; }
+.ai-usage .bar i.hot { background:#c0392b; }
 #batchList .needs-check { box-shadow: inset 3px 0 #ff9f0a; }
 #batchList .meta.notes b { color:#c46a00; font-weight:600; }
 #batchList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:12px; margin-top:14px; align-items:start; }
@@ -407,7 +411,8 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
         accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>
     <button class="btn" id="fromDrive">Взяти всі з папки «Оригінали»</button>
     <button class="btn" id="zipBatch" hidden>Скачати все на комп’ютер (zip)</button></div>
-    <label class="ai-all"><input id="aiAll" type="checkbox"> ШІ перевіряє всі пісні, а не лише сумнівні (для тесту — витрачає більше ліміту)</label>
+    <label class="ai-all"><input id="aiAll" type="checkbox"> ШІ перевіряє всі пісні (рекомендовано; вимкніть — і ШІ питатимуть лише про сумнівні)</label>
+    <div class="ai-usage" id="aiUsageBatch"></div>
     <div id="batchList"></div>
   </section>
 
@@ -447,6 +452,8 @@ html[data-ui] .col-right{top:72px;max-height:calc(100vh - var(--bar-h) - 92px)}
       <div class="row"><span>Перший слайд — назва</span><input id="titleSlide" type="checkbox"></div>
       <div class="row"><span>ШІ для перевірки приспівів (де правила не впевнені)</span><select id="aiProv"><option value="claude">Claude (Haiku) — платно, копійки</option><option value="gemini">Gemini — безкоштовно, з лімітом</option></select></div>
       <div class="row" id="claudeRow"><span>Ключ Claude (console.anthropic.com; зберігається лише в цьому браузері)</span><input id="claudeKey" type="password" placeholder="sk-ant-…"></div>
+      <div class="row"><span>Ліміт витрат на ШІ за місяць, $ (коли досягнуто — працюють лише правила)</span><input id="aiLimit" type="number" min="0" step="0.5" style="max-width:110px"></div>
+      <div class="row"><span>Використання ШІ</span><div class="ai-usage" id="aiUsageSettings"></div></div>
       <div class="row" id="geminiRow"><span>Ключ Gemini (aistudio.google.com; зберігається лише в цьому браузері)</span><input id="geminiKey" type="password" placeholder="вставте ключ"></div>
     </div>
   </details>
@@ -1632,9 +1639,39 @@ function parseRoles(text) {
   } catch (e) {}
   return out;
 }
+/* ---------- облік витрат ШІ ---------- */
+// Рахуємо токени з кожної відповіді Claude і переводимо в долари за цінами Haiku 5.5
+// ($0.10 за мільйон вхідних, $0.50 за мільйон вихідних). Облік — у цьому браузері, по місяцях.
+var AI_PRICE_IN = 0.10 / 1e6, AI_PRICE_OUT = 0.50 / 1e6;
+function aiAllOn() { return localStorage.getItem('sz-ai-all') !== '0'; }      // за замовчуванням — увімкнено
+function monthKey() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function aiUsage() {
+  var u = {}; try { u = JSON.parse(localStorage.getItem('sz-ai-usage') || '{}'); } catch (e) {}
+  if (u.month !== monthKey()) u = { month: monthKey(), inTok: 0, outTok: 0, calls: 0, songs: 0, cost: 0 };
+  return u;
+}
+function aiLimit() { var v = parseFloat(localStorage.getItem('sz-ai-limit')); return isFinite(v) ? v : 5; }
+function addAiUsage(inTok, outTok, songs, provider) {
+  var u = aiUsage();
+  u.inTok += inTok || 0; u.outTok += outTok || 0; u.calls += 1; u.songs += songs || 0;
+  if (provider === 'claude') u.cost += (inTok || 0) * AI_PRICE_IN + (outTok || 0) * AI_PRICE_OUT;
+  try { localStorage.setItem('sz-ai-usage', JSON.stringify(u)); } catch (e) {}
+  renderAiUsage();
+}
+function fmtUsd(x) { return '$' + (x < 0.01 ? x.toFixed(4) : x.toFixed(2)); }
+function renderAiUsage() {
+  var u = aiUsage(), lim = aiLimit(), pct = lim > 0 ? Math.min(100, u.cost / lim * 100) : 0;
+  var months = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
+  var html = 'ШІ у ' + months[new Date().getMonth()] + ': ' + u.songs + ' пісень · ' + fmtUsd(u.cost) +
+    '<span class="bar" title="' + Math.round(pct) + '% місячного ліміту"><i class="' + (pct >= 80 ? 'hot' : '') + '" style="width:' + pct + '%"></i></span>' +
+    'ліміт ' + fmtUsd(lim) + (u.songs ? ' · ≈' + fmtUsd(u.cost / u.songs) + ' за пісню' : '');
+  ['aiUsageBatch', 'aiUsageSettings'].forEach(function (id) { var el = $(id); if (el) el.innerHTML = html; });
+}
+function aiOverLimit() { return aiProvider() === 'claude' && aiUsage().cost >= aiLimit(); }
 async function askAI(songs) {              // songs: [{ id, slides: [[рядки]] }] → { id: [ролі] }
   var key = aiKey();
   if (!key) throw Object.assign(new Error('немає ключа ' + aiName()), { code: 'nokey' });
+  if (aiOverLimit()) throw Object.assign(new Error('місячний ліміт ШІ (' + fmtUsd(aiLimit()) + ') вичерпано — працюють лише правила; ліміт можна змінити в «Налаштуваннях»'), { code: 'limit' });
   var prompt = 'Ти аналізуєш тексти християнських пісень для слайдів. Для кожної пісні дано пронумеровані слайди. ' +
     'Визнач роль КОЖНОГО слайда: "verse" (куплет або його частина), "chorus" (приспів — частина, що повторюється між куплетами, або явно приспів, навіть якщо записаний один раз), ' +
     '"bridge" (бридж/перехід, звучить раз-два, відрізняється від куплетів і приспіву), "other" (назва, автор, інше). ' +
@@ -1657,6 +1694,7 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
       throw new Error('Claude відповів ' + cr.status + (cwhy ? ': ' + cwhy.slice(0, 160) : '') + (cr.status === 401 ? ' (перевірте ключ)' : cr.status === 400 && /credit/i.test(cwhy) ? ' (поповніть баланс)' : ''));
     }
     var cjson = await cr.json();
+    if (cjson.usage) addAiUsage(cjson.usage.input_tokens, cjson.usage.output_tokens, songs.length, 'claude');
     return parseRoles((cjson.content || []).map(function (c) { return c.text || ''; }).join(''));
   }
   var models = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
@@ -1672,6 +1710,7 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
       throw new Error('Gemini відповів ' + res.status + (why ? ': ' + why.slice(0, 160) : ''));
     }
     var j = await res.json();
+    if (j.usageMetadata) addAiUsage(j.usageMetadata.promptTokenCount, j.usageMetadata.candidatesTokenCount, songs.length, 'gemini');
     var text = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
     return parseRoles(text);
   }
@@ -1729,7 +1768,7 @@ async function aiPass() {
   // дублікати: однаковий зміст — лишаємо одну копію, другу прибираємо зі списку;
   // однакова назва, але різний текст — нічого не видаляємо, лише просимо перевірити
   ready = removeDuplicates(ready);
-  var all = localStorage.getItem('sz-ai-all') === '1';
+  var all = aiAllOn();
   var todo = ready.filter(function (i) { return !i.dupOf && (all || i.parsed.uncertain) && !i.aiDone; });
   aiMsg = '';
   if (!todo.length) { aiMsg = 'ШІ: сумнівних пісень немає.'; ready.forEach(renderItem); return; }
@@ -2128,9 +2167,12 @@ function applySettingsToUI() {
   var syncAi = function () { $('claudeRow').hidden = aiProvider() !== 'claude'; $('geminiRow').hidden = aiProvider() !== 'gemini'; };
   $('aiProv').value = aiProvider(); syncAi();
   $('aiProv').onchange = function () { localStorage.setItem('sz-ai', this.value); syncAi(); };
-  $('aiAll').checked = localStorage.getItem('sz-ai-all') === '1';
+  $('aiAll').checked = aiAllOn();
   $('aiAll').onchange = function () { localStorage.setItem('sz-ai-all', this.checked ? '1' : '0'); };
   $('zipBatch').onclick = zipBatch;
+  $('aiLimit').value = aiLimit();
+  $('aiLimit').oninput = function () { localStorage.setItem('sz-ai-limit', this.value); renderAiUsage(); };
+  renderAiUsage();
   $('geminiKey').oninput = function () { localStorage.setItem('geminiKey', this.value.trim()); };
 }
 var saveTimer = null;
