@@ -119,6 +119,12 @@ input[type=checkbox] { width:20px; height:20px; accent-color:var(--red); }
 
 .slides { display:grid; gap:12px; }
 .slides canvas { width:100%; display:block; background:#000; border:1px solid var(--line2); }
+.sbox { position:relative; }
+.sbox .del { position:absolute; top:8px; right:8px; width:34px; height:34px; border-radius:50%; border:0; cursor:pointer;
+  background:rgba(0,0,0,.62); color:#fff; font-size:20px; line-height:34px; padding:0; opacity:0; transition:opacity .15s; }
+.sbox:hover .del, .sbox .del:focus-visible { opacity:1; }
+@media (hover:none) { .sbox .del { opacity:.85; } }
+.sbox .del:hover { background:#c0392b; }
 .empty-preview { border:1px dashed var(--line2); aspect-ratio:21/9; display:flex; align-items:center; justify-content:center;
   color:var(--faint); font-size:13px; text-align:center; padding:20px; }
 .slides:not(:empty) + .empty-preview { display:none; }
@@ -1219,21 +1225,64 @@ function schedulePreview() {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, 500);
 }
+/* ---------- видалення слайдів ---------- */
+// Слайд з полотна прибирається хрестиком. Для вкладки «Текст» пам'ятаємо, які слайди прибрано
+// (за текстом і порядковим номером повтору), щоб після правки тексту вони не поверталися.
+var removedSlides = {};
+function slideKeys(list) {
+  var seen = {};
+  return list.map(function (s) {
+    var k = (s.chorus ? 'c|' : 'v|') + s.lines.join('\n');
+    seen[k] = (seen[k] || 0) + 1;
+    return k + '#' + seen[k];
+  });
+}
+function slideBox(box, s, size, onDelete) {
+  var wrap = document.createElement('div'); wrap.className = 'sbox';
+  var c = document.createElement('canvas'); wrap.appendChild(c);
+  var x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×';
+  x.title = 'Видалити слайд'; x.setAttribute('aria-label', 'Видалити слайд');
+  x.addEventListener('click', onDelete);
+  wrap.appendChild(x); box.appendChild(wrap);
+  drawPreview(c, s, size);
+}
+var lastRemoved = null;
+function undoRemove() {
+  if (!lastRemoved) return;
+  lastRemoved.undo(); lastRemoved = null;
+}
+function removedStatus(n) {
+  status('Слайд видалено • залишилось ' + n + ' • <a href="#" onclick="undoRemove();return false">повернути</a>');
+}
+function renderSingle(b) {
+  var box = $('slides'); box.innerHTML = '';
+  var keys = slideKeys(b.slides);
+  b.slides.forEach(function (s, i) {
+    slideBox(box, s, b.size, function () {
+      var k = keys[i];
+      removedSlides[k] = true;
+      lastRemoved = { undo: function () { delete removedSlides[k]; refreshPreview(); } };
+      b.slides.splice(b.slides.indexOf(s), 1);
+      renderSingle(b);
+      $('save').disabled = !b.slides.length;
+      removedStatus(b.slides.length);
+    });
+  });
+}
 async function refreshPreview() {
   if (currentTab === 'batch') return;
   var seq = ++buildSeq;
   if (!$('text').value.trim()) {
-    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; renderAdvice('', 48); return;
+    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; removedSlides = {}; renderAdvice('', 48); return;
   }
   status('Готую слайди…');
   try {
     var b = await build();
     if (seq !== buildSeq) return;
+    var keys = slideKeys(b.slides);
+    b.slides = b.slides.filter(function (s, i) { return !removedSlides[keys[i]]; });
     lastBuild = b;
-    var box = $('slides'); box.innerHTML = '';
-    b.slides.forEach(function (s) {
-      var c = document.createElement('canvas'); box.appendChild(c); drawPreview(c, s, b.size);
-    });
+    renderSingle(b);
     $('save').disabled = !b.slides.length;
     var small = b.slides.filter(function (s) { return s.size < b.size; }).length;
     status(b.slides.length + ' слайд(ів) • розмір тексту ' + b.size + (small ? ' • ' + small + ' слайд(и) менші — див. поради' : ''));
@@ -1765,8 +1814,14 @@ function drawItem(item) {
   var box = item.el.querySelector('.slides');
   box.innerHTML = '';
   if (!item.result) return;
-  item.result.slides.forEach(function (s) {
-    var c = document.createElement('canvas'); box.appendChild(c); drawPreview(c, s, item.result.size);
+  item.result.slides.forEach(function (s, i) {
+    slideBox(box, s, item.result.size, function () {
+      var list = item.result.slides, at = list.indexOf(s);
+      list.splice(at, 1);
+      lastRemoved = { undo: function () { list.splice(at, 0, s); renderItem(item); } };
+      renderItem(item);
+      removedStatus(list.length);
+    });
   });
 }
 function updateBatchButton() {
