@@ -1677,15 +1677,58 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
   }
 }
 
-/** Дублікати (за текстом, а не назвою) і ШІ для пісень, де правила вгадували. */
+/* ---------- дублікати ---------- */
+var batchRemoved = [];   // [{ name, of, why }] — для звіту
+// Зміст пісні: усі різні рядки без регістру, розділових знаків і поділу на слайди.
+// Так «та сама пісня», де приспів повторено інакше чи рядки розбито по-іншому, теж вважається однаковою.
+function contentKey(i) {
+  var set = {};
+  (i.parsed.base || []).forEach(function (sl) { sl.forEach(function (l) { var n = normText([l]); if (n) set[n] = 1; }); });
+  return Object.keys(set).sort().join('|');
+}
+// Назва без розширення, «(1)», «копія», «copy», номерів версій і розділових знаків
+function nameKey(name) {
+  return baseName(name).toLowerCase().replace(/[ʼ’'`]/g, '')
+    .replace(/\((?:\d+|копія|копия|copy)\)|\b(?:копія|копия|copy)\b|\bv\d+\b|[_\-\s]\d{1,2}$/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+// Яку з двох однакових лишити: з «чистішою» назвою (без «(1)», «копія»), інакше — ту, що додали раніше
+function betterOf(a, b) {
+  var junk = function (n) { return /\(\d+\)|копія|копия|copy|\bv\d+\b/i.test(n) ? 1 : 0; };
+  return junk(b.name) < junk(a.name) ? b : a;
+}
+function dropFromBatch(item) {
+  var at = batch.indexOf(item); if (at >= 0) batch.splice(at, 1);
+  if (item.el) item.el.remove();
+}
+function removeDuplicates(ready) {
+  var byContent = {}, keep = [];
+  ready.forEach(function (i) {
+    i.dupOf = null; i.nameClash = null;
+    var k = contentKey(i);
+    if (!k) { keep.push(i); return; }
+    var prev = byContent[k];
+    if (!prev) { byContent[k] = i; keep.push(i); return; }
+    var win = betterOf(prev, i), lose = win === prev ? i : prev;
+    var same = nameKey(prev.name) === nameKey(i.name);
+    batchRemoved.push({ name: lose.name, of: win.name, why: same ? 'та сама назва і текст' : 'той самий текст під іншою назвою' });
+    dropFromBatch(lose);
+    if (win === i) { keep[keep.indexOf(prev)] = i; byContent[k] = i; }
+  });
+  var byName = {};
+  keep.forEach(function (i) {
+    var n = nameKey(i.name); if (!n) return;
+    if (byName[n]) { i.nameClash = byName[n].name; byName[n].nameClash = byName[n].nameClash || i.name; }
+    else byName[n] = i;
+  });
+  return keep;
+}
+/** Дублікати (за змістом і назвою) і ШІ для пісень, де правила вгадували. */
 async function aiPass() {
   var ready = batch.filter(function (i) { return i.state === 'ready' && i.parsed; });
-  // дублікати
-  var seen = {};
-  ready.forEach(function (i) {
-    var k = songKey(i.parsed.base || []);
-    if (seen[k] && seen[k] !== i) { i.dupOf = seen[k].name; } else { seen[k] = i; i.dupOf = null; }
-  });
+  // дублікати: однаковий зміст — лишаємо одну копію, другу прибираємо зі списку;
+  // однакова назва, але різний текст — нічого не видаляємо, лише просимо перевірити
+  ready = removeDuplicates(ready);
   var all = localStorage.getItem('sz-ai-all') === '1';
   var todo = ready.filter(function (i) { return !i.dupOf && (all || i.parsed.uncertain) && !i.aiDone; });
   aiMsg = '';
@@ -1760,7 +1803,7 @@ async function zipBatch() {
       zip.file(name + '.pptx', await makePptx(item.result).write({ outputType: 'arraybuffer' }));
       report.push((item.check ? '⚠ ' : '  ') + name + ' — ' + reviewNotes(item).map(function (n) { return n.t; }).join('; '));
     }
-    batch.filter(function (i) { return i.dupOf; }).forEach(function (i) { report.push('  ' + baseName(i.name) + ' — дублікат «' + i.dupOf + '», не включено'); });
+    batchRemoved.forEach(function (d) { report.push('  ' + baseName(d.name) + ' — видалено як дублікат «' + baseName(d.of) + '» (' + d.why + ')'); });
     zip.file('звіт.txt', report.join('\r\n'));
     var blob = await zip.generateAsync({ type: 'blob' });
     var a = document.createElement('a');
@@ -1801,7 +1844,7 @@ function renderItem(item) {
 /** Що варто перевірити людині: лише те, що програма зробила «на здогад». */
 function reviewNotes(item) {
   var r = item.result, out = (item.parsed && item.parsed.notes || []).slice();
-  if (item.dupOf) out.unshift({ t: 'дублікат «' + item.dupOf + '» — не зберігатиму', check: false });
+  if (item.nameClash) out.unshift({ t: 'така сама назва, як «' + baseName(item.nameClash) + '», але текст відрізняється — перевірте, яка версія правильна', check: true });
   if (item.aiFail && !item.aiDone) out.push({ t: 'ШІ не дав зрозумілої відповіді', check: true });
   var split = r.slides.filter(function (s) { return s.auto; }).length;
   if (r.capsFixed) out.push({ t: 'прибрано капс (' + r.capsFixed + ' ряд.) — гляньте великі літери в «Ти», «Він»', check: true });
@@ -1854,9 +1897,9 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
   batchBusy = false;
   var ready = batch.filter(function (i) { return i.state === 'ready'; });
   var check = ready.filter(function (i) { return i.check; }).length;
-  var dups = ready.filter(function (i) { return i.dupOf; }).length;
+  var dups = batchRemoved.length;
   $('zipBatch').hidden = !ready.length;
-  status((aiMsg ? aiMsg + ' ' : '') + 'Готово ' + ready.length + '. ' + (dups ? 'Дублікатів: ' + dups + ' (не зберігатиму). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
+  status((aiMsg ? aiMsg + ' ' : '') + 'Готово ' + ready.length + '. ' + (dups ? 'Прибрано дублікатів: ' + dups + ' (' + batchRemoved.map(function (d) { return '«' + baseName(d.name) + '»'; }).join(', ') + '). ' : '') + (check ? 'Перевірити варто ' + check + ' (позначені ⚠️, вони вгорі), решта — без змін на здогад.' : 'Усе пройшло без здогадок — можна зберігати.'));
   batch.filter(function (i) { return i.check; }).reverse().forEach(function (i) { if (i.el) $('batchList').prepend(i.el); });
   updateBatchButton();
 }
