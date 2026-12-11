@@ -778,7 +778,7 @@ function apiUrl() {
     return u || DEFAULT_API_URL;
   } catch (e) { return DEFAULT_API_URL; }
 }
-var BUILTIN_KEY = '';   // спільний ключ для регентів (вбудований за рішенням адміністратора)
+var BUILTIN_KEY = 'VZepxGtfgeRPSryZ15pOX8ui';   // спільний ключ для регентів (вбудований за рішенням адміністратора)
 function apiKey() { try { return localStorage.getItem('apiKey') || BUILTIN_KEY; } catch (e) { return BUILTIN_KEY; } }
 function server(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
