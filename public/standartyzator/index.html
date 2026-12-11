@@ -1973,10 +1973,12 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
     'Визнач роль КОЖНОГО слайда: "verse" (куплет або його частина), "chorus" (приспів — частина, що повторюється між куплетами, або явно приспів, навіть якщо записаний один раз), ' +
     '"bridge" (бридж/перехід, звучить раз-два, відрізняється від куплетів і приспіву), "other" (назва, автор, інше). ' +
     'Якщо приспів розбитий на кілька слайдів — кожен із них "chorus". Якщо приспіву в пісні справді немає — не вигадуй його. ' +
+    'Увага: у тексті для співаків приспів часто записаний ЛИШЕ ОДИН РАЗ (повтор мається на увазі) — тоді це та частина, що звучить як відповідь і заклик після куплету (часто після бриджу/заспіву), і вона все одно "chorus". ' +
+    'Якщо до пісні дано підказку (наприклад, вказівку «ще раз куплет, бридж, приспів»), обовʼязково врахуй її: перелічені частини в пісні є. ' +
     'Відповідь — ЛИШЕ рядки, по одному на пісню, у форматі `id: роль роль роль` (ролі через пробіл, по одній на кожен слайд, у тому ж порядку; кількість ролей = кількості слайдів). ' +
     'Наприклад: `1: verse chorus verse chorus bridge chorus`. Нічого іншого не пиши.\n\n' +
     songs.map(function (sg) {
-      return 'ПІСНЯ id=' + sg.id + '\n' + sg.slides.map(function (l, n) { return '[' + (n + 1) + '] ' + l.join(' / '); }).join('\n');
+      return 'ПІСНЯ id=' + sg.id + (sg.hint ? '\nПідказка: ' + sg.hint : '') + '\n' + sg.slides.map(function (l, n) { return '[' + (n + 1) + '] ' + l.join(' / '); }).join('\n');
     }).join('\n\n');
   if (aiProvider() === 'claude') {
     // Claude (Haiku 5.5) напряму з браузера; ключ лише в цьому браузері
@@ -2051,6 +2053,11 @@ function scheduleTextAI() {
   clearTimeout(textAITimer);
   var raw = $('text').value;
   var real = lastParsed.filter(function (x) { return !x.instr; });
+  if ((!aiKey() || aiOverLimit()) && !textHasLabels(raw) && rolesFromInstr()) {
+    var k0 = 'instr|' + songKey(real.map(function (x) { return x.lines; }));
+    if (!textAI || textAI.key !== k0) applyTextAI(k0, rolesFromInstr());
+    return;
+  }
   if (!aiKey() || aiOverLimit() || textHasLabels(raw) || real.length < 2) return;
   var base = real.map(function (x) { return x.lines; }), key = songKey(base);
   if (textAI && textAI.key === key) return;
@@ -2060,17 +2067,36 @@ function scheduleTextAI() {
     if (songKey(lastParsed.filter(function (x) { return !x.instr; }).map(function (x) { return x.lines; })) !== key) return;
     try {
       status(aiName() + ' визначає приспів і бридж…');
-      var r = (await askAI([{ id: 1, slides: base }]))[1];
+      var r = (await askAI([{ id: 1, slides: base, hint: instrHint() }]))[1];
       if (r && r.length === base.length) { aiCachePut(key, r); applyTextAI(key, r); }
     } catch (e) { status('ШІ не відповів: ' + ((e && e.message) || e)); }
   }, 2500);
 }
+// Вказівка «ще раз куплет, бридж, приспів» сама підказує ролі: якщо в пісні рівно стільки різних блоків,
+// скільки частин перелічено, і всі частини різні — ролі йдуть у тому ж порядку.
+function instrRoles() { var x = lastParsed.find(function (y) { return y.instr; }); return x ? x.instr : null; }
+function instrHint() {
+  var r = instrRoles(); if (!r) return '';
+  var RN = { verse: 'куплет', chorus: 'приспів', bridge: 'бридж', pre: 'заспів' };
+  return 'наприкінці тексту написано «ще раз ' + r.map(function (x) { return RN[x]; }).join(', ') + '» — ці частини в пісні є' + (r.length > 1 ? ' і йдуть саме в такому порядку' : '') + '.';
+}
+function rolesFromInstr() {
+  var r = instrRoles(), real = lastParsed.filter(function (x) { return !x.instr; });
+  if (!r || r.length < 2 || r.filter(function (x, i) { return r.indexOf(x) === i; }).length !== r.length) return null;
+  var order = [], idx = {};
+  real.forEach(function (x) { var t = normText(x.lines); if (!(t in idx)) { idx[t] = order.length; order.push(t); } });
+  if (order.length !== r.length) return null;
+  return real.map(function (x) { return r[idx[normText(x.lines)]]; });
+}
 function applyTextAI(key, roles) {
+  // роль, яку ШІ не знайшов, але вказівка її називає, беремо з порядку у вказівці
+  var byInstr = rolesFromInstr();
+  if (byInstr) roles = roles.map(function (x, i) { return roles.indexOf(byInstr[i]) < 0 ? byInstr[i] : x; });
   textAI = { key: key, roles: roles };
   var changed = false;
   lastParsed.filter(function (x) { return !x.instr; }).forEach(function (x, i) {
     var t = normText(x.lines), r = roles[i];
-    if (textOv.user[t] || (r !== 'chorus' && r !== 'bridge')) return;
+    if (textOv.user[t] || (r !== 'chorus' && r !== 'bridge' && r !== 'pre')) return;
     if (textOv.roles[t] !== r) { textOv.roles[t] = r; changed = true; }
   });
   if (changed) refreshPreview(); else updateQBanner();
@@ -2247,7 +2273,7 @@ function showQuestion() {
   } else if (q.type === 't-role') {
     previewInto(pv, [plain(q.lines, q.role === 'chorus')], lastBuild.size);
     $('qTitle').textContent = q.role === 'chorus' ? 'Це приспів?' : 'Це бридж?';
-    hint.hidden = false; hint.textContent = 'У тексті немає позначок, тож ' + aiName() + ' визначив це сам. Якщо так — у кутку слайда буде «' + (q.role === 'chorus' ? 'Приспів' : 'Бридж') + '».';
+    hint.hidden = false; hint.textContent = (textAI && /^instr\|/.test(textAI.key) ? 'Визначено з вказівки «ще раз…» наприкінці тексту.' : 'У тексті немає позначок, тож ' + aiName() + ' визначив це сам.') + ' Якщо так — у кутку слайда буде «' + (q.role === 'chorus' ? 'Приспів' : 'Бридж') + '».';
     var setT = function (role) { return async function () { textOv.roles[q.text] = role; textOv.user[q.text] = 1; textOv.asked['role|' + q.text] = 1; await refreshPreview(); }; };
     btns.appendChild(qButton(q.role === 'chorus' ? 'Так, це приспів' : 'Так, це бридж', 'primary', setT(q.role)));
     btns.appendChild(qButton('Ні, це куплет', '', setT('verse')));
