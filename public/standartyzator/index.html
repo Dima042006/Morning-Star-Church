@@ -498,6 +498,7 @@ html[data-ui] .tabs button span{display:inline}
 .seg4 button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .seg4 button.on{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .qbtn.danger{color:var(--danger,#e5342a);margin-top:18px}
+#fromDrive{display:none !important}
 </style>
 </head>
 <body>
@@ -555,14 +556,13 @@ html[data-ui] .tabs button span{display:inline}
       <button type="button" class="tip-btn" id="batchTipBtn" aria-expanded="false" aria-controls="batchTip">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>
         Як це працює</button>
-      <div class="tip" id="batchTip" role="tooltip" hidden>Стандартизує вже готові презентації (.pptx) за тим самим алгоритмом.
-        Виберіть файли на телефоні або покладіть їх у Google Drive у папку
-        «Стандартизатор презентацій / Оригінали». Після збереження оригінали з Drive переносяться в «Оригінали / Готово».</div>
+      <div class="tip" id="batchTip" role="tooltip" hidden>Стандартизує вже готові презентації (.pptx) за тим самим алгоритмом: шрифт, фон, розбивка рядків і приспіви.
+        Виберіть файли на телефоні чи комп'ютері — після перевірки збережіть їх у Google Drive або скачайте архівом.</div>
     </div>
     <div class="btns"><label class="btn dark">Вибрати файли .pptx
       <input id="files" type="file" multiple hidden
         accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>
-    <button class="btn" id="fromDrive">Взяти всі з папки «Оригінали»</button>
+    <button class="btn" id="fromDrive" hidden>Взяти всі з папки «Оригінали»</button>
     <button class="btn" id="zipBatch" hidden>Скачати все на комп’ютер (zip)</button></div>
     <label class="ai-all"><input id="aiAll" type="checkbox"> ШІ перевіряє всі пісні (рекомендовано; вимкніть — і ШІ питатимуть лише про сумнівні)</label>
     <div class="ai-usage" id="aiUsageBatch"></div>
@@ -2439,7 +2439,7 @@ function switchTab(tab) {
   window.scrollTo(0, 0);
   if (tab === 'set') { renderAiUsage(); status(''); return; }
   if (tab === 'prog') { openProgramTab(); return; }
-  if (tab === 'batch') { updateBatchButton(); status(batch.length ? 'Перевірте слайди і збережіть.' : 'Виберіть файли або візьміть з папки «Оригінали».'); }
+  if (tab === 'batch') { updateBatchButton(); status(batch.length ? 'Перевірте слайди і збережіть.' : 'Виберіть файли .pptx.'); }
   else { $('save').textContent = 'Зберегти'; $('save').title = 'Зберегти в Google Drive'; $('save').disabled = !lastBuild; refreshPreview(); }
 }
 
