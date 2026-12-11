@@ -414,6 +414,66 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
 .qopt b{font-weight:600;display:flex;justify-content:space-between}
 .qopt b small{font-weight:400;color:var(--muted)}
 .qfoot{text-align:center;font-size:12px;color:var(--faint);margin-top:10px}
+
+/* =====================================================================
+   Вигляд застосунку: великий заголовок і кнопка «Зберегти» біля нього (нічого не липне до екрана),
+   на телефоні — нижня панель вкладок як в iPhone, на комп'ютері — бокове меню як у Mac-застосунку.
+   ===================================================================== */
+html[data-ui] .bar{display:none}
+html[data-ui] header.top.app-head{display:block;padding:6px 0 2px;margin:0 0 14px}
+.app-head .head-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html[data-ui] .app-head h1{margin:0;font-family:inherit;text-transform:none;font-size:34px;line-height:1.08;font-weight:600;letter-spacing:-.04em}
+.app-head p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.4;max-width:62ch}
+.save-btn{flex:none;height:38px;padding:0 18px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent,#fff);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.save-btn:disabled{opacity:.3;cursor:default}
+.save-btn[hidden]{display:none}
+.app-head .status{margin-top:10px;font-size:13.5px;line-height:1.45;color:var(--muted);text-align:left;position:static;background:none;padding:0}
+.app-head .status:empty{display:none}
+.ti{flex:none;display:block}
+html[data-ui] .tabs button span{display:inline}
+.settings-screen details>summary{pointer-events:none;list-style:none;cursor:default}
+.settings-screen details>summary::-webkit-details-marker{display:none}
+.settings-screen details>summary::after{display:none !important}
+.settings-screen details{margin-bottom:18px}
+.settings-screen.panel{background:transparent;box-shadow:none;border:0;padding:0}
+.settings-screen #optsBox>summary{display:none}
+.settings-screen details{background:var(--paper);border-radius:16px;padding:6px 16px}
+.set-links{background:var(--paper);border-radius:16px;padding:0 16px}
+@media (max-width:600px){
+  .settings-screen .opts .row:has(select,input[type=password],input[type=number],input[type=range],input[type=text]){flex-direction:column;align-items:stretch;gap:6px}
+  .settings-screen .opts .row:has(select,input[type=password],input[type=number],input[type=text]) :is(select,input){width:100%;max-width:none !important}
+}
+.set-links a.row{display:flex;justify-content:space-between;align-items:center;color:var(--ink);text-decoration:none;min-height:44px}
+@media (min-width:861px){
+  html[data-ui] .app{grid-template-columns:240px minmax(0,1fr)}
+  html[data-ui] .side{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;gap:4px;padding:22px 12px;
+    border-bottom:0;border-right:1px solid var(--line);background:var(--side)}
+  html[data-ui] .brand{padding:4px 10px 18px}
+  html[data-ui] .brand .star{width:22px;height:22px}
+  html[data-ui] .tabs{flex-direction:column;margin:0;background:transparent;padding:0;gap:2px;border-radius:0}
+  html[data-ui] .tabs button{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;padding:9px 12px;font-size:14.5px;
+    border-radius:10px;background:transparent;box-shadow:none;color:var(--ink)}
+  html[data-ui] .tabs button .ti{width:20px;height:20px;color:var(--muted)}
+  html[data-ui] .tabs button:hover{background:var(--seg)}
+  html[data-ui] .tabs button.on{background:var(--paper);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  html[data-ui] .tabs button.on .ti{color:var(--ink)}
+  html[data-ui] .side-link,html[data-ui] .side-sep{display:none}
+  html[data-ui] .col-right{top:24px;max-height:calc(100vh - 48px)}
+  html[data-ui] main{padding:28px 36px 48px}
+}
+@media (max-width:860px){
+  html[data-ui] .side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:30;flex-direction:row;flex-wrap:nowrap;gap:0;
+    padding:6px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;background:var(--bar-bg)}
+  html[data-ui] .brand,html[data-ui] .side-link,html[data-ui] .side-sep{display:none}
+  html[data-ui] .tabs{order:0;width:100%;margin:0;background:transparent;padding:0;gap:0;border-radius:0}
+  html[data-ui] .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;min-height:50px;
+    font-size:10.5px;font-weight:500;border-radius:0;background:transparent !important;box-shadow:none !important;color:var(--faint);white-space:nowrap}
+  html[data-ui] .tabs button.on{color:var(--ink)}
+  html[data-ui] .tabs button .ti{width:25px;height:25px}
+  html[data-ui] main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  html[data-ui] header.top.app-head{padding-top:calc(12px + env(safe-area-inset-top))}
+  html[data-ui] .app-head h1{font-size:32px}
+}
 </style>
 </head>
 <body>
@@ -423,9 +483,10 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
       <div><strong>Стандартизатор</strong><small>Презентації для служіння</small></div></div>
     <div class="side-sep">Робота</div>
     <nav class="tabs">
-      <button id="tabNewBtn" class="on"><i>✎</i>Новий текст</button>
-      <button id="tabBatchBtn"><i>⇪</i>Готові pptx</button>
-      <button id="tabProgBtn"><i>☰</i>Програма</button>
+      <button id="tabNewBtn" class="on"><svg class="ti" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Пісня</span></button>
+      <button id="tabBatchBtn"><svg class="ti" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Готові pptx</span></button>
+      <button id="tabProgBtn"><svg class="ti" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Програма</span></button>
+      <button id="tabSetBtn"><svg class="ti" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Налаштування</span></button>
     </nav>
     <div class="side-sep">Інше</div>
     <a class="side-link" href="../bible/"><i>✦</i>Біблія ↗</a>
@@ -433,11 +494,12 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
   </aside>
 
   <main>
-    <header class="top"><div>
-      <div class="eyebrow"><i></i> <span id="crumb">СТАНДАРТИЗАТОР / ПІСНІ</span></div>
-      <h1 id="pageTitle">Нова пісня</h1>
+    <header class="top app-head">
+      <span id="crumb" hidden>СТАНДАРТИЗАТОР / ПІСНІ</span>
+      <div class="head-row"><h1 id="pageTitle">Нова пісня</h1><button class="save-btn" id="save" disabled title="Зберегти в Google Drive">Зберегти</button></div>
       <p id="pageSub">Вставте текст — програма зробить слайди в єдиному стилі й збереже їх у спільну базу на Google Drive.</p>
-    </div></header>
+      <div class="status" id="status">Завантаження…</div>
+    </header>
 
   <div class="card" id="keyBox" hidden>
     <b>Ключ доступу</b>
@@ -498,7 +560,8 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
     </div></div>
   </section>
 
-  <details id="optsBox">
+  <section id="tabSet" class="panel settings-screen" hidden>
+  <details id="optsBox" open>
     <summary>Налаштування</summary>
     <div class="opts">
       <div class="row"><span>Тема програми</span><select id="uiTheme"><option value="system">Як у системі</option><option value="light">Світла</option><option value="dark">Темна</option></select></div>
@@ -520,10 +583,14 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
     </div>
   </details>
 
-  <details class="recent" id="recentBox">
+  <details class="recent" id="recentBox" open>
     <summary>Останні презентації</summary>
     <div class="opts" id="recent"></div>
   </details>
+  <div class="opts set-links">
+    <a class="row" href="../bible/"><span>Голосовий пошук Писання</span><span aria-hidden="true">›</span></a>
+  </div>
+  </section>
       </div>
       <div class="col-right" id="previewCol">
         <div class="col-head"><span>Попередній перегляд</span><span>21:9</span></div>
@@ -534,10 +601,7 @@ html[data-ui=dark] .qbanner b{background:rgba(0,0,0,.12)}
   </main>
 </div>
 
-<div class="bar"><div class="in">
-  <div class="status" id="status">Завантаження…</div>
-  <button class="main" id="save" disabled>Зберегти в Google Drive</button>
-</div></div>
+
 
 <script>
 /* будь-яка помилка показується внизу, а не «вічне завантаження» */
@@ -2152,7 +2216,7 @@ function drawItem(item) {
 function updateBatchButton() {
   if (currentTab !== 'batch') return;
   var ready = batch.filter(function (i) { return i.state === 'ready'; }).length;
-  $('save').textContent = ready ? 'Зберегти всі в Google Drive (' + ready + ')' : 'Зберегти всі в Google Drive';
+  $('save').textContent = ready ? 'Зберегти (' + ready + ')' : 'Зберегти'; $('save').title = 'Зберегти всі в Google Drive';
   $('save').disabled = !ready || batchBusy;
 }
 
@@ -2227,6 +2291,9 @@ function switchTab(tab) {
   $('tabNewBtn').classList.toggle('on', tab === 'new');
   $('tabBatchBtn').classList.toggle('on', tab === 'batch');
   $('tabProgBtn').classList.toggle('on', tab === 'prog');
+  $('tabSetBtn').classList.toggle('on', tab === 'set');
+  $('tabSet').hidden = tab !== 'set';
+  $('save').hidden = tab === 'set';
   $('tabNew').hidden = tab !== 'new';
   $('slides').hidden = tab !== 'new';
   $('tabBatch').hidden = tab !== 'batch';
@@ -2234,13 +2301,14 @@ function switchTab(tab) {
   $('grid').classList.toggle('wide', tab !== 'new');
   var T = { new: ['ПІСНІ', 'Нова пісня', 'Вставте текст — програма зробить слайди в єдиному стилі й збереже їх у спільну базу на Google Drive.'],
     batch: ['ІМПОРТ', 'Готові презентації', 'Старі .pptx — за тим самим стандартом: шрифт, фон, розбивка рядків.'],
-    prog: ['СЛУЖІННЯ', 'Програма на дату', 'Пісні з бази в потрібному порядку — програма разом із презентаціями прийде в Telegram.'] }[tab];
+    prog: ['СЛУЖІННЯ', 'Програма на дату', 'Пісні з бази в потрібному порядку — програма разом із презентаціями прийде в Telegram.'],
+    set: ['НАЛАШТУВАННЯ', 'Налаштування', 'Вигляд слайдів, ШІ та останні презентації.'] }[tab];
   $('crumb').textContent = 'СТАНДАРТИЗАТОР / ' + T[0]; $('pageTitle').textContent = T[1]; $('pageSub').textContent = T[2];
-  $('optsBox').hidden = tab === 'prog';
-  $('recentBox').hidden = tab === 'prog';
+  window.scrollTo(0, 0);
+  if (tab === 'set') { renderAiUsage(); status(''); return; }
   if (tab === 'prog') { openProgramTab(); return; }
   if (tab === 'batch') { updateBatchButton(); status(batch.length ? 'Перевірте слайди і збережіть.' : 'Виберіть файли або візьміть з папки «Оригінали».'); }
-  else { $('save').textContent = 'Зберегти в Google Drive'; $('save').disabled = !lastBuild; refreshPreview(); }
+  else { $('save').textContent = 'Зберегти'; $('save').title = 'Зберегти в Google Drive'; $('save').disabled = !lastBuild; refreshPreview(); }
 }
 
 /* ===================== ПРОГРАМА СЛУЖІННЯ ===================== */
@@ -2281,7 +2349,7 @@ function setupProgram() {
 }
 
 function openProgramTab() {
-  $('save').textContent = 'Зберегти і надіслати в Telegram';
+  $('save').textContent = 'Надіслати'; $('save').title = 'Зберегти і надіслати в Telegram';
   if (!program) loadProgram($('progDate').value);
   else { renderProgram(); updateProgButton(); }
   loadSongs();
@@ -2533,6 +2601,7 @@ function setupKeyAndInstall() {
   setupProgram();
   $('tabNewBtn').addEventListener('click', function () { switchTab('new'); });
   $('tabBatchBtn').addEventListener('click', function () { switchTab('batch'); });
+  $('tabSetBtn').addEventListener('click', function () { switchTab('set'); });
   $('files').addEventListener('change', function () {
     var files = Array.prototype.slice.call(this.files || []);
     this.value = '';
