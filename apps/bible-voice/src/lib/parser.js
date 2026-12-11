@@ -166,6 +166,16 @@ export function findReferences(text, bible) {
       before.push({ n: tokens[i - 1].num });
       start = i - 1;
     }
+    // «26 розділ, Євангеліє від Матвія, у 26 вірші» — розділ назвали ДО книги
+    const hasChapter = nums.some((x) => x.marker === 'ch' || x.after === 'ch' || (!x.marker && !x.after && !x.range));
+    if (!hasChapter && nums.some((x) => x.marker === 'v' || x.after === 'v')) {
+      for (let k = start - 1, steps = 0; k >= 1 && steps < 6; k--, steps++) {
+        const a = tokens[k - 1], b = tokens[k];
+        if (a.num !== undefined && CHAPTER_WORD.test(b.word)) { before.push({ n: a.num, marker: 'ch' }); start = k - 1; break; }
+        if (CHAPTER_WORD.test(a.word) && b.num !== undefined) { before.push({ n: b.num, marker: 'ch' }); start = k - 1; break; }
+        if (b.num !== undefined || !(BOOK_PREFIX_FILLER.has(b.word) || REF_FILLER.has(b.word))) break;
+      }
+    }
     const all = before.concat(mergeTens(nums));
     let ref = interpret(book, all, bible);
     if (!ref) continue;
