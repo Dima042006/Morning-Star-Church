@@ -474,6 +474,15 @@ html[data-ui] .tabs button span{display:inline}
   html[data-ui] header.top.app-head{padding-top:calc(12px + env(safe-area-inset-top))}
   html[data-ui] .app-head h1{font-size:32px}
 }
+
+/* підказка-тултіп «Як це працює» */
+.tip-wrap{position:relative;margin:0 0 10px}
+.tip-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border:0;border-radius:999px;background:var(--seg);color:var(--muted);font:inherit;font-size:13.5px;cursor:pointer}
+.tip-btn[aria-expanded=true]{color:var(--ink)}
+.tip{position:absolute;z-index:25;top:calc(100% + 8px);left:0;width:min(360px,calc(100vw - 48px));padding:12px 14px;border-radius:14px;
+  background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.tip::before{content:"";position:absolute;top:-6px;left:22px;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.tip[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -527,9 +536,14 @@ html[data-ui] .tabs button span{display:inline}
 
   <section id="tabBatch" class="panel" hidden>
     <button type="button" id="qBanner" class="qbanner" hidden></button>
-        <div class="hint">Стандартизує вже готові презентації (.pptx) за тим самим алгоритмом.
-      Виберіть файли на телефоні або покладіть їх у Google Drive у папку
-      «Стандартизатор презентацій / Оригінали». Після збереження оригінали з Drive переносяться в «Оригінали / Готово».</div>
+    <div class="tip-wrap">
+      <button type="button" class="tip-btn" id="batchTipBtn" aria-expanded="false" aria-controls="batchTip">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>
+        Як це працює</button>
+      <div class="tip" id="batchTip" role="tooltip" hidden>Стандартизує вже готові презентації (.pptx) за тим самим алгоритмом.
+        Виберіть файли на телефоні або покладіть їх у Google Drive у папку
+        «Стандартизатор презентацій / Оригінали». Після збереження оригінали з Drive переносяться в «Оригінали / Готово».</div>
+    </div>
     <div class="btns"><label class="btn dark">Вибрати файли .pptx
       <input id="files" type="file" multiple hidden
         accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label>
@@ -1860,6 +1874,19 @@ async function askAI(songs) {              // songs: [{ id, slides: [[рядки
 }
 
 
+
+/* тултіп «Як це працює»: клік — показати/сховати, клік поза ним або Esc — сховати; на комп'ютері ще й при наведенні */
+document.addEventListener('DOMContentLoaded', function () {
+  var b = $('batchTipBtn'), t = $('batchTip'); if (!b || !t) return;
+  var set = function (on) { t.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+  b.addEventListener('click', function (e) { e.stopPropagation(); set(t.hidden); });
+  document.addEventListener('click', function (e) { if (!t.hidden && !t.contains(e.target)) set(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  if (window.matchMedia('(hover:hover)').matches) {
+    b.addEventListener('mouseenter', function () { set(true); });
+    b.parentNode.addEventListener('mouseleave', function () { set(false); });
+  }
+});
 /* ===================== ЧЕРГА ПИТАНЬ ДО ОПЕРАТОРА ===================== */
 // Програма (правила + ШІ) не впевнена — питає людину картками. Відповідь перебудовує пісню
 // і запам'ятовується (sz-answers, sz-split), тож про ту саму пісню вдруге не питаємо.
