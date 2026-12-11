@@ -527,10 +527,10 @@ html:not([data-admin]) .admin-only{display:none !important}
     </header>
 
   <div class="card" id="keyBox" hidden>
-    <b>Ключ доступу</b>
-    <div class="hint">Вставте ключ, який дав адміністратор (або відкрийте посилання з ключем).</div>
+    <b>Ключ для спільної бази</b>
+    <div class="hint">Без ключа все працює, а файл зберігається на ваш пристрій. Ключ від адміністратора потрібен, щоб пісні зберігались у спільну базу на Google Drive і щоб складати програму служіння.</div>
     <input id="keyInput" type="text" placeholder="Ключ" autocomplete="off" style="margin-top:10px">
-    <button class="btn dark" id="keySave">Зберегти</button>
+    <div class="btns"><button class="btn dark" id="keySave">Зберегти</button><button class="btn" type="button" onclick="document.getElementById('keyBox').hidden=true">Не зараз</button></div>
   </div>
   <div class="card install" id="installHint" hidden>
     Встановіть як програму: натисніть <b>Поділитися</b> ⬆️ внизу Safari →
@@ -1660,6 +1660,11 @@ async function save() {
     await waitForLib();
     var b = lastBuild || await build();
     var pptx = makePptx(b);
+    if (!apiKey()) {                                          // без ключа — просто файл на телефон/комп'ютер
+      await pptx.writeFile({ fileName: (b.title || 'Пісня').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pptx' });
+      status('Файл збережено на пристрій • <a href="#" onclick="askKey();return false">як зберігати в спільну базу?</a>');
+      $('save').disabled = false; return;
+    }
     var base64 = await pptx.write({ outputType: 'base64' });
     status('Зберігаю в Google Drive…');
     var res = await server('savePresentation', base64, b.title);
@@ -2569,7 +2574,8 @@ function drawItem(item) {
 function updateBatchButton() {
   if (currentTab !== 'batch') return;
   var ready = batch.filter(function (i) { return i.state === 'ready'; }).length;
-  $('save').textContent = ready ? 'Зберегти (' + ready + ')' : 'Зберегти'; $('save').title = 'Зберегти всі в Google Drive';
+  var w = apiKey() ? 'Зберегти' : 'Скачати';
+  $('save').textContent = ready ? w + ' (' + ready + ')' : w; $('save').title = apiKey() ? 'Зберегти всі в Google Drive' : 'Скачати всі архівом';
   $('save').disabled = !ready || batchBusy;
 }
 
@@ -2614,6 +2620,7 @@ async function rebuildBatch() {               // після зміни нала�
 }
 
 async function saveBatch() {
+  if (!apiKey()) { await zipBatch(); status('Архів збережено на пристрій • <a href="#" onclick="askKey();return false">як зберігати в спільну базу?</a>'); return; }
   batchBusy = true; updateBatchButton();
   var todo = batch.filter(function (i) { return i.state === 'ready' && !i.dupOf; });
   var ok = 0;
@@ -2661,7 +2668,7 @@ function switchTab(tab) {
   if (tab === 'set') { renderAiUsage(); status(''); return; }
   if (tab === 'prog') { openProgramTab(); return; }
   if (tab === 'batch') { updateBatchButton(); status(batch.length ? 'Перевірте слайди і збережіть.' : 'Виберіть файли .pptx.'); }
-  else { $('save').textContent = 'Зберегти'; $('save').title = 'Зберегти в Google Drive'; $('save').disabled = !lastBuild; refreshPreview(); }
+  else { $('save').textContent = apiKey() ? 'Зберегти' : 'Скачати'; $('save').title = apiKey() ? 'Зберегти в Google Drive' : 'Скачати .pptx на пристрій'; $('save').disabled = !lastBuild; refreshPreview(); }
 }
 
 /* ===================== ПРОГРАМА СЛУЖІННЯ ===================== */
@@ -2701,7 +2708,12 @@ function setupProgram() {
   });
 }
 
+function askKey() {
+  $('keyBox').hidden = false; window.scrollTo(0, 0);
+  status('Спільна база пісень на Google Drive — для команди. Ключ дає адміністратор.');
+}
 function openProgramTab() {
+  if (!apiKey()) { askKey(); $('save').hidden = true; status('Програма служіння працює зі спільною базою — потрібен ключ від адміністратора.'); return; }
   $('save').textContent = 'Надіслати'; $('save').title = 'Зберегти і надіслати в Telegram';
   if (!program) loadProgram($('progDate').value);
   else { renderProgram(); updateProgButton(); }
@@ -2862,6 +2874,7 @@ function readSettingsFromUI(e) {
   else schedulePreview();
 }
 async function loadRecent() {
+  if (!apiKey()) { $('recent').innerHTML = '<span class="hint">Останні презентації зі спільної бази видно з ключем доступу.</span>'; return; }
   try {
     var list = await server('listPresentations');
     $('recent').innerHTML = list.length ? list.map(function (f) {
@@ -2922,8 +2935,12 @@ function setupKeyAndInstall() {
   settings = Object.assign({}, DEFAULTS, saved);
   if (!FAMILIES[settings.family]) settings.family = DEFAULTS.family;
   applySettingsToUI();
-  if (!apiKey()) { $('keyBox').hidden = false; status('Потрібен ключ доступу'); return; }
-  try {
+  // Без ключа програма працює повністю на телефоні: слайди, прев'ю, скачування .pptx.
+  // Ключ потрібен лише для спільної бази на Google Drive (збереження, програма служіння, останні).
+  var cachedSetup = null;
+  try { cachedSetup = JSON.parse(localStorage.getItem('setup') || 'null'); } catch (e) {}
+  if (!apiKey()) { setup = cachedSetup || { photos: {}, folderUrl: '' }; status('Вставте текст пісні'); $('save').textContent = 'Скачати'; $('save').title = 'Скачати .pptx на пристрій'; }
+  else try {
     setup = await server('getSetup');
     try { localStorage.setItem('setup', JSON.stringify(setup)); } catch (e) {}
     var photoCount = Object.keys(setup.photos).reduce(function (n, c) { return n + setup.photos[c].length; }, 0);
@@ -2931,12 +2948,9 @@ function setupKeyAndInstall() {
     loadRecent();
   } catch (e) {
     var msg = (e && e.message) || String(e);
-    if (/ключ/i.test(msg)) { $('keyBox').hidden = false; status('Невірний ключ доступу'); return; }
-    var cached = null;
-    try { cached = JSON.parse(localStorage.getItem('setup') || 'null'); } catch (e2) {}
-    if (!cached) { status('Не вдалося підключитися до Google Drive: ' + msg); return; }
-    setup = cached;                                           // офлайн: перегляд працює з кешу
-    status('Без інтернету: перегляд працює, зберегти можна буде пізніше');
+    setup = cachedSetup || { photos: {}, folderUrl: '' };     // без Drive перегляд і скачування все одно працюють
+    if (/ключ/i.test(msg)) { try { localStorage.removeItem('apiKey'); } catch (e3) {} status('Ключ доступу не підійшов — працюю без Drive: файл можна скачати'); }
+    else status(cachedSetup ? 'Без інтернету: перегляд працює, зберегти можна буде пізніше' : 'Google Drive недоступний — працюю без нього: файл можна скачати');
   }
   prefetch();
   ['theme', 'fontSize', 'family', 'overlay', 'weight', 'chorusWeight', 'photos', 'sky', 'titleSlide'].forEach(function (id) {
