@@ -769,8 +769,8 @@ function pubNote(t) {
 }
 
 /* ===================== ЗВ'ЯЗОК З GOOGLE DRIVE (Apps Script API) ===================== */
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw-R8LOj_h-22k8B4AmJZ0Z_qQNv7lgjXQ4teloyKDV7ypxINscYPLWZ2D3zP0p2yDcNg/exec';
-var OLD_API_IDS = ['AKfycbwSHWqI8GI1TpnOnatTs8vJvvVKcv_kku8r8e3-hyEUnw7gdntsBMWv-CJEFbt5RwVGiA', 'AKfycbwOsAKjSSbjZ9YF4YnFX6AR69mB7E8lbiMEt7mxyiQuIvF821ARVlZ8fxYj19woe08iEg', 'AKfycbxAZgVPCr_lmIobsOeovRbFgTh3oD2hYpC0QsQzM3n4TTXU8v0jz3r5ZP4l_KTtkd8SLQ', 'AKfycbyFSk3-N2cR5Q7oVYsYThEX948QpdpD1xG9FJ91_vNMhf1nN4ptAVxdq_mcp961AHL3dg', 'AKfycbyHPGCsWbZCiMpaxn32OP5cHgY7oBw4P6-HbGHv9PSSAVHF2x2TStb0_r9RlJJ2XOYz'];
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxW4pOXP-o8VWa3lC_uTW-eZl-Wbl72bsOTp9K9w6QSU7D7ZOYYxsuVzShII9RxqS-YeA/exec';
+var OLD_API_IDS = ['AKfycbw-R8LOj_h-22k8B4AmJZ0Z_qQNv7lgjXQ4teloyKDV7ypxINscYPLWZ2D3zP0p2yDcNg', 'AKfycbwSHWqI8GI1TpnOnatTs8vJvvVKcv_kku8r8e3-hyEUnw7gdntsBMWv-CJEFbt5RwVGiA', 'AKfycbwOsAKjSSbjZ9YF4YnFX6AR69mB7E8lbiMEt7mxyiQuIvF821ARVlZ8fxYj19woe08iEg', 'AKfycbxAZgVPCr_lmIobsOeovRbFgTh3oD2hYpC0QsQzM3n4TTXU8v0jz3r5ZP4l_KTtkd8SLQ', 'AKfycbyFSk3-N2cR5Q7oVYsYThEX948QpdpD1xG9FJ91_vNMhf1nN4ptAVxdq_mcp961AHL3dg', 'AKfycbyHPGCsWbZCiMpaxn32OP5cHgY7oBw4P6-HbGHv9PSSAVHF2x2TStb0_r9RlJJ2XOYz'];
 function apiUrl() {
   try {
     var u = localStorage.getItem('apiUrl');
@@ -778,7 +778,8 @@ function apiUrl() {
     return u || DEFAULT_API_URL;
   } catch (e) { return DEFAULT_API_URL; }
 }
-function apiKey() { try { return localStorage.getItem('apiKey') || ''; } catch (e) { return ''; } }
+var BUILTIN_KEY = '';   // спільний ключ для регентів (вбудований за рішенням адміністратора)
+function apiKey() { try { return localStorage.getItem('apiKey') || BUILTIN_KEY; } catch (e) { return BUILTIN_KEY; } }
 function server(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   var ctrl = window.AbortController ? new AbortController() : null;
