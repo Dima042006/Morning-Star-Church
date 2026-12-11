@@ -700,7 +700,7 @@ var NO_BREAK_AFTER = new Set(('і й та а але або чи що щоб як
   'the a an and or but of to in on at by for with from as').split(' '));
 var PUNCT = /^[«»"'„“”()\[\],.;:!?…]+|[«»"'„“”()\[\],.;:!?…]+$/g;
 var CHORUS_RE = /^\s*(приспів|припев|рефрен|chorus|refrain)\s*\d*\s*[:.\-–—]?\s*/i;
-var SECTION_RE = /^\s*(?:(?:\d{1,2}\s*(?:-?\s*(?:й|ий|ій|ше|ге|тє))?\s*[.)]?\s*)?(куплет|verse|кода|coda|інтро|intro|аутро|outro|тег|tag)\s*\d*|\d{1,2})\s*[:.\-–—)]?\s*$/i;
+var SECTION_RE = /^\s*(?:(?:\d{1,2}\s*(?:-?\s*(?:й|ий|ій|ше|ге|тє))?\s*[.)]?\s*)?(куплет|verse|кода|coda|інтро|intro|аутро|outro|тег|tag|програш|проигрыш|інструментал|инструментал|instrumental|interlude|модуляція|модуляция|соло|solo)\s*\d*\s*(?:р\.?|рази|раз|x|х|×)?|\d{1,2})\s*[:.\-–—)]?\s*$/i;
 // позначки «Бридж:» і «Повтор:» — у кутку слайда, як «Приспів»
 var BRIDGE_RE = /^\s*(бридж|брідж|bridge|мост|перехід)\s*\d*\s*[:.\-–—]?\s*/i;
 var REPEAT_RE = /^\s*(повтор|повторити|повторюємо|repeat)\s*\d*\s*[:.\-–—]?\s*/i;
@@ -952,6 +952,10 @@ function splitPlan(lines, rows, chorus) {
     if (rhymes(lines[k - 1], lines[k]) && !(k >= 2 && rhymes(lines[k - 2], lines[k - 1]))) c += 1.5;   // розірвали пару «AA»
     if (isShortLine(lines[k - 1]) && isShortLine(lines[k])) c += 3;
     if (/[,:;—–-]$/.test(lines[k - 1]) && !/[.!?…]$/.test(lines[k - 1])) c += 0.5;   // речення продовжується
+    var same = function (a, b) { return a != null && b != null && normText([a]) === normText([b]); };
+    if (same(lines[k - 1], lines[k])) c += 8;                                      // не різати посеред однакових рядків
+    else if (same(lines[k], lines[k + 1])) c -= 5;                                 // «Голгофський хрест…» ×3 — на окремий слайд
+    if (k >= 2 && same(lines[k - 1], lines[k - 2]) && !same(lines[k - 1], lines[k])) c -= 2;   // повтор закінчився — тут гарно різати
     return c;
   }
   (function go(start, left, cuts, cost) {
@@ -1292,10 +1296,20 @@ async function prefetch() {
 }
 
 /* ===================== ПОБУДОВА ===================== */
+// Перший рядок окремим блоком перед «Приспів:»/«Куплет:» — це назва пісні, а не слайд
+function splitTitle(raw) {
+  var blocks = raw.replace(/\r/g, '').split(/\n\s*\n/).filter(function (b) { return b.trim(); });
+  if (blocks.length < 2) return { raw: raw, title: '' };
+  var first = blocks[0].trim().split('\n'), nextLine = blocks[1].trim().split('\n')[0].trim();
+  if (first.length !== 1 || isLabelLine(first[0].trim())) return { raw: raw, title: '' };
+  var t = first[0].trim();
+  if (t.split(/\s+/).length > 7 || /[.!?,;:]$/.test(t) || !isLabelLine(nextLine)) return { raw: raw, title: '' };
+  return { raw: blocks.slice(1).join('\n\n'), title: t };
+}
 async function build() {
-  var raw = $('text').value;
+  var st = splitTitle($('text').value), raw = st.raw;
   var slides = parseText(raw);
-  var title = $('title').value.trim();
+  var title = $('title').value.trim() || st.title;
   if (settings.titleSlide && title) slides.unshift({ lines: [title], chorus: false });
   if (!slides.length) return null;
   return buildSlides(slides, title || (slides[0] && slides[0].lines[0]) || 'Презентація', function (msg) {
