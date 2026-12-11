@@ -483,6 +483,21 @@ html[data-ui] .tabs button span{display:inline}
   background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .tip::before{content:"";position:absolute;top:-6px;left:22px;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
 .tip[hidden]{display:none}
+
+/* меню слайда: що це за частина + повтор */
+.sbox .more{position:absolute;top:8px;right:48px;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;background:rgba(0,0,0,.62);color:#fff;
+  font-size:18px;line-height:30px;padding:0;opacity:0;transition:opacity .15s}
+.sbox:hover .more,.sbox .more:focus-visible{opacity:1}
+@media (hover:none){.sbox .more{opacity:.85}}
+.qsheet.sheet-bottom{align-items:flex-end}
+@media (min-width:601px){.qsheet.sheet-bottom{align-items:center}}
+@media (max-width:600px){.qsheet.sheet-bottom .qcard{height:auto;border-radius:22px 22px 0 0;padding-top:12px}}
+.sheet-bottom .qtop b{font-weight:600;color:var(--ink);font-size:16px}
+.ss-label{margin:18px 0 8px;font-size:13px;color:var(--muted)}
+.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--seg);border-radius:12px;padding:3px}
+.seg4 button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.seg4 button.on{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.qbtn.danger{color:var(--danger,#e5342a);margin-top:18px}
 </style>
 </head>
 <body>
@@ -637,7 +652,7 @@ var LINE_HEIGHT = 1.15;
 var V_PAD = 0.03, H_PAD = 0.02;   // поля: 2% з боків — ширше місце для довгих рядків
 var RECOMMENDED_LINES = 6;                           // фізичний максимум рядків на екрані на одному слайді
 var SPLIT_LINES = 4;                                 // блок довший за 4 рядки ділимо на кілька слайдів (5 → 2+3, 8 → 4+4)
-var CHORUS_LABEL = 'Приспів', TAG_LABELS = { bridge: 'Бридж', repeat: 'Повтор', verse: 'Куплет' }, CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
+var CHORUS_LABEL = 'Приспів', TAG_LABELS = { bridge: 'Бридж', repeat: 'Повтор', verse: 'Куплет', pre: 'Заспів' }, CHORUS_LABEL_SIZE = 16, LABEL_MARGIN = 0.012;   // підпис «Приспів»: малий, сірий, майже в правому куті
 var FAMILIES = {   // base — «природна» висота рядка шрифту (для розрахунку інтервалу)
   'Mariupol': { base: 1.13, weights: {   // вага: [файл, назва шрифту, жирний, штучний]
     400: ['Mariupol-Regular', 'Mariupol', false, false],
@@ -1285,16 +1300,33 @@ async function build() {
   if (!slides.length) return null;
   return buildSlides(slides, title || (slides[0] && slides[0].lines[0]) || 'Презентація', function (msg) {
     if (currentTab === 'new') status(msg);
-  });
+  }, textOv);
 }
 
 /** Спільний алгоритм для нового тексту і для готових презентацій. */
-async function buildSlides(slides, title, progress) {
+// ov — правки оператора: { roles: { «текст блоку»: 'verse'|'chorus'|'pre'|'bridge' }, reps: { «текст#номер»: 2 } }
+function applyOverride(x, ov) {
+  var r = ov && ov.roles && ov.roles[x.srcText];
+  if (r) {
+    x.chorus = r === 'chorus';
+    x.tag = r === 'bridge' ? 'bridge' : r === 'pre' ? 'pre' : null;
+    if (r !== 'chorus') x.note = x.note && /^×\d$/.test(x.note) ? x.note : '';
+  }
+  var n = ov && ov.reps && ov.reps[x.srcKey];
+  if (n) {
+    x.note = n > 1 ? '×' + n : '';
+    if (!x.chorus && !x.tag && n > 1) x.tag = 'repeat';
+    if (x.tag === 'repeat' && n <= 1) x.tag = null;
+  }
+  return x;
+}
+async function buildSlides(slides, title, progress, ov) {
   progress = progress || function () {};
-  var capsFixed = 0;
+  var capsFixed = 0, occ = {};
   slides = slides.map(function (s) {
+    var srcText = normText(s.lines); occ[srcText] = (occ[srcText] || 0) + 1;
     var lines = s.lines.map(function (l) { var r = fixCaps(l); if (r[1]) capsFixed++; return r[0]; });
-    return { lines: lines, chorus: s.chorus, added: s.added, tag: s.tag, note: s.note };
+    return applyOverride({ lines: lines, chorus: s.chorus, added: s.added, tag: s.tag, note: s.note, srcText: srcText, srcKey: srcText + '#' + occ[srcText] }, ov);
   });
   progress('Завантажую шрифт…');
   await Promise.all([loadFont(settings.weight), loadFont(settings.chorusWeight)]);
@@ -1324,7 +1356,7 @@ async function buildSlides(slides, title, progress) {
       var parts = [], st = 0;
       cuts.concat([s.lines.length]).forEach(function (k) { parts.push(s.lines.slice(st, k)); st = k; });
       parts.forEach(function (ls) {
-        var part = { lines: ls, chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note };
+        var part = { lines: ls, chorus: s.chorus, auto: true, added: s.added, tag: s.tag, note: s.note, srcText: s.srcText, srcKey: s.srcKey };
         var r2 = ls.map(function (l) { return wrapLine(l, size, w, a.w).length; });
         if (ls.length >= 2 && !fits(ls, size, w, true)) splitToFit([part]); else expanded.push(part);
       });
@@ -1392,7 +1424,7 @@ function schedulePreview() {
 /* ---------- видалення слайдів ---------- */
 // Слайд з полотна прибирається хрестиком. Для вкладки «Текст» пам'ятаємо, які слайди прибрано
 // (за текстом і порядковим номером повтору), щоб після правки тексту вони не поверталися.
-var removedSlides = {};
+var removedSlides = {}, textOv = { roles: {}, reps: {} };
 function slideKeys(list) {
   var seen = {};
   return list.map(function (s) {
@@ -1401,9 +1433,44 @@ function slideKeys(list) {
     return k + '#' + seen[k];
   });
 }
-function slideBox(box, s, size, onDelete) {
+function slideRole(s) { return s.chorus ? 'chorus' : s.tag === 'bridge' ? 'bridge' : s.tag === 'pre' ? 'pre' : 'verse'; }
+function slideRep(s) { var m = /^×(\d)$/.exec(s.note || ''); return m ? +m[1] : 1; }
+var ssCtx = null;
+function openSlideSheet(s, size, onEdit, onDelete) {
+  ssCtx = { s: s, onEdit: onEdit };
+  previewInto($('ssPreview'), [s], size);
+  var roles = [['verse', 'Куплет'], ['chorus', 'Приспів'], ['pre', 'Заспів'], ['bridge', 'Бридж']];
+  var reps = [[1, 'Без'], [2, '×2'], [3, '×3'], [4, '×4']];
+  var draw = function (box, list, cur, key) {
+    box.innerHTML = '';
+    list.forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1]; b.className = o[0] === cur ? 'on' : '';
+      b.onclick = function () {
+        [].forEach.call(box.children, function (x) { x.className = ''; }); b.className = 'on';
+        var ch = {}; ch[key] = o[0]; ssCtx.onEdit(ch);
+      };
+      box.appendChild(b);
+    });
+  };
+  draw($('ssRole'), roles, slideRole(s), 'role');
+  draw($('ssRep'), reps, slideRep(s), 'rep');
+  $('ssDel').onclick = function () { closeSlideSheet(); onDelete(); };
+  $('slideSheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeSlideSheet() { $('slideSheet').hidden = true; document.body.style.overflow = ''; ssCtx = null; }
+document.addEventListener('DOMContentLoaded', function () {
+  if ($('ssDone')) $('ssDone').onclick = closeSlideSheet;
+  if ($('slideSheet')) $('slideSheet').addEventListener('click', function (e) { if (e.target === this) closeSlideSheet(); });
+});
+function slideBox(box, s, size, onDelete, onEdit) {
   var wrap = document.createElement('div'); wrap.className = 'sbox';
   var c = document.createElement('canvas'); wrap.appendChild(c);
+  if (onEdit) {
+    var m = document.createElement('button'); m.type = 'button'; m.className = 'more'; m.textContent = '⋯';
+    m.title = 'Приспів, бридж, повтор…'; m.setAttribute('aria-label', 'Що це за частина і повтор');
+    m.addEventListener('click', function () { openSlideSheet(s, size, onEdit, onDelete); });
+    wrap.appendChild(m);
+  }
   var x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×';
   x.title = 'Видалити слайд'; x.setAttribute('aria-label', 'Видалити слайд');
   x.addEventListener('click', onDelete);
@@ -1430,6 +1497,10 @@ function renderSingle(b) {
       renderSingle(b);
       $('save').disabled = !b.slides.length;
       removedStatus(b.slides.length);
+    }, function (ch) {
+      if (ch.role) textOv.roles[s.srcText] = ch.role;
+      if (ch.rep) textOv.reps[s.srcKey] = ch.rep;
+      refreshPreview();
     });
   });
 }
@@ -1437,7 +1508,7 @@ async function refreshPreview() {
   if (currentTab === 'batch') return;
   var seq = ++buildSeq;
   if (!$('text').value.trim()) {
-    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; removedSlides = {}; renderAdvice('', 48); return;
+    $('slides').innerHTML = ''; $('save').disabled = true; status('Вставте текст пісні'); lastBuild = null; removedSlides = {}; textOv = { roles: {}, reps: {} }; renderAdvice('', 48); return;
   }
   status('Готую слайди…');
   try {
@@ -1904,7 +1975,7 @@ async function applyRoles(item, roles, why) {
   item.parsed.notes = item.parsed.notes.filter(function (n) { return !/приспів/.test(n.t); });
   item.parsed.notes.unshift({ t: why, check: false });
   item.aiDone = true; item.qChorusDone = true;
-  item.result = await buildSlides(item.parsed, baseName(item.name));
+  item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov);
   renderItem(item);
 }
 function chorusDoubt(item) {
@@ -1926,6 +1997,8 @@ function collectQuestions() {
       if (other && batch.indexOf(other) < batch.indexOf(item)) out.push({ type: 'name', item: item, other: other });
     }
     if (chorusDoubt(item) && !item.qSkip.chorus) out.push({ type: 'chorus', item: item });
+    if (item.parsed && item.parsed.ai && !item.qBridgeDone && !item.qSkip.bridge && item.result.slides.some(function (x) { return x.tag === 'bridge'; }))
+      out.push({ type: 'bridge', item: item });
     (item.result.splitQs || []).forEach(function (q) { if (!item.qSkip[q.key] && !(q.key in memGet('sz-split'))) out.push({ type: 'split', item: item, q: q }); });
   });
   return out;
@@ -2020,12 +2093,30 @@ function showQuestion() {
       opt.innerHTML = '<b>Варіант ' + (o ? 'Б' : 'А') + '<small>' + sizes.join(' + ') + (o ? '' : ' · радить програма') + '</small></b>';
       var box = document.createElement('div'); opt.appendChild(box);
       previewInto(box, splitSlides(item, Q.lines, Q.chorus, cuts).slice(0, 2), item.result.size);
-      opt.onclick = async function () { opt.disabled = true; memPut('sz-split', Q.key, cuts); item.result = await buildSlides(item.parsed, baseName(item.name)); renderItem(item); qAnswered++; nextQuestion(); };
+      opt.onclick = async function () { opt.disabled = true; memPut('sz-split', Q.key, cuts); item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov); renderItem(item); qAnswered++; nextQuestion(); };
       btns.appendChild(opt);
     });
     if (Q.canKeep) btns.appendChild(qButton('Не ділити — лишити один слайд', 'out', async function () {
-      memPut('sz-split', Q.key, []); item.result = await buildSlides(item.parsed, baseName(item.name)); renderItem(item);
+      memPut('sz-split', Q.key, []); item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov); renderItem(item);
     }));
+  } else if (q.type === 'bridge') {
+    var bs = item.result.slides.find(function (x) { return x.tag === 'bridge'; });
+    previewInto(pv, [bs], item.result.size);
+    $('qTitle').textContent = 'Це бридж?';
+    hint.hidden = false; hint.textContent = 'ШІ вважає цей блок бриджем — частиною, що звучить один раз і відрізняється від куплетів і приспіву. Біля нього в кутку слайда буде «Бридж».';
+    var setRole = function (role) {
+      return async function () {
+        item.ov = item.ov || { roles: {}, reps: {} }; item.ov.roles[bs.srcText] = role; item.qBridgeDone = true;
+        memPut('sz-ov', songKey(item.parsed.base || []), item.ov);
+        item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov); renderItem(item);
+      };
+    };
+    btns.appendChild(qButton('Так, це бридж', 'primary', setRole('bridge')));
+    btns.appendChild(qButton('Ні, це куплет', '', setRole('verse')));
+    var row2 = document.createElement('div'); row2.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+    row2.appendChild(qButton('Це заспів', 'out', setRole('pre')));
+    row2.appendChild(qButton('Це приспів', 'out', setRole('chorus')));
+    btns.appendChild(row2);
   } else if (q.type === 'name') {
     $('qTitle').textContent = 'Дві пісні з однаковою назвою, але різним текстом. Яку лишити?';
     hint.hidden = false; hint.textContent = '«' + baseName(q.other.name) + '» і «' + baseName(item.name) + '».';
@@ -2102,6 +2193,12 @@ async function aiPass() {
     var it0 = ready[ai0], mem0 = it0.parsed && !it0.aiDone && answers[songKey(it0.parsed.base || [])];
     if (mem0 && mem0.roles && mem0.roles.length === it0.parsed.base.length) await applyRoles(it0, mem0.roles, 'як ви вирішили раніше');
   }
+  // правки слайдів (приспів/бридж/заспів/повтор) з минулих разів
+  var ovMem = memGet('sz-ov');
+  for (var ai1 = 0; ai1 < ready.length; ai1++) {
+    var it1 = ready[ai1], ov1 = it1.parsed && ovMem[songKey(it1.parsed.base || [])];
+    if (ov1 && !it1.ov) { it1.ov = ov1; it1.qBridgeDone = true; it1.result = await buildSlides(it1.parsed, baseName(it1.name), null, it1.ov); renderItem(it1); }
+  }
   var all = aiAllOn();
   var todo = ready.filter(function (i) { return !i.dupOf && (all || i.parsed.uncertain) && !i.aiDone; });
   aiMsg = '';
@@ -2120,7 +2217,7 @@ async function aiPass() {
     item.parsed.notes.unshift(aiSet === rulesSet ? { t: 'ШІ підтвердив приспів', check: false }
       : { t: aiSet ? 'ШІ змінив приспів — гляньте' : 'ШІ вважає, що приспіву немає — гляньте', check: true });
     item.aiDone = true;
-    item.result = await buildSlides(item.parsed, baseName(item.name));
+    item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov);
     renderItem(item);
   };
   // що вже питали раніше — з кешу
@@ -2237,6 +2334,14 @@ function drawItem(item) {
       lastRemoved = { undo: function () { list.splice(at, 0, s); renderItem(item); } };
       renderItem(item);
       removedStatus(list.length);
+    }, async function (ch) {
+      item.ov = item.ov || { roles: {}, reps: {} };
+      if (ch.role) item.ov.roles[s.srcText] = ch.role;
+      if (ch.rep) item.ov.reps[s.srcKey] = ch.rep;
+      if (ch.role === 'bridge' || ch.role === 'pre') item.qBridgeDone = true;
+      memPut('sz-ov', songKey(item.parsed.base || []), item.ov);
+      item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov);
+      renderItem(item); updateQBanner();
     });
   });
 }
@@ -2259,7 +2364,7 @@ async function addToBatch(entries) {           // entries: [{ name, driveId?, lo
       if (!/\.pptx$/i.test(item.name)) throw new Error('потрібен файл .pptx (старий .ppt спершу збережіть як .pptx)');
       item.parsed = await parsePptx(await item.load());
       if (!item.parsed.length) throw new Error('немає слайдів');
-      item.result = await buildSlides(item.parsed, baseName(item.name));
+      item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov);
       item.state = 'ready';
     } catch (e) {
       item.state = 'error'; item.error = (e && e.message) || String(e);
@@ -2282,7 +2387,7 @@ async function rebuildBatch() {               // після зміни нала�
   for (var i = 0; i < batch.length; i++) {
     var item = batch[i];
     if (item.state !== 'ready' || !item.parsed) continue;
-    item.result = await buildSlides(item.parsed, baseName(item.name));
+    item.result = await buildSlides(item.parsed, baseName(item.name), null, item.ov);
     renderItem(item);
   }
 }
@@ -2655,6 +2760,17 @@ function setupKeyAndInstall() {
   });
 })();
 </script>
+<div id="slideSheet" class="qsheet sheet-bottom" hidden role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+  <div class="qcard">
+    <div class="qtop"><span></span><b id="ssTitle">Слайд</b><button type="button" class="qlink" id="ssDone">Готово</button></div>
+    <div id="ssPreview" class="qpreview"></div>
+    <div class="ss-label">Що це за частина</div>
+    <div class="seg4" id="ssRole"></div>
+    <div class="ss-label">Позначка повтору в кутку слайда</div>
+    <div class="seg4" id="ssRep"></div>
+    <button type="button" class="qbtn out danger" id="ssDel">Видалити слайд</button>
+  </div>
+</div>
 <div id="qSheet" class="qsheet" hidden role="dialog" aria-modal="true" aria-labelledby="qTitle">
   <div class="qcard">
     <div class="qtop"><button type="button" class="qlink" id="qClose" aria-label="Закрити">✕</button><span id="qCount"></span><button type="button" class="qlink" id="qSkip">Пропустити</button></div>
