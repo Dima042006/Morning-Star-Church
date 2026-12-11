@@ -2950,7 +2950,7 @@ function setupKeyAndInstall() {
   } catch (e) {
     var msg = (e && e.message) || String(e);
     setup = cachedSetup || { photos: {}, folderUrl: '' };     // без Drive перегляд і скачування все одно працюють
-    if (/ключ/i.test(msg)) { try { localStorage.removeItem('apiKey'); } catch (e3) {} status('Ключ доступу не підійшов — працюю без Drive: файл можна скачати'); }
+    if (/ключ/i.test(msg)) status('Сервер не прийняв ключ (' + msg.replace(/</g, '&lt;').slice(0, 80) + ') — працюю без Drive: файл можна скачати');
     else status(cachedSetup ? 'Без інтернету: перегляд працює, зберегти можна буде пізніше' : 'Google Drive недоступний — працюю без нього: файл можна скачати');
   }
   prefetch();
