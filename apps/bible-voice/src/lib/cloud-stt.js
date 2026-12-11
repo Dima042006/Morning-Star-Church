@@ -32,10 +32,21 @@ async function gladiaUrl(key) {
 
 /* ---------- Deepgram: одразу WebSocket, ключ передається через Sec-WebSocket-Protocol ---------- */
 // language=uk: російські слова суржику записуються українськими літерами — так наш пошук віршів їх і розуміє
-const DEEPGRAM_URL = 'wss://api.deepgram.com/v1/listen?' + new URLSearchParams({
+const DG_PARAMS = {
   model: 'nova-3', language: 'uk', encoding: 'linear16', sample_rate: String(RATE), channels: '1',
   interim_results: 'true', punctuate: 'true', endpointing: '300',   // без smart_format: він зливає «один шість» у «16»
-});
+};
+// Keyterm prompting (Nova-3): слова, які Deepgram має чути особливо уважно —
+// інакше «розділі» стає «руселі», «Якова» — «як і», «віршеві» — «мишеві»
+const DG_KEYTERMS = ['розділ', 'розділі', 'вірш', 'віршеві', 'послання', 'Євангеліє', 'Коринтян', 'Якова', 'Римлян', 'Галатів',
+  'Ефесян', 'Филип\'ян', 'Колоссян', 'Солунян', 'Тимофія', 'Євреїв', 'Петра', 'Івана', 'Матвія', 'Марка', 'Луки', 'Буття',
+  'Ісаї', 'Єремії', 'Псалом', 'Приповістей', 'Об\'явлення', 'Дії апостолів', 'Йова', 'Даниїла', 'Тита', 'Юди', 'Екклезіяста'];
+const dgUrl = (withTerms) => {
+  const q = new URLSearchParams(DG_PARAMS);
+  if (withTerms) DG_KEYTERMS.forEach((t) => q.append('keyterm', t));
+  return 'wss://api.deepgram.com/v1/listen?' + q;
+};
+const noTerms = () => { try { return localStorage.getItem('bv-dg-noterms') === '1'; } catch { return false; } };
 
 export class CloudRecognition {
   constructor(engine) {
@@ -66,7 +77,7 @@ export class CloudRecognition {
       .catch((e) => { throw Object.assign(e, { code: 'audio-capture' }); });
     if (this._stopped) return this._cleanup();
     this.onaudiostart?.();
-    if (this.engine === 'deepgram') this._open(DEEPGRAM_URL, ['token', key]);
+    if (this.engine === 'deepgram') this._open(dgUrl(!noTerms()), ['token', key]);
     else this._open(await gladiaUrl(key));
     if (this._stopped) return this._cleanup();
     // мікрофон → 16 кГц, 16 біт → WebSocket
@@ -87,7 +98,11 @@ export class CloudRecognition {
   _open(url, protocols, retry = 0) {
     const ws = (this._ws = protocols ? new WebSocket(url, protocols) : new WebSocket(url));
     let opened = false;
-    ws.onopen = () => { opened = true; };
+    ws.onopen = () => {
+      opened = true;
+      // без ключових слів з'єдналось, а з ними — ні: отже, справа в них, а не в ключі
+      if (this._termFallback) { this._termFallback = false; try { localStorage.setItem('bv-dg-noterms', '1'); } catch {} }
+    };
     ws.onmessage = (m) => {
       let msg; try { msg = JSON.parse(m.data); } catch { return; }
       if (this.engine === 'deepgram') {
@@ -104,6 +119,11 @@ export class CloudRecognition {
       if (this._stopped) return;
       // Deepgram закриває з'єднання ще до відкриття, якщо ключ не підійшов
       if (this.engine === 'deepgram' && !opened) {
+        // якщо Deepgram не прийняв список ключових слів — пробуємо без нього (і запам'ятовуємо)
+        if (url.includes('keyterm=') && retry === 0) {
+          this._termFallback = true;
+          this._open(dgUrl(false), protocols, 1); return;
+        }
         this._fail(err(`Deepgram не прийняв ключ або немає зв'язку (код ${e.code}) — перевірте ключ у налаштуваннях`));
         return;
       }
