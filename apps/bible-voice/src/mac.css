@@ -217,3 +217,31 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .gl-key{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2,#ccc);background:var(--paper,#fff);color:inherit;width:220px}
 /* «Поруч»: рядок у попередньому перегляді (один клік) */
 .around-row.pv,html[data-theme] .around-row.pv{box-shadow:inset 3px 0 #0a84ff;background:rgba(10,132,255,.12)}
+
+/* ---- Програма віршів ---- */
+.pv-actions{display:flex;gap:8px;align-items:stretch}
+.pv-actions .publish{flex:1}
+.pv-actions .add-prog{margin-top:12px;white-space:nowrap}
+.program{margin-top:22px;border:1px solid var(--line,#e7e1dc);border-radius:10px;overflow:hidden}
+.program-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#e7e1dc)}
+.program-head h3{margin:0;font-size:14px;font-weight:600;flex:1}
+.program-head h3 span{color:var(--muted,#999);font-weight:500;margin-left:4px}
+.program-head .ghost{background:none;border:0;color:var(--muted,#999);font-size:12px;padding:6px}
+.program-add{display:flex;gap:6px;padding:10px 12px}
+.program-add input{flex:1;min-width:0;border:1px solid var(--line2,#ddd);border-radius:8px;padding:8px 10px;font-size:13px;background:transparent;color:inherit}
+.program-msg{padding:0 12px 8px;font-size:12px;color:#c0392b}
+.program-list{list-style:none;margin:0;padding:0;max-height:34vh;overflow-y:auto}
+.program-row{display:flex;align-items:center;border-top:1px solid var(--line,#eee)}
+.program-main{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;background:none;border:0;padding:9px 12px;color:inherit}
+.program-main i{font-style:normal;color:var(--muted,#999);font-size:11px;width:16px;flex:none}
+.program-main b{font-size:13px;white-space:nowrap}
+.program-main span{font-size:12px;color:var(--muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.program-main:hover{background:var(--paper2,#f6f6f6)}
+.program-row.on{box-shadow:inset 3px 0 #0a84ff;background:rgba(10,132,255,.08)}
+.program-row.live{box-shadow:inset 3px 0 #ff3b30;background:rgba(255,59,48,.08)}
+.program-tools{display:flex;gap:2px;padding-right:8px;flex:none}
+.program-tools button{background:none;border:0;color:var(--muted,#999);padding:4px 6px;font-size:12px;border-radius:6px}
+.program-tools button:hover:not(:disabled){background:var(--paper2,#eee);color:inherit}
+.program-empty{padding:4px 12px 14px;font-size:12px;line-height:1.6;color:var(--muted,#999)}
+
+.preview-panel.manual .live-section,.program + .live-section{margin-top:22px}

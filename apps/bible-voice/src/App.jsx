@@ -341,6 +341,37 @@ export default function App() {
   const liveRef = useRef(null);
   liveRef.current = live;
 
+  /* ---- Програма: вірші, підготовлені заздалегідь ---- */
+  const [program, setProgram] = useState(() => getStore('bv-program', []));
+  const [progInput, setProgInput] = useState('');
+  const [progMsg, setProgMsg] = useState('');
+  const saveProgram = (p) => { setProgram(p); localStorage.setItem('bv-program', JSON.stringify(p)); };
+  const progItem = (v) => ({ book: v.book, chapter: v.chapter, verse: v.verse, verseEnd: v.verseEnd || null, label: v.label });
+  const addToProgram = (v) => {
+    if (!v) return;
+    if (program.some((x) => x.label === v.label)) { setProgMsg(v.label + ' вже є в програмі'); return; }
+    saveProgram([...program, progItem(v)]); setProgMsg('');
+  };
+  const addProgramText = (text) => {
+    if (!bible || !text.trim()) return;
+    const parts = text.split(/\s*;\s*|\n+|,\s+(?=[1-3]?\s*[а-яіїєґa-z])/i).filter((x) => x.trim());
+    const added = [], bad = [];
+    for (const part of parts) {
+      const r = manualReference(part, bible) || findReferences(part, bible)[0];
+      if (!r) { bad.push(part.trim()); continue; }
+      const v = toVerse(bible, r);
+      if (!program.some((x) => x.label === v.label) && !added.some((x) => x.label === v.label)) added.push(progItem(v));
+    }
+    if (added.length) saveProgram([...program, ...added]);
+    setProgMsg(bad.length ? 'Не зрозумів: ' + bad.join(', ') : added.length ? '' : 'Ці вірші вже є в програмі');
+    if (!bad.length) setProgInput('');
+  };
+  const moveProgram = (i, d) => {
+    const j = i + d; if (j < 0 || j >= program.length) return;
+    const p = program.slice(); [p[i], p[j]] = [p[j], p[i]]; saveProgram(p);
+  };
+  const programVerse = (x) => toVerse(bible, { ...x, confidence: 1 });
+
   useEffect(() => {
     channel.current = new BroadcastChannel(LIVE_KEY);
     loadBible('./ogienko.json')
@@ -830,14 +861,47 @@ export default function App() {
               </section>
 
               <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
-                {mode !== 'manual' ? <>
+                <>
                 <div className="panel-head"><div><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
                 <div className="verse-card">
                   {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{inTr(preview).text}»</blockquote></>
-                    : <div className="verse-placeholder">Оберіть вірш із результатів, щоб побачити його тут.</div>}
+                    : <div className="verse-placeholder">{mode === 'manual' ? 'Оберіть вірш зліва — він з’явиться тут перед показом.' : 'Оберіть вірш із результатів, щоб побачити його тут.'}</div>}
                 </div>
-                <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
-                </> : null}
+                <div className="pv-actions">
+                  <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
+                  <button className="outline add-prog" disabled={!preview} onClick={() => addToProgram(preview)} title="Додати цей вірш у програму служіння">+ У програму</button>
+                </div>
+                </>
+                {bible ? <div className="program">
+                  <div className="program-head"><h3>Програма <span>{program.length || ''}</span></h3>
+                    {program.length ? <>
+                      <button className="outline small" onClick={() => {
+                        const i = program.findIndex((x) => live && x.label === live.label);
+                        const nx = program[i + 1] || (i < 0 ? program[0] : null);
+                        if (nx) { const v = programVerse(nx); setPreview(v); publish(v); }
+                      }} title="Показати наступний вірш програми">▶ Наступний</button>
+                      <button className="ghost small" onClick={() => { if (confirm('Очистити програму?')) saveProgram([]); }}>Очистити</button></> : null}
+                  </div>
+                  <form className="program-add" onSubmit={(e) => { e.preventDefault(); addProgramText(progInput); }}>
+                    <input value={progInput} onChange={(e) => setProgInput(e.target.value)} placeholder="Додати: ів 3 16; рим 8 28; пс 23" />
+                    <button className="outline small" disabled={!progInput.trim()}>Додати</button>
+                  </form>
+                  {progMsg ? <div className="program-msg">{progMsg}</div> : null}
+                  {program.length ? <ol className="program-list">
+                    {program.map((x, i) => {
+                      const v = programVerse(x);
+                      const cls = (live && live.label === x.label ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
+                      return <li key={x.label} className={'program-row' + cls}>
+                        <button className="program-main" onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — у LIVE">
+                          <i>{i + 1}</i><b>{x.label}</b><span>{v.text}</span></button>
+                        <span className="program-tools">
+                          <button onClick={() => moveProgram(i, -1)} disabled={!i} aria-label="Вище">↑</button>
+                          <button onClick={() => moveProgram(i, 1)} disabled={i === program.length - 1} aria-label="Нижче">↓</button>
+                          <button onClick={() => saveProgram(program.filter((_, k) => k !== i))} aria-label="Прибрати">✕</button>
+                        </span></li>;
+                    })}
+                  </ol> : <div className="program-empty">Підготуйте вірші заздалегідь: впишіть місця вище або оберіть вірш і натисніть «+ У програму». Під час служіння — «▶ Наступний».</div>}
+                </div> : null}
                 <div className="live-section">
                   <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
                   {trHint ? <div className="tr-hint">Схоже, читає з перекладу <b>{trName(trHint)}</b>
