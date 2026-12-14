@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
 import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned } from './lib/parser.js';
@@ -677,16 +677,30 @@ export default function App() {
     setPreview(n);
     if (liveRef.current) publish(n);
   };
-  // сусідні вірші: 5 до і 5 після того, що в ефірі (або в перегляді)
-  const around = (() => {
+  // сусідні вірші: увесь попередній розділ, поточний і наступний (навколо того, що в ефірі, або в перегляді)
+  const aroundCur = live || preview;
+  const around = useMemo(() => {
     // список тримається навколо того, що в ефірі, — щоб від одного кліку (перегляд) рядки не стрибали
-    const cur = live || preview;
+    const cur = aroundCur;
     if (!bible || !cur) return [];
-    const before = [], after = [];
-    for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, -1)); i++) before.unshift(v);
-    for (let i = 0, v = cur; i < 5 && (v = stepVerse(bible, v, 1)); i++) after.push(v);
-    return [...before, { ...cur, current: true }, ...after].map((v) => ({ ...inTr(v), current: v.current }));
-  })();
+    const { book } = cur, out = [];
+    for (const c of [cur.chapter - 1, cur.chapter, cur.chapter + 1]) {
+      if (c < 1 || c > bible.chapterCount(book)) continue;
+      for (let v = 1; v <= bible.verseCount(book, c); v++) {
+        const chStart = v === 1 ? c : null;
+        if (c === cur.chapter && v === cur.verse) { out.push({ ...inTr(cur), current: true, chStart }); continue; }
+        if (c === cur.chapter && cur.verseEnd && v > cur.verse && v <= cur.verseEnd) continue;
+        out.push({ ...inTr(toVerse(bible, { book, chapter: c, verse: v, confidence: 1 })), chStart });
+      }
+    }
+    return out;
+  }, [bible, aroundCur?.label, aroundCur?.book, activeTr, trs]);
+  // поточний вірш — посередині списку, коли змінюється те, що в ефірі
+  const aroundBox = useRef(null);
+  useEffect(() => {
+    const box = aroundBox.current, el = box?.querySelector('.around-row.current');
+    if (box && el) box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
+  }, [live?.label, around.length]);
   const openLive = async () => setStatus(await openOnProjector());
   const openLower = async () => setStatus(await openOnProjector('lower'));
   const [screens, setScreens] = useState(null);
@@ -909,11 +923,14 @@ export default function App() {
                   <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : null}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · подвійний клік — показати</> : <>Поруч · клік — перегляд · <b>подвійний — у LIVE</b></>}</div>
-                    {around.map((v) => (
-                      <button key={v.label} className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '') + (!v.current && preview && v.label === preview.label ? ' pv' : '')}
+                    <div className="around-list" ref={aroundBox}>
+                    {around.map((v) => (<React.Fragment key={v.label}>
+                      {v.chStart ? <div className="around-ch">Розділ {v.chStart}</div> : null}
+                      <button className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '') + (!v.current && preview && v.label === preview.label ? ' pv' : '')}
                         onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title={v.text}>
                         <b>{v.label.replace(/^.* (?=\d+:\d+$)/, '')}</b><span>{v.text}</span>
-                      </button>))}
+                      </button></React.Fragment>))}
+                    </div>
                   </div> : null}
                   <div className="live-controls">
                     {mode !== 'manual' ? <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button> : null}
