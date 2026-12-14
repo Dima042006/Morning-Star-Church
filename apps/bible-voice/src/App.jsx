@@ -204,7 +204,20 @@ export function Output() {
 const EXTRA_TRANSLATIONS = false;
 
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
+/** Адмін-режим: ?admin — увімкнути (запам'ятовується), ?admin=0 — вимкнути. Без нього — лише ручний пошук. */
+function readAdmin() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('admin')) {
+      if (q.get('admin') === '0') localStorage.removeItem('bv-admin'); else localStorage.setItem('bv-admin', '1');
+      q.delete('admin'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    }
+    return localStorage.getItem('bv-admin') === '1';
+  } catch { return false; }
+}
+
 export default function App() {
+  const [admin] = useState(readAdmin);
   const [bible, setBible] = useState(null);
   // рушій розпізнавання: вбудований у Chrome (безкоштовно) або Gladia (точніше на швидкій мові й суржику)
   const [engine, setEngineState] = useState(getEngine);
@@ -227,7 +240,8 @@ export default function App() {
   const [theme, setThemeState] = useState(getTheme);
   const chooseTheme = (t) => { setThemeState(t); saveTheme(t); };
   // режим пошуку: голос або ручний вибір книга → розділ → вірш
-  const [mode, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
+  const [modeSaved, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
+  const mode = admin ? modeSaved : 'manual';
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
   const [pick, setPick] = useState({ book: 0, chapter: 1 });
   const recognition = useRef(null);
@@ -567,7 +581,7 @@ export default function App() {
   // у режимі спікера слухання вмикається саме, щойно завантажилась Біблія
   const autoStarted = useRef(false);
   useEffect(() => {
-    if ((speakerMode || followMode) && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
+    if (admin && (speakerMode || followMode) && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
   });
   // Проповідник читає текст Біблії — знаходимо вірш за самими словами, як би (і чи) не назвали місце.
   const readingCheck = (interim) => {
@@ -667,7 +681,7 @@ export default function App() {
       const ok = runKey(e.code);
       if (ok) e.preventDefault();
       if (ok || !/^(Key|Digit|Shift|Control|Alt|Meta|Tab|CapsLock)/.test(e.code))
-        setStatus('Кнопка ' + e.code + (ok ? ' — виконано' : ' — не призначена (⚙ → Кнопки)'));
+        if (admin) setStatus('Кнопка ' + e.code + (ok ? ' — виконано' : ' — не призначена (⚙ → Кнопки)'));
     };
     const speakerNext = () => {
       if (!listeningRef.current) start();
@@ -676,8 +690,8 @@ export default function App() {
       else if (l) step(1);                                   // уже показаний — наступний вірш
     };
     const runKey = (code) => {
-      const sp = speakerRef.current;
-      const acts = { start, stop, publish: () => publish(previewRef.current), clear,
+      const sp = admin && speakerRef.current;
+      const acts = { ...(admin ? { start, stop } : {}), publish: () => publish(previewRef.current), clear,
         next: sp ? speakerNext : () => step(1), prev: sp ? () => { clear(); stop(); } : () => step(-1) };
       const name = Object.keys(keys).find((k) => keys[k] === code) || (!Object.values(keys).includes(code) && ARROWS[code]);
       if (!name || !acts[name]) return false;
@@ -697,34 +711,35 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="top-status"><span className="top-dot" /> {bible ? 'Біблія завантажена' : 'Завантаження…'}
-            {followMode ? <span className="speaker-chip follow-chip" title="Коли проповідник читає наступний вірш, він сам з’являється на екрані">● Стежу за читанням</span> : null}
-            {speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
+            {admin ? <span className="speaker-chip admin-chip" title="Адмін-режим: голос, камера, налаштування">Адмін</span> : null}
+            {admin && followMode ? <span className="speaker-chip follow-chip" title="Коли проповідник читає наступний вірш, він сам з’являється на екрані">● Стежу за читанням</span> : null}
+            {admin && speakerMode ? <span className="speaker-chip" title="«Вперед» на презентері — показати вірш, «назад» — прибрати і перестати слухати">● Режим спікера</span> : null}
           </div>
           <div className="top-actions">
-            {EXTRA_TRANSLATIONS && preachers.length ? <select className="preacher-pick" value={preacher} onChange={(e) => pickPreacher(e.target.value)} title="Хто проповідує — від цього залежить переклад на екрані">
+            {admin && EXTRA_TRANSLATIONS && preachers.length ? <select className="preacher-pick" value={preacher} onChange={(e) => pickPreacher(e.target.value)} title="Хто проповідує — від цього залежить переклад на екрані">
               <option value="">Проповідник: —  (Огієнко)</option>
               {preachers.map((p) => <option key={p.id} value={p.id}>{p.name} · {trName(p.tr)}</option>)}
             </select> : null}
             <button className="outline small" onClick={openLive}>▣ На проєктор</button>
-            <button className="outline small" onClick={openLower} title="Вірш плашкою внизу на зеленому фоні — для накладання на камеру спікера (ATEM → Chroma Key)">▭ На камеру</button>
+            {admin ? <><button className="outline small" onClick={openLower} title="Вірш плашкою внизу на зеленому фоні — для накладання на камеру спікера (ATEM → Chroma Key)">▭ На камеру</button>
             <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
-              title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></div>
+              title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></> : null}</div>
         </header>
 
         <div className="content">
-          {tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
+          {admin && tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
 
-          {tab === 'search' ? (
+          {tab === 'search' || !admin ? (
             <div className="workspace wide">
               <section className="panel search-panel">
-                <div className="mode-tabs">
+                {admin ? <div className="mode-tabs">
                   <button className={mode === 'voice' ? 'on' : ''} onClick={() => switchMode('voice')}>◉ Голос</button>
                   <button className={mode === 'manual' ? 'on' : ''} onClick={() => {
                     const cur = preview || live;
                     if (cur) setPick({ book: cur.book, chapter: cur.chapter });
                     switchMode('manual');
                   }}>☰ Вручну</button>
-                </div>
+                </div> : null}
                 {mode === 'manual' ? (bible ? (
                   <div className="picker" ref={(el) => { if (el && !el.dataset.done) { el.dataset.done = 1; setTimeout(() => el.querySelectorAll('.books .on, .chapters .on, .verses .on').forEach((x) => x.scrollIntoView({ block: 'center' })), 0); } }}>
                     <div className="pick-col books">
@@ -845,6 +860,9 @@ export default function App() {
             </div>
           ) : (
             <div className="settings-grid">
+              <section className="panel"><h2>Адмін-режим</h2>
+                <p className="settings-copy">Звичайні користувачі бачать лише ручний пошук і «На проєктор». Голос, «На камеру» й налаштування — тільки тут. Увімкнути на іншому комп’ютері: додайте <code>?admin</code> до адреси.</p>
+                <button className="outline" onClick={() => { localStorage.removeItem('bv-admin'); location.reload(); }}>Вийти з адмін-режиму</button></section>
               <section className="panel"><h2>Кнопки</h2>
                 <p className="settings-copy">Натисніть «Призначити», потім потрібну кнопку на пульті чи клавіатурі.</p>
                 {Object.keys(KEY_LABELS).map((k) => (
@@ -944,7 +962,7 @@ export default function App() {
             </div>
           )}
         </div>
-        <div className="status-bar" title={status}>↗ {status}{ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
+        <div className="status-bar" title={status}>↗ {status}{admin && ai.enabled && ai.key ? <span className="ai-state"> · ШІ {aiState === 'думає' ? 'думає…' : aiState ? '— ' + aiState : 'на підхваті'}</span> : null}</div>
       </main>
     </div>
   );
