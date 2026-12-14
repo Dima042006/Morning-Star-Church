@@ -248,3 +248,9 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 
 .around-list{max-height:42vh;overflow-y:auto;position:relative}
 .around-ch{position:sticky;top:0;z-index:1;padding:5px 12px;font-size:11px;font-weight:600;color:var(--muted,#999);background:var(--paper,#fff);border-bottom:1px solid var(--line,#eee)}
+
+.prog-btns{display:inline-flex;gap:4px}
+.prog-btns .on{background:var(--accent,#0a84ff);color:#fff;border-color:transparent}
+.prog-overlay{position:fixed;inset:0;z-index:50}
+.prog-pop{position:fixed;top:58px;right:20px;width:min(440px,calc(100vw - 40px));margin:0;background:var(--paper,#fff);box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:51}
+.prog-pop .program-list{max-height:55vh}

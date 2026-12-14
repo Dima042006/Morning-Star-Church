@@ -371,6 +371,12 @@ export default function App() {
     const p = program.slice(); [p[i], p[j]] = [p[j], p[i]]; saveProgram(p);
   };
   const programVerse = (x) => toVerse(bible, { ...x, confidence: 1 });
+  const [progOpen, setProgOpen] = useState(false);
+  const programNext = () => {
+    const i = program.findIndex((x) => live && x.label === live.label);
+    const nx = program[i + 1] || (i < 0 ? program[0] : null);
+    if (nx) { const v = programVerse(nx); setPreview(v); publish(v); }
+  };
 
   useEffect(() => {
     channel.current = new BroadcastChannel(LIVE_KEY);
@@ -765,11 +771,44 @@ export default function App() {
               <option value="">Проповідник: —  (Огієнко)</option>
               {preachers.map((p) => <option key={p.id} value={p.id}>{p.name} · {trName(p.tr)}</option>)}
             </select> : null}
+            <span className="prog-btns">
+              <button className={'outline small' + (progOpen ? ' on' : '')} onClick={() => setProgOpen(!progOpen)} title="Вірші, підготовлені заздалегідь">☰ Програма{program.length ? ' · ' + program.length : ''}</button>
+              {program.length ? <button className="outline small" onClick={programNext} title="Наступний вірш програми — в LIVE">▶</button> : null}
+            </span>
             <button className="outline small" onClick={openLive}>▣ На проєктор</button>
             {admin ? <><button className="outline small" onClick={openLower} title="Вірш плашкою внизу на зеленому фоні — для накладання на камеру спікера (ATEM → Chroma Key)">▭ На камеру</button>
             <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
               title={tab === 'settings' ? 'Назад до пошуку' : 'Пульт і налаштування'} aria-label="Налаштування">⚙</button></> : null}</div>
         </header>
+        {progOpen && bible ? <div className="prog-overlay" onClick={() => setProgOpen(false)}>
+                <div className="program prog-pop" onClick={(e) => e.stopPropagation()}>
+                  <div className="program-head"><h3>Програма <span>{program.length || ''}</span></h3>
+                    {program.length ? <>
+                      <button className="outline small" onClick={programNext} title="Показати наступний вірш програми">▶ Наступний</button>
+                      <button className="ghost small" onClick={() => { if (confirm('Очистити програму?')) saveProgram([]); }}>Очистити</button></> : null}
+                    <button className="ghost small" onClick={() => setProgOpen(false)} aria-label="Закрити">✕</button>
+                  </div>
+                  <form className="program-add" onSubmit={(e) => { e.preventDefault(); addProgramText(progInput); }}>
+                    <input value={progInput} onChange={(e) => setProgInput(e.target.value)} placeholder="Додати: ів 3 16; рим 8 28; пс 23" />
+                    <button className="outline small" disabled={!progInput.trim()}>Додати</button>
+                  </form>
+                  {progMsg ? <div className="program-msg">{progMsg}</div> : null}
+                  {program.length ? <ol className="program-list">
+                    {program.map((x, i) => {
+                      const v = programVerse(x);
+                      const cls = (live && live.label === x.label ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
+                      return <li key={x.label} className={'program-row' + cls}>
+                        <button className="program-main" onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — у LIVE">
+                          <i>{i + 1}</i><b>{x.label}</b><span>{v.text}</span></button>
+                        <span className="program-tools">
+                          <button onClick={() => moveProgram(i, -1)} disabled={!i} aria-label="Вище">↑</button>
+                          <button onClick={() => moveProgram(i, 1)} disabled={i === program.length - 1} aria-label="Нижче">↓</button>
+                          <button onClick={() => saveProgram(program.filter((_, k) => k !== i))} aria-label="Прибрати">✕</button>
+                        </span></li>;
+                    })}
+                  </ol> : null}
+                </div>
+        </div> : null}
 
         <div className="content">
           {admin && tab === 'settings' ? <button className="back-link" onClick={() => setTab('search')}>← Назад до пошуку</button> : null}
@@ -886,36 +925,7 @@ export default function App() {
                   <button className="outline add-prog" disabled={!preview} onClick={() => addToProgram(preview)} title="Додати цей вірш у програму служіння">+ У програму</button>
                 </div>
                 </>
-                {bible ? <div className="program">
-                  <div className="program-head"><h3>Програма <span>{program.length || ''}</span></h3>
-                    {program.length ? <>
-                      <button className="outline small" onClick={() => {
-                        const i = program.findIndex((x) => live && x.label === live.label);
-                        const nx = program[i + 1] || (i < 0 ? program[0] : null);
-                        if (nx) { const v = programVerse(nx); setPreview(v); publish(v); }
-                      }} title="Показати наступний вірш програми">▶ Наступний</button>
-                      <button className="ghost small" onClick={() => { if (confirm('Очистити програму?')) saveProgram([]); }}>Очистити</button></> : null}
-                  </div>
-                  <form className="program-add" onSubmit={(e) => { e.preventDefault(); addProgramText(progInput); }}>
-                    <input value={progInput} onChange={(e) => setProgInput(e.target.value)} placeholder="Додати: ів 3 16; рим 8 28; пс 23" />
-                    <button className="outline small" disabled={!progInput.trim()}>Додати</button>
-                  </form>
-                  {progMsg ? <div className="program-msg">{progMsg}</div> : null}
-                  {program.length ? <ol className="program-list">
-                    {program.map((x, i) => {
-                      const v = programVerse(x);
-                      const cls = (live && live.label === x.label ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
-                      return <li key={x.label} className={'program-row' + cls}>
-                        <button className="program-main" onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — у LIVE">
-                          <i>{i + 1}</i><b>{x.label}</b><span>{v.text}</span></button>
-                        <span className="program-tools">
-                          <button onClick={() => moveProgram(i, -1)} disabled={!i} aria-label="Вище">↑</button>
-                          <button onClick={() => moveProgram(i, 1)} disabled={i === program.length - 1} aria-label="Нижче">↓</button>
-                          <button onClick={() => saveProgram(program.filter((_, k) => k !== i))} aria-label="Прибрати">✕</button>
-                        </span></li>;
-                    })}
-                  </ol> : null}
-                </div> : null}
+
                 <div className="live-section">
                   <div className="panel-head"><div><h2>Зараз в ефірі</h2></div></div>
                   {trHint ? <div className="tr-hint">Схоже, читає з перекладу <b>{trName(trHint)}</b>
