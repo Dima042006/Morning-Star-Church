@@ -793,7 +793,7 @@ export default function App() {
                       })}
                     </div>
                   </div>) : <div className="empty-results">Завантажую Біблію…</div>) : null}
-                {mode === 'manual' ? <div className="pick-hint">Один клік — у перегляд · Подвійний клік — одразу в LIVE</div> : null}
+                
                 {mode === 'voice' ? <div className="voice">
                   {/* рядок слухання: одна велика кнопка + стан мікрофона */}
                   <div className={'listen-bar' + (listening ? ' on' : '')}>
@@ -862,10 +862,10 @@ export default function App() {
 
               <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
                 <>
-                <div className="panel-head"><div><h2>Попередній перегляд</h2></div><span className="pill neutral">PREVIEW</span></div>
+                <div className="panel-head"><div><h2>Попередній перегляд</h2></div></div>
                 <div className="verse-card">
                   {preview ? <><div className="verse-reference">{preview.label}</div><blockquote>«{inTr(preview).text}»</blockquote></>
-                    : <div className="verse-placeholder">{mode === 'manual' ? 'Оберіть вірш зліва — він з’явиться тут перед показом.' : 'Оберіть вірш із результатів, щоб побачити його тут.'}</div>}
+                    : null}
                 </div>
                 <div className="pv-actions">
                   <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
@@ -900,13 +900,13 @@ export default function App() {
                           <button onClick={() => saveProgram(program.filter((_, k) => k !== i))} aria-label="Прибрати">✕</button>
                         </span></li>;
                     })}
-                  </ol> : <div className="program-empty">Підготуйте вірші заздалегідь: впишіть місця вище або оберіть вірш і натисніть «+ У програму». Під час служіння — «▶ Наступний».</div>}
+                  </ol> : null}
                 </div> : null}
                 <div className="live-section">
-                  <div className="panel-head"><div><h2>Зараз в ефірі</h2></div><span className="live-dot">● LIVE</span></div>
+                  <div className="panel-head"><div><h2>Зараз в ефірі</h2></div></div>
                   {trHint ? <div className="tr-hint">Схоже, читає з перекладу <b>{trName(trHint)}</b>
                     <button onClick={() => setTrFor(trHint)}>Перемкнути</button><button className="ghost" onClick={() => { trIgnore.current = trHint; setTrHint(null); }}>Ні</button></div> : null}
-                  <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : <span>На екрані поки немає вірша</span>}</div>
+                  <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : null}</div>
                   {around.length && mode !== 'manual' ? <div className="around">
                     <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · подвійний клік — показати</> : <>Поруч · клік — перегляд · <b>подвійний — у LIVE</b></>}</div>
                     {around.map((v) => (
