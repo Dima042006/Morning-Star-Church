@@ -918,6 +918,8 @@ export default function App() {
                   <input key={engine} type="password" className="gl-key" placeholder="вставте ключ" defaultValue={cloudKeys[engine]}
                     onChange={(e) => { setCloudKey(engine, e.target.value); setCloudKeys((k) => ({ ...k, [engine]: e.target.value.trim() })); }} /></label> : null}
                 {engine !== 'chrome' && !cloudKeys[engine] ? <p className="hint">Без ключа слухатиму через Chrome.</p> : null}
+                {engine === 'deepgram' ? <label className="key-line"><div><b>Ключові слова (експеримент)</b><small>Підказує Deepgram назви книг, «розділ», «вірш». Може погіршити розпізнавання — за замовчуванням вимкнено</small></div>
+                  <input type="checkbox" defaultChecked={localStorage.getItem('bv-dg-terms') === '1'} onChange={(e) => { localStorage.setItem('bv-dg-terms', e.target.checked ? '1' : '0'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }} /></label> : null}
               </section>
               <section className="panel"><h2>Презентер на кафедрі</h2>
                 <p className="settings-copy">Спікер сам керує віршами бездротовим презентером. Слухання вмикається саме, щойно відкрилась сторінка.</p>

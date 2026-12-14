@@ -46,7 +46,8 @@ const dgUrl = (withTerms) => {
   if (withTerms) DG_KEYTERMS.forEach((t) => q.append('keyterm', t));
   return 'wss://api.deepgram.com/v1/listen?' + q;
 };
-const noTerms = () => { try { return localStorage.getItem('bv-dg-noterms') === '1'; } catch { return false; } };
+// ключові слова — лише якщо їх явно увімкнули в налаштуваннях (за замовчуванням вимкнено: на українській вони заважали)
+const noTerms = () => { try { return localStorage.getItem('bv-dg-terms') !== '1'; } catch { return true; } };
 
 export class CloudRecognition {
   constructor(engine) {
