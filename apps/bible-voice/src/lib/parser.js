@@ -353,21 +353,24 @@ const KNIGA = new Set(['книга', 'книги', 'книзі', 'книгу', '
 export function booksMentioned(text) {
   const tokens = tokenize(text);
   const tw = tokens.map((t) => t.word);
-  const found = [];
+  const found = [], maybe = [];
   for (let i = 0; i < tw.length; i++) {
     const hit = bookAt(tw, i);
     if (!hit) continue;
     let book = hit.book;
     if (hit.numbered) { const nb = numberBefore(tokens, i); book = resolveNumbered(hit.numbered, nb ? nb.n : 0, hit.word); }
     if (book == null) continue;
+    // «буття», «дії», «вихід» — теж книги; але без «книга …»/розділу поруч вони лише запасний варіант,
+    // після книг, названих напевно (бо «наше буття», «вихід є» трапляються в мові)
+    let sure = true;
     if (BOOKS[book].weak) {
       const near = tw.slice(i + hit.len, i + hit.len + 4);
-      if (!KNIGA.has(tw[i - 1]) && !near.some((w) => CHAPTER_WORD.test(w))) continue;
+      sure = KNIGA.has(tw[i - 1]) || near.some((w) => CHAPTER_WORD.test(w) || /^\d/.test(w));
     }
-    const k = found.indexOf(book); if (k >= 0) found.splice(k, 1);
-    found.unshift(book);
+    for (const list of [found, maybe]) { const k = list.indexOf(book); if (k >= 0) list.splice(k, 1); }
+    (sure ? found : maybe).unshift(book);
   }
-  return found;
+  return found.concat(maybe.filter((b) => !found.includes(b)));
 }
 export function lastBookMentioned(text) { return booksMentioned(text)[0] ?? null; }
 
