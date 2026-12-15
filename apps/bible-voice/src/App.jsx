@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
 import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned, contextBook } from './lib/parser.js';
@@ -698,12 +698,27 @@ export default function App() {
     }
     return out;
   }, [bible, aroundCur?.label, aroundCur?.book, activeTr, trs]);
-  // поточний вірш — посередині списку, коли змінюється те, що в ефірі
+  // список не стрибає: після кліку рядок лишається там, де був під мишкою;
+  // прокручуємо лише якщо вірш в ефірі опинився поза видимою частиною (напр., знайдений голосом)
   const aroundBox = useRef(null);
-  useEffect(() => {
-    const box = aroundBox.current, el = box?.querySelector('.around-row.current');
-    if (box && el) box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
-  }, [live?.label, around.length]);
+  const aroundAnchor = useRef(null);
+  const anchorRow = (e, label) => {
+    const box = aroundBox.current; if (!box) return;
+    aroundAnchor.current = { label, offset: e.currentTarget.offsetTop - box.scrollTop };
+  };
+  useLayoutEffect(() => {
+    const box = aroundBox.current; if (!box) return;
+    const a = aroundAnchor.current;
+    if (a) {
+      const el = [...box.querySelectorAll('.around-row')].find((x) => x.dataset.label === a.label);
+      if (el) box.scrollTop = el.offsetTop - a.offset;
+      aroundAnchor.current = null;
+      return;
+    }
+    const el = box.querySelector('.around-row.current'); if (!el) return;
+    const top = el.offsetTop - box.scrollTop, bottom = top + el.offsetHeight;
+    if (top < 0 || bottom > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
+  }, [around]);
   const openLive = async () => setStatus(await openOnProjector());
   const openLower = async () => setStatus(await openOnProjector('lower'));
   const [screens, setScreens] = useState(null);
@@ -934,7 +949,8 @@ export default function App() {
                     {around.map((v) => (<React.Fragment key={v.label}>
                       {v.chStart ? <div className="around-ch">Розділ {v.chStart}</div> : null}
                       <button className={'around-row' + (v.current ? ' current' : '') + (v.label === followHint ? ' hint' : '') + (!v.current && preview && v.label === preview.label ? ' pv' : '')}
-                        onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title={v.text}>
+                        data-label={v.label}
+                        onClick={(e) => { anchorRow(e, v.label); setPreview(v); }} onDoubleClick={(e) => { anchorRow(e, v.label); setPreview(v); publish(v); }} title={v.text}>
                         <b>{v.label.replace(/^.* (?=\d+:\d+$)/, '')}</b><span>{v.text}</span>
                       </button></React.Fragment>))}
                     </div>
