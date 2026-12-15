@@ -179,7 +179,8 @@ export function findReferences(text, bible) {
     const all = before.concat(mergeTens(nums));
     let ref = interpret(book, all, bible);
     if (!ref) continue;
-    if (BOOKS[book].weak && ref.verse == null) continue;
+    // «буття», «дії», «числа» — звичайні слова; лише розділ без вірша приймаємо, якщо сказали «книга …» або «розділ»
+    if (BOOKS[book].weak && ref.verse == null && !(KNIGA.has(tw[i - 1]) || all.some((x) => x.marker === 'ch' || x.after === 'ch'))) continue;
     // «Тимофію 3 16» без «перше/друге» — вгадали 1-шу книгу; ШІ може уточнити
     if (hit.numbered && hit.numbered !== 'john' && !numberBefore(tokens, i)) { ref.guessed = true; ref.confidence = Math.min(ref.confidence, 0.7); }
     if (hit.heard) ref.confidence = Math.min(ref.confidence, 0.75);
@@ -347,19 +348,36 @@ export function findBareRefs(text) {
 }
 
 /** Остання книга, названа в тексті (навіть без чисел): «…Самуїл передавав владу Саулу… у першій Самуїловій» → індекс книги. */
-export function lastBookMentioned(text) {
-  const tokens = foldNumbers(normalize(text).split(' ').filter(Boolean));
+const KNIGA = new Set(['книга', 'книги', 'книзі', 'книгу', 'книжка', 'книжки']);
+/** Усі названі книги, найсвіжіша — перша (без повторів). Слабкі назви («Буття») — лише з «книга …» або з розділом поруч. */
+export function booksMentioned(text) {
+  const tokens = tokenize(text);
   const tw = tokens.map((t) => t.word);
-  let found = null;
+  const found = [];
   for (let i = 0; i < tw.length; i++) {
     const hit = bookAt(tw, i);
     if (!hit) continue;
     let book = hit.book;
     if (hit.numbered) { const nb = numberBefore(tokens, i); book = resolveNumbered(hit.numbered, nb ? nb.n : 0, hit.word); }
-    if (book == null || BOOKS[book].weak) continue;
-    found = book;
+    if (book == null) continue;
+    if (BOOKS[book].weak) {
+      const near = tw.slice(i + hit.len, i + hit.len + 4);
+      if (!KNIGA.has(tw[i - 1]) && !near.some((w) => CHAPTER_WORD.test(w))) continue;
+    }
+    const k = found.indexOf(book); if (k >= 0) found.splice(k, 1);
+    found.unshift(book);
   }
   return found;
+}
+export function lastBookMentioned(text) { return booksMentioned(text)[0] ?? null; }
+
+/** Книга для «45 розділ, 8 вірш» без назви: найсвіжіша згадана, в якій таке місце існує. */
+export function contextBook(text, ref, bible, extra = []) {
+  for (const b of [...booksMentioned(text), ...extra]) {
+    if (b == null) continue;
+    if (ref.chapter <= bible.chapterCount(b) && (ref.verse == null || ref.verse <= bible.verseCount(b, ref.chapter))) return b;
+  }
+  return null;
 }
 
 // ---- доповнення за змістом ----

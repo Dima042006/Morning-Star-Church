@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import StarMark from './StarMark.jsx';
 import { loadBible } from './lib/bible.js';
-import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned } from './lib/parser.js';
+import { findReferences, normalize, mentionsBook, findBareRefs, lastBookMentioned, contextBook } from './lib/parser.js';
 import { getTheme, setTheme as saveTheme } from './lib/theme.js';
 import { startMeter, micErrorHint, isRealChrome } from './lib/micdiag.js';
 import { askAI, askAIQuote, aiConfig, setAiKey, setAiEnabled, readKeyFromHash } from './lib/ai.js';
@@ -547,10 +547,9 @@ export default function App() {
               const key = (r) => `${r.chapter}:${r.verse}`;
               const cutBare = new Set(findBareRefs(words.slice(0, -2).join(' ').slice(-200)).map(key));
               const bare = findBareRefs(words.join(' ').slice(-200)).filter((r) => cutBare.has(key(r)));
-              const ctx = bare.length ? (lastBookMentioned(base + interim) ?? liveRef.current?.book ?? previewRef.current?.book) : null;
-              const ok = ctx != null ? bare.map((r) => ({ ...r, book: ctx, confidence: 0.7 }))
-                .filter((r) => r.chapter <= bible.chapterCount(r.book) && r.verse <= bible.verseCount(r.book, r.chapter))
-                .map((r) => ({ ...r, label: toVerse(bible, r).label, ctx: true })) : [];
+              const ok = bare.map((r) => ({ ...r, book: contextBook(finalText.current + ' ' + interim, r, bible, [liveRef.current?.book, previewRef.current?.book]), confidence: 0.7 }))
+                .filter((r) => r.book != null)
+                .map((r) => ({ ...r, label: toVerse(bible, r).label, ctx: true }));
               if (ok.length) addDetected(ok);
             }
           }
@@ -563,11 +562,9 @@ export default function App() {
         if (!findReferences(newFinal, bible).length) {
           const bare = findBareRefs(newFinal.slice(-160));
           if (bare.length) {
-            const said = lastBookMentioned(finalText.current);
-            const ctx = said ?? liveRef.current?.book ?? previewRef.current?.book;
-            const ok = ctx != null ? bare.map((b) => ({ ...b, book: ctx, confidence: 0.7 }))
-              .filter((b) => b.chapter <= bible.chapterCount(b.book) && b.verse <= bible.verseCount(b.book, b.chapter))
-              .map((b) => ({ ...b, label: toVerse(bible, b).label, ctx: true })) : [];
+            const ok = bare.map((b) => ({ ...b, book: contextBook(finalText.current, b, bible, [liveRef.current?.book, previewRef.current?.book]), confidence: 0.7 }))
+              .filter((b) => b.book != null)
+              .map((b) => ({ ...b, label: toVerse(bible, b).label, ctx: true }));
             if (ok.length) { addDetected(ok); setStatus(`Почуто без назви книги — взяв з контексту: ${ok.map((v) => v.label).join(', ')}. Перевірте!`); }
             runAI(finalText.current.slice(-600));               // ШІ (якщо ввімкнено) уточнить книгу за змістом
             return;
