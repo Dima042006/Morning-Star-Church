@@ -542,11 +542,14 @@ export default function App() {
             const done = /^вірш/.test(normalize(words[words.length - 1]));
             const stable = full.filter((x) => done || cut.has(x.label));
             if (stable.length) addDetected(stable);
-            else if (!full.length) {
-              // без назви книги поруч: «Петра… перше послання… з 15 вірша… перший розділ» — книга з контексту
+            {
+              // без назви книги поруч: «книга Буття… (довго говорить)… 21 розділ 28 вірш» — книга з контексту.
+              // Шукаємо й тоді, коли поруч є «Буття 21» без вірша — інакше 21:28 чекав би кінця фрази
               const key = (r) => `${r.chapter}:${r.verse}`;
-              const cutBare = new Set(findBareRefs(words.slice(0, -2).join(' ').slice(-200)).map(key));
-              const bare = findBareRefs(words.join(' ').slice(-200)).filter((r) => cutBare.has(key(r)));
+              const have = new Set(full.map(key));
+              const tailText = (base + words.join(' ')).slice(-200);
+              const cutBare = new Set(findBareRefs((base + words.slice(0, -2).join(' ')).slice(-200)).map(key));
+              const bare = findBareRefs(tailText).filter((r) => !have.has(key(r)) && (done || cutBare.has(key(r))));
               const ok = bare.map((r) => ({ ...r, book: contextBook(finalText.current + ' ' + interim, r, bible, [liveRef.current?.book, previewRef.current?.book]), confidence: 0.7 }))
                 .filter((r) => r.book != null)
                 .map((r) => ({ ...r, label: toVerse(bible, r).label, ctx: true }));
@@ -559,15 +562,16 @@ export default function App() {
         addDetected(refs);
         // «у 12-му розділі, 14-му вірші» без назви книги — беремо книгу з контексту:
         // остання названа в проповіді книга, інакше книга вірша, що зараз на екрані / знайдений останнім
-        if (!findReferences(newFinal, bible).length) {
-          const bare = findBareRefs(newFinal.slice(-160));
+        const finalRefs = findReferences(newFinal, bible);
+        {
+          const have = new Set(finalRefs.filter((x) => x.verse != null).map((x) => `${x.chapter}:${x.verse}`));
+          const bare = findBareRefs(newFinal.slice(-160)).filter((b) => !have.has(`${b.chapter}:${b.verse}`));
           if (bare.length) {
             const ok = bare.map((b) => ({ ...b, book: contextBook(finalText.current, b, bible, [liveRef.current?.book, previewRef.current?.book]), confidence: 0.7 }))
               .filter((b) => b.book != null)
               .map((b) => ({ ...b, label: toVerse(bible, b).label, ctx: true }));
             if (ok.length) { addDetected(ok); setStatus(`Почуто без назви книги — взяв з контексту: ${ok.map((v) => v.label).join(', ')}. Перевірте!`); }
-            runAI(finalText.current.slice(-600));               // ШІ (якщо ввімкнено) уточнить книгу за змістом
-            return;
+            if (!finalRefs.some((x) => x.verse != null)) { runAI(finalText.current.slice(-600)); return; }   // ШІ (якщо ввімкнено) уточнить книгу за змістом
           }
         }
         // ШІ підстраховує: назвали книгу, а ми нічого не знайшли або вгадували «1/2 Тимофія»
