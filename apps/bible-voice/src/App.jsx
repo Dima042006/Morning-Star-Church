@@ -242,7 +242,7 @@ export default function App() {
   const chooseTheme = (t) => { setThemeState(t); saveTheme(t); };
   // режим пошуку: голос або ручний вибір книга → розділ → вірш
   const [modeSaved, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
-  const mode = admin ? modeSaved : 'manual';
+  const mode = modeSaved;   // голос і ручний — для всіх; адміну додатково камера й налаштування
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
   const [pick, setPick] = useState({ book: 0, chapter: 1 });
   const recognition = useRef(null);
@@ -759,7 +759,7 @@ export default function App() {
     };
     const runKey = (code) => {
       const sp = admin && speakerRef.current;
-      const acts = { ...(admin ? { start, stop } : {}), publish: () => publish(previewRef.current), clear,
+      const acts = { start, stop, publish: () => publish(previewRef.current), clear,
         next: sp ? speakerNext : () => step(1), prev: sp ? () => { clear(); stop(); } : () => step(-1) };
       const name = Object.keys(keys).find((k) => keys[k] === code) || (!Object.values(keys).includes(code) && ARROWS[code]);
       if (!name || !acts[name]) return false;
@@ -833,14 +833,14 @@ export default function App() {
           {tab === 'search' || !admin ? (
             <div className="workspace wide">
               <section className="panel search-panel">
-                {admin ? <div className="mode-tabs">
+                {<div className="mode-tabs">
                   <button className={mode === 'voice' ? 'on' : ''} onClick={() => switchMode('voice')}>◉ Голос</button>
                   <button className={mode === 'manual' ? 'on' : ''} onClick={() => {
                     const cur = preview || live;
                     if (cur) setPick({ book: cur.book, chapter: cur.chapter });
                     switchMode('manual');
                   }}>☰ Вручну</button>
-                </div> : null}
+                </div>}
                 {mode === 'manual' ? (bible ? (
                   <div className="picker" ref={(el) => { if (el && !el.dataset.done) { el.dataset.done = 1; setTimeout(() => el.querySelectorAll('.books .on, .chapters .on, .verses .on').forEach((x) => x.scrollIntoView({ block: 'center' })), 0); } }}>
                     <div className="pick-col books">
@@ -970,7 +970,7 @@ export default function App() {
           ) : (
             <div className="settings-grid">
               <section className="panel"><h2>Адмін-режим</h2>
-                <p className="settings-copy">Звичайні користувачі бачать лише ручний пошук і «На проєктор». Голос, «На камеру» й налаштування — тільки тут. Увімкнути на іншому комп’ютері: додайте <code>?admin</code> до адреси.</p>
+                <p className="settings-copy">Звичайні користувачі мають голосовий і ручний пошук та «На проєктор». «На камеру» й налаштування — тільки тут. Увімкнути на іншому комп’ютері: додайте <code>?admin</code> до адреси.</p>
                 <button className="outline" onClick={() => { localStorage.removeItem('bv-admin'); location.reload(); }}>Вийти з адмін-режиму</button></section>
               <section className="panel"><h2>Кнопки</h2>
                 <p className="settings-copy">Натисніть «Призначити», потім потрібну кнопку на пульті чи клавіатурі.</p>
