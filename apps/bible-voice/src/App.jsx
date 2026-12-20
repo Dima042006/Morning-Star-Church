@@ -206,6 +206,7 @@ const EXTRA_TRANSLATIONS = false;
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 /** Адмін-режим: ?admin — увімкнути (запам'ятовується), ?admin=0 — вимкнути. Без нього — лише ручний пошук. */
 function readAdmin() {
+  readKeyFromHash();   // посилання з #dg=… має спрацювати раніше, ніж читаємо ключі й адмін-режим
   try {
     const q = new URLSearchParams(location.search);
     if (q.has('admin')) {
@@ -1026,6 +1027,11 @@ export default function App() {
                   <input key={engine} type="password" className="gl-key" placeholder="вставте ключ" defaultValue={cloudKeys[engine]}
                     onChange={(e) => { setCloudKey(engine, e.target.value); setCloudKeys((k) => ({ ...k, [engine]: e.target.value.trim() })); }} /></label> : null}
                 {engine !== 'chrome' && !cloudKeys[engine] ? <p className="hint">Без ключа слухатиму через Chrome.</p> : null}
+                {engine === 'deepgram' && cloudKeys.deepgram ? <div className="key-line"><div><b>Посилання для іншого ноутбука</b><small>Відкрийте його на ноутбуці служіння — ключ Deepgram і адмін-режим увімкнуться самі. Надсилайте лише своїм, у приватному повідомленні</small></div>
+                  <button className="outline small" onClick={() => {
+                    const url = location.origin + location.pathname + '#dg=' + encodeURIComponent(cloudKeys.deepgram);
+                    navigator.clipboard?.writeText(url).then(() => setStatus('Посилання з ключем скопійовано — відкрийте його на іншому ноутбуці'), () => prompt('Скопіюйте посилання:', url));
+                  }}>Скопіювати</button></div> : null}
                 {engine === 'deepgram' ? <label className="key-line"><div><b>Ключові слова (експеримент)</b><small>Підказує Deepgram назви книг, «розділ», «вірш». Може погіршити розпізнавання — за замовчуванням вимкнено</small></div>
                   <input type="checkbox" defaultChecked={localStorage.getItem('bv-dg-terms') === '1'} onChange={(e) => { localStorage.setItem('bv-dg-terms', e.target.checked ? '1' : '0'); if (listeningRef.current) { stop(); setTimeout(start, 400); } }} /></label> : null}
               </section>

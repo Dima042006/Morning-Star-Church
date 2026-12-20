@@ -17,15 +17,17 @@ export const setAiEnabled = (on) => { try { localStorage.setItem('bv-ai', on ? '
 /** Посилання з адреси: ...bible/#key=...&api=... (як у Стандартизатора) */
 export function readKeyFromHash() {
   const h = location.hash;
-  const k = h.match(/key=([^&]+)/), a = h.match(/api=([^&]+)/);
+  const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/);
   try {
+    // посилання-налаштування для ноутбука служіння: ключ Deepgram + адмін-режим, без ручного вставляння
+    if (dg) { localStorage.setItem('bv-deepgram-key', decodeURIComponent(dg[1])); localStorage.setItem('bv-engine', 'deepgram'); localStorage.setItem('bv-admin', '1'); }
     if (k) localStorage.setItem('apiKey', decodeURIComponent(k[1]));
     if (a) {
       const v = decodeURIComponent(a[1]);
       localStorage.setItem('apiUrl', v.startsWith('http') ? v : `https://script.google.com/macros/s/${v}/exec`);
     }
   } catch {}
-  if (k || a) history.replaceState(null, '', location.pathname + location.search);
+  if (k || a || dg) history.replaceState(null, '', location.pathname + location.search);
 }
 
 /** → [{ book, chapter, verse, verseEnd, confidence, ai: true }] — лише ті, що існують у Біблії */
