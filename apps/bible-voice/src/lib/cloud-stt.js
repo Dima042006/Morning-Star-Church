@@ -1,14 +1,17 @@
 // Хмарне розпізнавання мови (сильніше за вбудоване в Chrome: швидка мова, суржик).
 // Підтримуються Deepgram і Gladia. Клас повторює інтерфейс Web Speech API
 // (start/stop, onresult/onerror/onend…), тож решта програми працює з ним так само, як із Chrome.
-// Ключі зберігаються лише в браузері цього комп'ютера (localStorage), на сайт не потрапляють.
+// Ключ Deepgram вшитий за рішенням адміністратора (щоб працювало на будь-якому ноутбуці без налаштувань);
+// власний ключ, вставлений у налаштуваннях, має перевагу.
 
 const ls = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const ENGINES = ['chrome', 'gladia', 'deepgram'];
-export const getEngine = () => (ENGINES.includes(ls('bv-engine')) ? ls('bv-engine') : 'chrome');
+const BUILTIN = { deepgram: '4dd892bcb89793958fb978be43a63ddb96975e61' };
+export const getEngine = () => (ENGINES.includes(ls('bv-engine')) ? ls('bv-engine') : 'deepgram');
 export const setEngine = (e) => { try { localStorage.setItem('bv-engine', e); } catch {} };
-export const getCloudKey = (engine) => ls(`bv-${engine}-key`);
-export const setCloudKey = (engine, k) => { try { localStorage.setItem(`bv-${engine}-key`, k.trim()); } catch {} };
+// старі ключі, вставлені до вшитого, не перебивають його; власний ключ — лише вставлений вручну після цього
+export const getCloudKey = (engine) => (ls(`bv-${engine}-own`) === '1' ? ls(`bv-${engine}-key`) : '') || BUILTIN[engine] || ls(`bv-${engine}-key`);
+export const setCloudKey = (engine, k) => { try { localStorage.setItem(`bv-${engine}-key`, k.trim()); localStorage.setItem(`bv-${engine}-own`, k.trim() ? '1' : '0'); } catch {} };
 
 const RATE = 16000;
 const err = (message, code) => Object.assign(new Error(message), code ? { code } : {});

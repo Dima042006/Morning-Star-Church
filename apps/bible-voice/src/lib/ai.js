@@ -20,7 +20,7 @@ export function readKeyFromHash() {
   const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/);
   try {
     // посилання-налаштування для ноутбука служіння: ключ Deepgram + адмін-режим, без ручного вставляння
-    if (dg) { localStorage.setItem('bv-deepgram-key', decodeURIComponent(dg[1])); localStorage.setItem('bv-engine', 'deepgram'); localStorage.setItem('bv-admin', '1'); }
+    if (dg) { localStorage.setItem('bv-deepgram-key', decodeURIComponent(dg[1])); localStorage.setItem('bv-deepgram-own', '1'); localStorage.setItem('bv-engine', 'deepgram'); localStorage.setItem('bv-admin', '1'); }
     if (k) localStorage.setItem('apiKey', decodeURIComponent(k[1]));
     if (a) {
       const v = decodeURIComponent(a[1]);
