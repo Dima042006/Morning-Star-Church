@@ -94,6 +94,12 @@ h1 { font:600 34px/1.05 Oswald, Impact, sans-serif; letter-spacing:.01em; text-t
 .panel h2 { font:600 20px/1.1 Oswald, sans-serif; text-transform:uppercase; margin:4px 0 0; letter-spacing:.02em; }
 .step { color:var(--faint); }
 label.f { display:block; color:var(--faint); margin:18px 0 8px; }
+.text-head { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+.text-head label.f { margin-bottom:8px; }
+.photo-btn { display:inline-flex; align-items:center; gap:6px; margin:0 0 6px; padding:7px 14px; border-radius:999px; border:1px solid var(--line, #d9d9de); background:transparent; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.photo-btn:disabled { opacity:.5; }
+.photo-msg { font-size:13px; line-height:1.45; margin:0 0 8px; padding:9px 12px; border-radius:10px; background:var(--soft, rgba(0,0,0,.05)); }
+.photo-msg.err { color:#b42318; }
 .panel > label.f:first-child, .panel .prog-grid > div > label.f:first-child { margin-top:0; }
 input[type=text], input[type=date], textarea, select { width:100%; background:var(--bg); border:1px solid var(--line2); border-radius:0;
   padding:12px 14px; font-size:16px; outline:none; -webkit-appearance:none; appearance:none; color:var(--ink); }
@@ -544,7 +550,12 @@ html:not([data-admin]) .admin-only{display:none !important}
     <button type="button" id="qBannerText" class="qbanner" hidden></button>
         <label class="f" for="title">Назва (файлу)</label>
     <input id="title" type="text" placeholder="Напр.: Велика Божа любов" autocomplete="off">
-    <label class="f" for="text">Текст</label>
+    <div class="text-head"><label class="f" for="text">Текст</label>
+      <button type="button" id="fromPhoto" class="photo-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Фото аркуша</button>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden></div>
+    <div id="photoMsg" class="photo-msg" hidden></div>
     <textarea id="text" placeholder="Перший куплет…&#10;&#10;Приспів:&#10;Текст приспіву…&#10;&#10;Другий куплет…&#10;&#10;Приспів"></textarea>
     <div id="advice" class="advice" hidden></div>
     <div class="hint">Порожній рядок — новий слайд. «Приспів:» на початку — це приспів.
@@ -780,10 +791,69 @@ function apiUrl() {
 }
 var BUILTIN_KEY = 'VZepxGtfgeRPSryZ15pOX8ui';   // спільний ключ для регентів (вбудований за рішенням адміністратора)
 function apiKey() { try { return localStorage.getItem('apiKey') || BUILTIN_KEY; } catch (e) { return BUILTIN_KEY; } }
+/* ---- Пісня з фото: стискаємо фото на телефоні, Gemini (у Code.gs) переписує текст ---- */
+function photoMsg(t, err) { var m = $('photoMsg'); m.hidden = !t; m.textContent = t || ''; m.className = 'photo-msg' + (err ? ' err' : ''); }
+function shrinkPhoto(file) {
+  return new Promise(function (ok, fail) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok({ data: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg' });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('не вдалося відкрити фото ' + file.name)); };
+    img.src = url;
+  });
+}
+async function ocrViaClaude(imgs) {
+  var key = (localStorage.getItem('claudeKey') || '').trim();
+  if (!key) return null;
+  var content = imgs.map(function (im) { return { type: 'image', source: { type: 'base64', media_type: im.mime, data: im.data } }; });
+  content.push({ type: 'text', text: 'Перепиши лише текст пісні з цих аркушів для слайдів: рядки як на аркуші, порожній рядок між частинами; прибери Соло/Дует/Хор, дужки, підкреслення, позначки повторів (2); «Приспів:», «Програш», «Модуляція» залиш окремими рядками. Перший рядок відповіді — назва пісні, далі порожній рядок і текст. Без пояснень.' });
+  var r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2000, messages: [{ role: 'user', content: content }] }) });
+  var d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  var t = (d.content || []).map(function (c) { return c.text || ''; }).join('').trim();
+  var i = t.indexOf('\n\n');
+  return i > 0 ? { title: t.slice(0, i).trim(), text: t.slice(i + 2).trim() } : { title: '', text: t };
+}
+async function songFromPhotos(files) {
+  files = files.filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name); });
+  if (!files.length) return;
+  if ($('text').value.trim() && !confirm('Замінити поточний текст текстом з фото?')) return;
+  var btn = $('fromPhoto'); btn.disabled = true;
+  try {
+    photoMsg('Готую ' + files.length + ' фото…');
+    var imgs = [];
+    for (var i = 0; i < files.length; i++) imgs.push(await shrinkPhoto(files[i]));
+    photoMsg('Розпізнаю текст' + (files.length > 1 ? ' з ' + files.length + ' фото' : '') + '… (10–30 с)');
+    var res;
+    try { res = await server('ocrSong', imgs); }
+    catch (e) {
+      if (/Невідома дія/.test(e.message)) {
+        res = await ocrViaClaude(imgs).catch(function () { return null; });
+        if (!res) throw new Error('Розпізнавання фото ще не підключене на сервері (оновіть Code.gs)');
+      } else throw e;
+    }
+    if (!res || !res.text) throw new Error('на фото не знайшов тексту пісні');
+    if (res.title && !$('title').value.trim()) $('title').value = res.title;
+    $('text').value = res.text;
+    $('text').dispatchEvent(new Event('input', { bubbles: true }));
+    photoMsg('Готово ✓ Перевірте текст — на фото могли бути нечіткі місця.');
+    setTimeout(function () { photoMsg(''); }, 6000);
+  } catch (e) {
+    photoMsg('Не вдалося: ' + e.message, true);
+  } finally { btn.disabled = false; }
+}
+
 function server(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   var ctrl = window.AbortController ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, fn === 'savePresentation' ? 180000 : 60000) : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, fn === 'savePresentation' || fn === 'ocrSong' ? 180000 : 60000) : null;
   return fetch(apiUrl(), {
     method: 'POST', redirect: 'follow', signal: ctrl ? ctrl.signal : undefined,
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2959,6 +3029,8 @@ function setupKeyAndInstall() {
     $(id).addEventListener('change', readSettingsFromUI);
   });
   $('text').addEventListener('input', schedulePreview);
+  $('fromPhoto').onclick = function () { $('photoInput').value = ''; $('photoInput').click(); };
+  $('photoInput').onchange = function () { songFromPhotos(Array.prototype.slice.call(this.files || [])); };
   $('advice').addEventListener('click', function (e) {
     var b = e.target.closest('[data-split]'); if (!b) return;
     e.preventDefault();
