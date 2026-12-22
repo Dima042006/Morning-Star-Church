@@ -811,7 +811,7 @@ async function ocrViaClaude(imgs) {
   var key = (localStorage.getItem('claudeKey') || '').trim();
   if (!key) return null;
   var content = imgs.map(function (im) { return { type: 'image', source: { type: 'base64', media_type: im.mime, data: im.data } }; });
-  content.push({ type: 'text', text: 'Перепиши лише текст пісні з цих аркушів для слайдів: рядки як на аркуші, порожній рядок між частинами; прибери Соло/Дует/Хор, дужки, підкреслення, позначки повторів (2); «Приспів:», «Програш», «Модуляція» залиш окремими рядками. Перший рядок відповіді — назва пісні, далі порожній рядок і текст. Без пояснень.' });
+  content.push({ type: 'text', text: 'Перепиши лише текст пісні з цих аркушів для слайдів: рядки як на аркуші, порожній рядок між частинами; прибери Соло/Дует/Хор, квадратні дужки, підкреслення; позначку повтору частини ((2), 2р., х2 — навіть збоку) запиши в кінці останнього рядка цієї частини як (2р.), частину не дублюй; «Приспів:», «Програш», «Модуляція» залиш окремими рядками. Перший рядок відповіді — назва пісні, далі порожній рядок і текст. Без пояснень.' });
   var r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2000, messages: [{ role: 'user', content: content }] }) });
@@ -982,6 +982,19 @@ function parseText(raw) {
   blocks.forEach(function (block) {
     var lines = blockLines(block);
     if (!lines.length) return;
+    // «… Родився Божий Син! (2р.)» або окремий рядок «(2р.)» у кінці частини — частина співається N разів
+    var reps = takeTrailingRepeat(lines);
+    if (!lines.length) return;
+    var before = slides.length;
+    pushBlock(lines);
+    if (reps > 1) slides.slice(before).forEach(function (x) {
+      if (!x.note) x.note = '×' + reps;
+      if (!x.chorus && !x.tag) x.tag = 'repeat';
+    });
+  });
+  return slides;
+
+  function pushBlock(lines) {
     if (lines.length === 1 && parseInstr(lines[0])) { slides.push({ lines: [], instr: parseInstr(lines[0]) }); return; }
     var tg = takeTag(lines);
     if (tg && !lines.length) {
@@ -1012,8 +1025,23 @@ function parseText(raw) {
     var same = chorusParts.some(function (part) { return part.join('\n') === key; });
     slides.push({ lines: lines, chorus: same });
     prevWasChorus = false;
-  });
-  return slides;
+  }
+}
+// Позначка повтору в кінці частини: «(2р.)», «(2)», «(х2)», «2 рази», окремим рядком або в кінці останнього рядка.
+// Повертає N (і прибирає позначку з тексту) або 0.
+var TRAIL_REP_RE = /\s*[(\[]\s*(?:[xх×]\s*)?(\d)\s*(?:р\.?|рази|раз|разів)?\s*(?:[xх×])?\s*[)\]]\s*$|\s+(\d)\s*(?:р\.|рази|разів)\s*$/i;
+var LINE_REP_RE = /^\s*[(\[]?\s*(?:[xх×]\s*)?(\d)\s*(?:р\.?|рази|раз|разів|[xх×])?\s*[)\]]?\s*$/i;
+function takeTrailingRepeat(lines) {
+  var last = lines[lines.length - 1], m;
+  if (lines.length > 1 && /[(\[]|р|раз|[xх×]/i.test(last) && (m = last.match(LINE_REP_RE))) {
+    var n = +m[1]; if (n >= 2 && n <= 6) { lines.pop(); return n; }
+  }
+  m = last.match(TRAIL_REP_RE);
+  if (m) {
+    var k = +(m[1] || m[2]);
+    if (k >= 2 && k <= 6) { lines[lines.length - 1] = last.slice(0, m.index).replace(/[\s,;–—-]+$/, ''); return k; }
+  }
+  return 0;
 }
 
 /* Поради щодо поділу: блоки довші за RECOMMENDED_LINES (з урахуванням переносів). */
