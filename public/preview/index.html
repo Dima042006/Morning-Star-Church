@@ -57,8 +57,12 @@ button:disabled{opacity:.45;cursor:default}
       <div class="drop" id="drop">Натисніть, щоб вибрати фото, або перетягніть<br><small>Найкраще — з Gemini за промптом нижче</small></div>
       <input type="file" id="file" accept="image/*" hidden>
       <div class="row">
+        <div><label>Яскравість фону</label><input type="range" id="dim" min="30" max="90" value="55"></div>
+        <div><label>Розмиття</label><input type="range" id="blur" min="0" max="12" value="3"></div>
+      </div>
+      <div class="row">
+        <div><label>Зерно</label><input type="range" id="grn" min="0" max="16" value="7"></div>
         <div><label>Масштаб</label><input type="range" id="zoom" min="100" max="160" value="100"></div>
-        <div><label>Затемнення</label><input type="range" id="dark" min="0" max="60" value="0"></div>
       </div>
       <div class="row">
         <div><label>Зсув ↔</label><input type="range" id="fx" min="0" max="100" value="50"></div>
@@ -73,10 +77,10 @@ button:disabled{opacity:.45;cursor:default}
       <label>Малий рядок</label><input type="text" id="t2" value="БОГОСЛУЖІННЯ">
       <label>Дата</label><input type="text" id="t3">
       <div class="row">
-        <div><label>Висота назви</label><input type="range" id="ty" min="200" max="440" value="320"></div>
-        <div><label>Висота дати</label><input type="range" id="dy" min="450" max="680" value="580"></div>
+        <div><label>Висота назви</label><input type="range" id="ty" min="220" max="480" value="360"></div>
+        <div><label>Висота дати</label><input type="range" id="dy" min="460" max="690" value="602"></div>
       </div>
-      <div class="hint">Стандарт: шрифт Montserrat, один кремовий колір, назва по центру. Змінюйте лише висоту, якщо щось на фоні заважає.</div>
+      <div class="hint">Стандарт — як прев'ю від 13 грудня: великий жирний рядок, під ним тонший, дата внизу, один кремовий колір. Змінюйте лише висоту, якщо щось на фоні заважає.</div>
       <div style="margin-top:10px"><button id="reset">Скинути до стандарту</button></div>
     </div>
   </aside>
@@ -97,11 +101,11 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 (function () {
-  var W = 1280, H = 720, CREAM = '#f6e4c8';
+  var W = 1280, H = 720, CREAM = '#f4e6d4';
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var $ = function (id) { return document.getElementById(id); };
   var img = null, fontReady = false, grain = null;
-  var DEF = { zoom: 100, dark: 0, fx: 50, fy: 50, ty: 320, dy: 580 };
+  var DEF = { zoom: 100, dim: 55, blur: 3, grn: 7, fx: 50, fy: 50, ty: 360, dy: 602 };
 
   // ---- дата найближчої неділі ----
   var MONTHS = ['СІЧНЯ','ЛЮТОГО','БЕРЕЗНЯ','КВІТНЯ','ТРАВНЯ','ЧЕРВНЯ','ЛИПНЯ','СЕРПНЯ','ВЕРЕСНЯ','ЖОВТНЯ','ЛИСТОПАДА','ГРУДНЯ'];
@@ -121,11 +125,20 @@ button:disabled{opacity:.45;cursor:default}
   ff.load().then(function (f) { document.fonts.add(f); fontReady = true; draw(); }).catch(function () { fontReady = true; draw(); });
 
   // ---- зерно (один раз) ----
-  function makeGrain() {
-    var g = document.createElement('canvas'); g.width = W; g.height = H;
-    var gx = g.getContext('2d'), id = gx.createImageData(W, H), d = id.data;
-    for (var i = 0; i < d.length; i += 4) { var v = 128 + (Math.random() - .5) * 60; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
-    gx.putImageData(id, 0, 0); return g;
+  function makeGrain() {   // шум ~N(0,1), фіксований — щоб прев'ю не «мерехтіло» між перемальовуваннями
+    var n = new Float32Array(W * H), seed = 7;
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (var i = 0; i < n.length; i++) n[i] = (rnd() + rnd() + rnd() + rnd() - 2) * 1.73;
+    return n;
+  }
+  var VIG = null;
+  function makeVig() {   // віньєтка як у стандарті: до −35% на краях
+    var v = new Float32Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var r = Math.sqrt(Math.pow((x - 640) / 760, 2) + Math.pow((y - 360) / 430, 2));
+      v[y * W + x] = 1 - .35 * Math.min(1, r);
+    }
+    return v;
   }
 
   // текст із трекінгом, по центру; повертає реальну висоту великих літер
@@ -138,8 +151,7 @@ button:disabled{opacity:.45;cursor:default}
     var m = ctx.measureText(str), asc = m.actualBoundingBoxAscent || size * .72, desc = Math.max(0, m.actualBoundingBoxDescent || 0);
     var x = cx - total / 2, base = top + asc;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = Math.max(10, size * .18); ctx.shadowOffsetY = 4;
-    ctx.fillStyle = CREAM;
+        ctx.fillStyle = CREAM;
     for (var j = 0; j < str.length; j++) { ctx.fillText(str[j], x, base); x += widths[j] + track; }
     ctx.restore();
     return asc + desc;
@@ -152,33 +164,40 @@ button:disabled{opacity:.45;cursor:default}
   function draw() {
     var v = function (id) { return +$(id).value; };
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if ('filter' in ctx && v('blur')) ctx.filter = 'blur(' + v('blur') + 'px)';
     if (img) {
       var s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * v('zoom') / 100;
-      var iw = img.naturalWidth * s, ih = img.naturalHeight * s;
-      ctx.drawImage(img, (W - iw) * v('fx') / 100, (H - ih) * v('fy') / 100, iw, ih);
+      var iw = img.naturalWidth * s, ih = img.naturalHeight * s, pad = v('blur') * 2;
+      // трохи більше за кадр, щоб розмиття не давало світлих країв
+      ctx.drawImage(img, (W - iw) * v('fx') / 100 - pad, (H - ih) * v('fy') / 100 - pad, iw + pad * 2, ih + pad * 2);
     } else {
-      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b2433'); g.addColorStop(1, '#0b0e14');
+      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a3a4f'); g.addColorStop(1, '#10151d');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
-    // віньєтка (стандарт) + затемнення (за потреби)
-    var rg = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, W * .62);
-    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.38)');
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-    if (v('dark')) { ctx.fillStyle = 'rgba(0,0,0,' + v('dark') / 100 + ')'; ctx.fillRect(0, 0, W, H); }
-    // легке зерно
+    ctx.restore();
+    // стандартна обробка фону: насиченість ×0.75, яскравість, віньєтка, зерно
     if (!grain) grain = makeGrain();
-    ctx.save(); ctx.globalAlpha = .06; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain, 0, 0); ctx.restore();
+    if (!VIG) VIG = makeVig();
+    var id = ctx.getImageData(0, 0, W, H), d = id.data, dm = v('dim') / 100, gk = v('grn');
+    for (var i = 0, p = 0; i < d.length; i += 4, p++) {
+      var r = d[i], gg = d[i + 1], b = d[i + 2], l = .299 * r + .587 * gg + .114 * b, k = VIG[p], n = grain[p] * gk;
+      d[i] = (l + (r - l) * .75) * dm * k + 8 + n;
+      d[i + 1] = (l + (gg - l) * .75) * dm * k + 8 + n;
+      d[i + 2] = (l + (b - l) * .75) * dm * k + 8 + n;
+    }
+    ctx.putImageData(id, 0, 0);
     if (!fontReady) return;
-    // текст: великий рядок 145/600/трекінг 6, малий 48/450/17, проміжок 30, дата 34/520/3
+    // текст за стандартом 13 грудня: 118/700/трекінг 2, 70/400/3, проміжок 22, дата 34/520/3
     var t1 = $('t1').value.trim().toUpperCase(), t2 = $('t2').value.trim().toUpperCase(), t3 = $('t3').value.trim().toUpperCase();
-    var h1 = t1 ? measureH(t1, 145, 600) : 0, h2 = t2 ? measureH(t2, 48, 450) : 0, gap = t1 && t2 ? 30 : 0;
+    var h1 = t1 ? measureH(t1, 118, 700) : 0, h2 = t2 ? measureH(t2, 70, 400) : 0, gap = t1 && t2 ? 22 : 0;
     var y = v('ty') - (h1 + gap + h2) / 2;
-    if (t1) y += spaced(t1, 145, 600, 6, W / 2, y, 1120) + gap;
-    if (t2) spaced(t2, 48, 450, 17, W / 2, y, 1120);
+    if (t1) y += spaced(t1, 118, 700, 2, W / 2, y, 1120) + gap;
+    if (t2) spaced(t2, 70, 400, 3, W / 2, y, 1120);
     if (t3) { var h3 = measureH(t3, 34, 520); spaced(t3, 34, 520, 3, W / 2, v('dy') - h3 / 2, 1000); }
   }
 
-  ['zoom', 'dark', 'fx', 'fy', 'ty', 'dy'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  ['zoom', 'dim', 'blur', 'grn', 'fx', 'fy', 'ty', 'dy'].forEach(function (id) { $(id).addEventListener('input', draw); });
   ['t1', 't2', 't3'].forEach(function (id) { $(id).addEventListener('input', draw); });
   $('reset').onclick = function () { Object.keys(DEF).forEach(function (k) { $(k).value = DEF[k]; }); draw(); };
 
