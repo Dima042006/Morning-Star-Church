@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v4</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v5</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -99,6 +99,24 @@ button:disabled{opacity:.45;cursor:default}
   <div class="hint">Якщо на картинці з'явились літери чи вона квадратна — згенеруйте ще раз. Потрібна темна спокійна середина: там стоятиме назва.</div>
 </section>
 
+
+<section class="card gem" id="yt">
+  <h2>Назва, опис і повідомлення для YouTube</h2>
+  <div class="row" style="grid-template-columns:1.4fr 1fr 1.6fr">
+    <div><label>Служіння</label><select id="ytType">
+      <option value="sunAm">Неділя, ранкове (10.00)</option><option value="sunPm">Неділя, вечірнє (18.00)</option>
+      <option value="wed">Середа, молитовне (18.20)</option><option value="xmas">Різдво</option>
+      <option value="holiday">Святкове</option></select></div>
+    <div><label>Дата</label><input type="date" id="ytDate"></div>
+    <div><label>Тема або проповідник (необов'язково)</label><input type="text" id="ytTopic" placeholder="напр. «Світло в темряві» · пастор Сергій"></div>
+  </div>
+  <div class="chips" style="margin-top:12px">
+    <button id="scrStart">Заставка: початок трансляції</button><button id="scrEnd">Заставка: кінець трансляції</button><button id="scrMain">Прев'ю цього служіння</button>
+  </div>
+  <div class="hint">Заставки малюються вгорі в тому самому стилі — завантажте їх так само, кнопкою «Завантажити JPG».</div>
+  <div class="ytout"></div>
+</section>
+<style>.ytbox{margin-top:12px}.ytbox .bar{display:flex;gap:10px;align-items:center;margin-top:6px}.ytbox textarea{min-height:64px}.ytbox textarea.big{min-height:300px}</style>
 <script>
 (function () {
   var W = 1280, H = 720, CREAM = '#f4e6d4';
@@ -266,6 +284,75 @@ button:disabled{opacity:.45;cursor:default}
     else { $('prompt').select(); document.execCommand('copy'); done(); }
   };
   mkPrompt();
+
+  // ---- назва, опис, привітання для YouTube ----
+  var MON_G = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  var Y = {
+    sunAm: { name: 'Недільне служіння', what: 'недільного богослужіння', title: 'НЕДІЛЬНЕ|БОГОСЛУЖІННЯ',
+      body: 'Запрошуємо вас долучитися до спільної молитви, прославлення та роздумів над Словом Божим. Нехай ця неділя наповнить ваше серце миром, надією та любов\'ю!',
+      tags: ['#Богослужіння', '#Неділя'], next: 'сьогодні о 18.00' },
+    sunPm: { name: 'Вечірнє служіння', what: 'вечірнього недільного богослужіння', title: 'НЕДІЛЬНЕ|БОГОСЛУЖІННЯ',
+      body: 'Запрошуємо вас завершити неділю разом з нами — у молитві, прославленні та роздумах над Словом Божим.',
+      tags: ['#Богослужіння', '#Неділя'], next: 'у середу о 18.20' },
+    wed: { name: 'Молитовне служіння', what: 'молитовного служіння', title: 'МОЛИТОВНЕ|СЛУЖІННЯ',
+      body: 'Запрошуємо на молитовне служіння: разом молимося за церкву, родини, Україну та одне за одного. Залишайте свої молитовні потреби в коментарях — ми помолимося за вас.',
+      tags: ['#МолитовнеСлужіння', '#Молитва'], next: 'у неділю о 10.00' },
+    xmas: { name: 'Різдвяне служіння', what: 'святкового різдвяного служіння', title: 'РІЗДВО|ХРИСТОВЕ',
+      body: 'Запрошуємо вас розділити з нами радість Різдва Христового, долучитися до спільної молитви, прославлення та роздумів над Словом Божим. Нехай світло народженого Спасителя наповнить ваші серця миром, надією та любов\'ю!',
+      tags: ['#Різдво', '#РіздвянеСлужіння'], next: 'у неділю о 10.00' },
+    holiday: { name: 'Святкове служіння', what: 'святкового богослужіння', title: 'СВЯТКОВЕ|БОГОСЛУЖІННЯ',
+      body: 'Запрошуємо вас розділити з нами радість свята, долучитися до спільної молитви, прославлення та роздумів над Словом Божим.',
+      tags: ['#СвятковеСлужіння', '#Богослужіння'], next: 'у неділю о 10.00' }
+  };
+  (function () {   // дата за замовчуванням — найближча неділя
+    var d = new Date(); d.setDate(d.getDate() + (7 - d.getDay()) % 7);
+    $('ytDate').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  })();
+  var OUT = [['ytTitle', 'Назва відео', ''], ['ytDesc', 'Опис', 'big'], ['ytHi', 'Привітання в чат на початку', ''], ['ytBye', 'Прощання в чат у кінці', '']];
+  OUT.forEach(function (o) {
+    var w = document.createElement('div'); w.className = 'ytbox';
+    w.innerHTML = '<label>' + o[1] + '</label><textarea id="' + o[0] + '" class="' + o[2] + '"></textarea>' +
+      '<div class="bar"><button data-c="' + o[0] + '">Скопіювати</button><span class="ok"></span></div>';
+    document.querySelector('.ytout').appendChild(w);
+  });
+  document.querySelector('.ytout').addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-c'); if (!id) return;
+    var t = $(id), ok = e.target.nextElementSibling, done = function () { ok.textContent = 'Скопійовано ✓'; setTimeout(function () { ok.textContent = ''; }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
+    else { t.select(); document.execCommand('copy'); done(); }
+  });
+  function ytDateParts() {
+    var p = ($('ytDate').value || '').split('-').map(Number);
+    return p.length === 3 && p[0] ? { d: p[2], m: p[1] - 1, y: p[0] } : null;
+  }
+  function mkYT() {
+    var t = Y[$('ytType').value], dp = ytDateParts(), topic = $('ytTopic').value.trim();
+    var ds = dp ? dp.d + ' ' + MON_G[dp.m] + ' ' + dp.y : '';
+    $('ytTitle').value = t.name + (topic ? ' · ' + topic : '') + ' | церква «Світанкова Зоря», м. Рівне' + (dp ? ' | ' + dp.d + ' ' + MON_G[dp.m] + ' ' + dp.y + ' р.' : '');
+    if ($('ytTitle').value.length > 100) $('ytTitle').value = t.name + (topic ? ' · ' + topic : '') + ' | «Світанкова Зоря»' + (dp ? ' | ' + dp.d + '.' + String(dp.m + 1).padStart(2, '0') + '.' + dp.y : '');
+    $('ytDesc').value =
+      'Пряма трансляція ' + t.what + ' церкви «Світанкова Зоря» (м. Рівне)' + (ds ? ' від ' + ds + ' року' : '') + '.' + (topic ? '\nТема: ' + topic : '') + '\n' +
+      t.body + '\n\n' +
+      '📍 Адреса церкви: м. Рівне, вул. Євгена Плужника, 3\n' +
+      '⛪ Об\'єднання: Українська Церква Християн Віри Євангельської (УЦХВЄ)\n\n' +
+      '🕒 Розклад наших регулярних служінь:\n' +
+      '• Неділя — 10.00 та 18.00 (загальноцерковні служіння)\n' +
+      '• Середа — 18.20 (молитовне служіння)\n\n' +
+      'Підписуйтеся на канал, щоб не пропускати нові трансляції та проповіді. Діліться цим ефіром із рідними та друзями!\n\n' +
+      t.tags.concat(['#СвітанковаЗоря', '#Рівне', '#УЦХВЄ', '#ХристияниРівного', '#ПрямаТрансляція']).join(' ');
+    $('ytHi').value = 'Вітаємо на трансляції ' + t.what + ' церкви «Світанкова Зоря»! Раді, що ви з нами. Напишіть у коментарях, звідки дивитесь, і залишайте молитовні потреби — ми помолимося за вас.';
+    $('ytBye').value = 'Дякуємо, що були з нами! Нехай Господь благословляє вас і ваші родини. Наступне служіння — ' + t.next + '. Чекаємо вас у церкві та онлайн!';
+  }
+  ['ytType', 'ytDate', 'ytTopic'].forEach(function (id) { $(id).addEventListener('input', mkYT); $(id).addEventListener('change', mkYT); });
+  function setScreen(a, b, showDate) {
+    $('t1').value = a; $('t2').value = b;
+    var dp = ytDateParts(); $('t3').value = showDate && dp ? dp.d + ' ' + MONTHS[dp.m] : '';
+    draw(); document.querySelector('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('scrStart').onclick = function () { setScreen('СКОРО', 'ПОЧИНАЄМО', true); };
+  $('scrEnd').onclick = function () { setScreen('ДЯКУЄМО', 'ЩО БУЛИ З НАМИ', false); };
+  $('scrMain').onclick = function () { var t = Y[$('ytType').value].title.split('|'); setScreen(t[0], t[1], true); };
+  mkYT();
   draw();
 })();
 </script>
