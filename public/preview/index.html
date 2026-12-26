@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v8</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v9</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -105,7 +105,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="row" style="grid-template-columns:1.4fr 1fr 1.6fr">
     <div><label>Служіння</label><select id="ytType">
       <option value="sunAm">Неділя, ранкове (10.00)</option><option value="sunPm">Неділя, вечірнє (18.00)</option>
-      <option value="wed">Середа, молитовне (18.30)</option><option value="xmas">Різдво</option>
+      <option value="wed">Середа, молитовне (18.30)</option><option value="xmas">Різдвяне (Різдво і різдвяний тиждень)</option>
       <option value="holiday">Святкове</option></select></div>
     <div><label>Дата</label><input type="date" id="ytDate"></div>
     <div><label>Тема або проповідник (необов'язково)</label><input type="text" id="ytTopic" placeholder="напр. «Світло в темряві» · пастор Сергій"></div>
@@ -134,7 +134,13 @@ button:disabled{opacity:.45;cursor:default}
                  ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Різдвяне', 'РІЗДВЯНЕ', 'БОГОСЛУЖІННЯ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ']];
   PRESETS.forEach(function (p) {
     var b = document.createElement('button'); b.textContent = p[0];
-    b.onclick = function () { $('t1').value = p[1]; $('t2').value = p[2]; draw(); };
+    b.onclick = function () {
+      $('t1').value = p[1]; $('t2').value = p[2]; draw();
+      // той самий тип — і для назви та опису відео
+      var map = { 'Неділя': 'sunAm', 'Середа': 'wed', 'Святкове': 'holiday', 'Різдво': 'xmas', 'Різдвяне': 'xmas', 'Пасха': 'holiday', 'Молодь': 'holiday' };
+      var sel = document.getElementById('ytType');
+      if (sel && map[p[0]] && !(p[0] === 'Неділя' && sel.value === 'sunPm')) { sel.value = map[p[0]]; sel.dispatchEvent(new Event('change')); }
+    };
     $('presets').appendChild(b);
   });
 
