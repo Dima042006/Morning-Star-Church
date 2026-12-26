@@ -372,6 +372,21 @@ export default function App() {
     const p = program.slice(); [p[i], p[j]] = [p[j], p[i]]; saveProgram(p);
   };
   const programVerse = (x) => toVerse(bible, { ...x, confidence: 1 });
+
+  /* ---- Історія: які вірші вже виводились у LIVE (новіші зверху) ---- */
+  const [hist, setHist] = useState(() => getStore('bv-history', []));
+  const [histOpen, setHistOpen] = useState(false);
+  const saveHist = (h) => { setHist(h); try { localStorage.setItem('bv-history', JSON.stringify(h)); } catch (e) {} };
+  const pushHist = (v) => setHist((h) => {
+    const it = { ...progItem(v), t: Date.now() };
+    const nh = (h[0] && h[0].label === v.label ? [it, ...h.slice(1)] : [it, ...h]).slice(0, 150);
+    try { localStorage.setItem('bv-history', JSON.stringify(nh)); } catch (e) {}
+    return nh;
+  });
+  const histTime = (t) => {
+    const d = new Date(t), now = new Date(), hm = d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === now.toDateString() ? hm : d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }) + ' ' + hm;
+  };
   const [progOpen, setProgOpen] = useState(false);
   const programNext = () => {
     const i = program.findIndex((x) => live && x.label === live.label);
@@ -615,6 +630,7 @@ export default function App() {
     setLive(v);
     localStorage.setItem(LIVE_KEY, JSON.stringify(v));
     channel.current?.postMessage(v);
+    pushHist(v);
     setStatus(`У LIVE: ${v.label}`);
   };
   // у режимі спікера слухання вмикається саме, щойно завантажилась Біблія
@@ -789,9 +805,10 @@ export default function App() {
               {preachers.map((p) => <option key={p.id} value={p.id}>{p.name} · {trName(p.tr)}</option>)}
             </select> : null}
             <span className="prog-btns">
-              <button className={'outline small' + (progOpen ? ' on' : '')} onClick={() => setProgOpen(!progOpen)} title="Вірші, підготовлені заздалегідь">☰ Програма{program.length ? ' · ' + program.length : ''}</button>
+              <button className={'outline small' + (progOpen ? ' on' : '')} onClick={() => { setProgOpen(!progOpen); setHistOpen(false); }} title="Вірші, підготовлені заздалегідь">☰ Програма{program.length ? ' · ' + program.length : ''}</button>
               {program.length ? <button className="outline small" onClick={programNext} title="Наступний вірш програми — в LIVE">▶</button> : null}
             </span>
+            <button className={'outline small' + (histOpen ? ' on' : '')} onClick={() => { setHistOpen(!histOpen); setProgOpen(false); }} title="Вірші, які вже виводились у LIVE">🕘 Історія{hist.length ? ' · ' + hist.length : ''}</button>
             <button className="outline small" onClick={openLive}>▣ На проєктор</button>
             {admin ? <><button className="outline small" onClick={openLower} title="Вірш плашкою внизу на зеленому фоні — для накладання на камеру спікера (ATEM → Chroma Key)">▭ На камеру</button>
             <button className={'gear' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab(tab === 'settings' ? 'search' : 'settings')}
@@ -824,6 +841,27 @@ export default function App() {
                         </span></li>;
                     })}
                   </ol> : null}
+                </div>
+        </div> : null}
+
+        {histOpen && bible ? <div className="prog-overlay" onClick={() => setHistOpen(false)}>
+                <div className="program prog-pop" onClick={(e) => e.stopPropagation()}>
+                  <div className="program-head"><h3>Історія <span>{hist.length || ''}</span></h3>
+                    {hist.length ? <button className="ghost small" onClick={() => { if (confirm('Очистити історію?')) saveHist([]); }}>Очистити</button> : null}
+                    <button className="ghost small" onClick={() => setHistOpen(false)} aria-label="Закрити">✕</button>
+                  </div>
+                  {hist.length ? <ol className="program-list hist-list">
+                    {hist.map((x, i) => {
+                      const v = programVerse(x);
+                      const cls = (live && live.label === x.label ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
+                      return <li key={x.t + '-' + i} className={'program-row' + cls}>
+                        <button className="program-main" onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — знову в LIVE">
+                          <i className="hist-time">{histTime(x.t)}</i><b>{x.label}</b><span>{v.text}</span></button>
+                        <span className="program-tools">
+                          <button onClick={() => addToProgram(v)} disabled={program.some((p) => p.label === x.label)} title="Додати в програму" aria-label="У програму">+</button>
+                        </span></li>;
+                    })}
+                  </ol> : <div className="program-msg">Тут з’являться вірші, які виводились у LIVE</div>}
                 </div>
         </div> : null}
 
