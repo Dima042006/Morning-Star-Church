@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v5</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v6</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -328,8 +328,15 @@ button:disabled{opacity:.45;cursor:default}
   function mkYT() {
     var t = Y[$('ytType').value], dp = ytDateParts(), topic = $('ytTopic').value.trim();
     var ds = dp ? dp.d + ' ' + MON_G[dp.m] + ' ' + dp.y : '';
-    $('ytTitle').value = t.name + (topic ? ' · ' + topic : '') + ' | церква «Світанкова Зоря», м. Рівне' + (dp ? ' | ' + dp.d + ' ' + MON_G[dp.m] + ' ' + dp.y + ' р.' : '');
-    if ($('ytTitle').value.length > 100) $('ytTitle').value = t.name + (topic ? ' · ' + topic : '') + ' | «Світанкова Зоря»' + (dp ? ' | ' + dp.d + '.' + String(dp.m + 1).padStart(2, '0') + '.' + dp.y : '');
+    // формат каналу: «Неділя 20.12.26 | Недільне служіння церкви «Світанкова Зоря» м. Рівного»
+    var DAYS = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П\'ятниця', 'Субота'];
+    var head = '';
+    if (dp) {
+      var wd = new Date(dp.y, dp.m, dp.d).getDay();
+      head = ($('ytType').value === 'xmas' ? 'Різдво' : DAYS[wd]) + ' ' + String(dp.d).padStart(2, '0') + '.' + String(dp.m + 1).padStart(2, '0') + '.' + String(dp.y).slice(2) + ' | ';
+    }
+    $('ytTitle').value = head + t.name + ' церкви «Світанкова Зоря» м. Рівного' + (topic ? ' | ' + topic : '');
+    if ($('ytTitle').value.length > 100) $('ytTitle').value = head + t.name + ' | «Світанкова Зоря»' + (topic ? ' | ' + topic : '');
     $('ytDesc').value =
       'Пряма трансляція ' + t.what + ' церкви «Світанкова Зоря» (м. Рівне)' + (ds ? ' від ' + ds + ' року' : '') + '.' + (topic ? '\nТема: ' + topic : '') + '\n' +
       t.body + '\n\n' +
