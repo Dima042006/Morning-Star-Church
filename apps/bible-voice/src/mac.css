@@ -259,3 +259,16 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .picker,html[data-theme] .picker{height:max(360px,calc(100dvh - 166px))}
 .search-panel:has(.mode-tabs) .picker{height:max(360px,calc(100dvh - var(--tabs-h,214px)))}
 .program-main i.hist-time{width:auto;min-width:40px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist-box{margin-top:14px;border:1px solid var(--line,#e5e5ea);border-radius:12px;overflow:hidden}
+.hist-head{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;color:var(--muted,#8e8e93);background:var(--soft,#f6f6f8);border-bottom:1px solid var(--line,#e5e5ea)}
+.hist-head span{font-weight:600}
+.hist-head button{margin-left:auto;font-size:12px}
+.hist-list{list-style:none;margin:0;padding:0;max-height:168px;overflow:auto}
+.hist-row button{display:flex;align-items:baseline;gap:10px;width:100%;padding:7px 12px;border:0;border-bottom:1px solid var(--line,#efeff2);background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.hist-row:last-child button{border-bottom:0}
+.hist-row button:hover{background:var(--soft,#f6f6f8)}
+.hist-row i{font-style:normal;font-size:11px;color:var(--muted,#999);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.hist-row b{font-size:13px;white-space:nowrap;flex:none}
+.hist-row span{font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hist-row.on button{background:rgba(0,113,227,.08)}
+.hist-row.live button{box-shadow:inset 3px 0 0 #e5484d}
