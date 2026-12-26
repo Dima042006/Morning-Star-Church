@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прев'ю трансляції — Світанкова Зоря</title>
+<link rel="icon" href="../favicon.svg">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f5f5f7;--paper:#fff;--line:#e3e3e8;--ink:#1d1d1f;--muted:#86868b;--accent:#007aff}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--paper:#2c2c2e;--line:#3a3a3c;--ink:#f5f5f7;--muted:#98989d;--accent:#0a84ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+header{padding:18px 24px 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
+header span{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:12px 24px 32px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stage canvas{width:100%;height:auto;display:block;border-radius:10px;background:#111}
+.stage .bar{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:120px;resize:vertical;font-size:13px}
+input[type=range]{width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:9px 14px;font:inherit;font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 10px;font-size:13px;font-weight:500}
+.chips button.on{border-color:var(--accent);color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+.side{display:flex;flex-direction:column;gap:16px}
+.gem{margin:20px 24px 40px;max-width:1452px}
+@media (min-width:1500px){.gem{margin-left:auto;margin-right:auto}}
+.ok{color:#28a745;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720</span></header>
+<main>
+  <section class="card stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div class="bar">
+      <button class="primary" id="dl">Завантажити JPG</button>
+      <span class="hint" id="info">Завантажте фон праворуч — або перетягніть картинку прямо сюди</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>1 · Фон</h2>
+      <div class="drop" id="drop">Натисніть, щоб вибрати фото, або перетягніть<br><small>Найкраще — з Gemini за промптом нижче</small></div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="row">
+        <div><label>Масштаб</label><input type="range" id="zoom" min="100" max="160" value="100"></div>
+        <div><label>Затемнення</label><input type="range" id="dark" min="0" max="60" value="0"></div>
+      </div>
+      <div class="row">
+        <div><label>Зсув ↔</label><input type="range" id="fx" min="0" max="100" value="50"></div>
+        <div><label>Зсув ↕</label><input type="range" id="fy" min="0" max="100" value="50"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Текст</h2>
+      <div class="chips" id="presets"></div>
+      <label>Великий рядок</label><input type="text" id="t1" value="НЕДІЛЬНЕ">
+      <label>Малий рядок</label><input type="text" id="t2" value="БОГОСЛУЖІННЯ">
+      <label>Дата</label><input type="text" id="t3">
+      <div class="row">
+        <div><label>Висота назви</label><input type="range" id="ty" min="200" max="440" value="320"></div>
+        <div><label>Висота дати</label><input type="range" id="dy" min="450" max="680" value="580"></div>
+      </div>
+      <div class="hint">Стандарт: шрифт Montserrat, один кремовий колір, назва по центру. Змінюйте лише висоту, якщо щось на фоні заважає.</div>
+      <div style="margin-top:10px"><button id="reset">Скинути до стандарту</button></div>
+    </div>
+  </aside>
+</main>
+
+<section class="card gem">
+  <h2>Промпт для фону в Gemini</h2>
+  <div class="chips" id="themes"></div>
+  <label>Або свій опис сцени (англійською Gemini розуміє краще)</label>
+  <input type="text" id="scene" placeholder="напр. quiet snowy village church at night">
+  <label>Готовий промпт — скопіюйте в Gemini</label>
+  <textarea id="prompt" readonly></textarea>
+  <div class="bar" style="display:flex;gap:10px;margin-top:10px;align-items:center">
+    <button class="primary" id="copy">Скопіювати промпт</button><span id="copied" class="ok"></span>
+  </div>
+  <div class="hint">Якщо на картинці з'явились літери чи вона квадратна — згенеруйте ще раз. Потрібна темна спокійна середина: там стоятиме назва.</div>
+</section>
+
+<script>
+(function () {
+  var W = 1280, H = 720, CREAM = '#f6e4c8';
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var $ = function (id) { return document.getElementById(id); };
+  var img = null, fontReady = false, grain = null;
+  var DEF = { zoom: 100, dark: 0, fx: 50, fy: 50, ty: 320, dy: 580 };
+
+  // ---- дата найближчої неділі ----
+  var MONTHS = ['СІЧНЯ','ЛЮТОГО','БЕРЕЗНЯ','КВІТНЯ','ТРАВНЯ','ЧЕРВНЯ','ЛИПНЯ','СЕРПНЯ','ВЕРЕСНЯ','ЖОВТНЯ','ЛИСТОПАДА','ГРУДНЯ'];
+  function nextSunday() { var d = new Date(); d.setDate(d.getDate() + (7 - d.getDay()) % 7); return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+  $('t3').value = nextSunday();
+
+  var PRESETS = [['Неділя', 'НЕДІЛЬНЕ', 'БОГОСЛУЖІННЯ'], ['Середа', 'МОЛИТОВНЕ', 'ЗІБРАННЯ'], ['Святкове', 'СВЯТКОВЕ', 'БОГОСЛУЖІННЯ'],
+                 ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ']];
+  PRESETS.forEach(function (p) {
+    var b = document.createElement('button'); b.textContent = p[0];
+    b.onclick = function () { $('t1').value = p[1]; $('t2').value = p[2]; draw(); };
+    $('presets').appendChild(b);
+  });
+
+  // ---- шрифт ----
+  var ff = new FontFace('MontserratStd', 'url(Montserrat.ttf)', { weight: '100 900' });
+  ff.load().then(function (f) { document.fonts.add(f); fontReady = true; draw(); }).catch(function () { fontReady = true; draw(); });
+
+  // ---- зерно (один раз) ----
+  function makeGrain() {
+    var g = document.createElement('canvas'); g.width = W; g.height = H;
+    var gx = g.getContext('2d'), id = gx.createImageData(W, H), d = id.data;
+    for (var i = 0; i < d.length; i += 4) { var v = 128 + (Math.random() - .5) * 60; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
+    gx.putImageData(id, 0, 0); return g;
+  }
+
+  // текст із трекінгом, по центру; повертає реальну висоту великих літер
+  function spaced(str, size, weight, track, cx, top, maxW) {
+    ctx.font = weight + ' ' + size + 'px MontserratStd, Montserrat, sans-serif';
+    var widths = [], total = 0;
+    for (var i = 0; i < str.length; i++) { var w = ctx.measureText(str[i]).width; widths.push(w); total += w; }
+    total += track * Math.max(0, str.length - 1);
+    if (maxW && total > maxW) return spaced(str, size * maxW / total, weight, track * maxW / total, cx, top, 0);
+    var m = ctx.measureText(str), asc = m.actualBoundingBoxAscent || size * .72, desc = Math.max(0, m.actualBoundingBoxDescent || 0);
+    var x = cx - total / 2, base = top + asc;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = Math.max(10, size * .18); ctx.shadowOffsetY = 4;
+    ctx.fillStyle = CREAM;
+    for (var j = 0; j < str.length; j++) { ctx.fillText(str[j], x, base); x += widths[j] + track; }
+    ctx.restore();
+    return asc + desc;
+  }
+  function measureH(str, size, weight) {
+    ctx.font = weight + ' ' + size + 'px MontserratStd, Montserrat, sans-serif';
+    var m = ctx.measureText(str || 'Н'); return (m.actualBoundingBoxAscent || size * .72) + Math.max(0, m.actualBoundingBoxDescent || 0);
+  }
+
+  function draw() {
+    var v = function (id) { return +$(id).value; };
+    ctx.clearRect(0, 0, W, H);
+    if (img) {
+      var s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * v('zoom') / 100;
+      var iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+      ctx.drawImage(img, (W - iw) * v('fx') / 100, (H - ih) * v('fy') / 100, iw, ih);
+    } else {
+      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b2433'); g.addColorStop(1, '#0b0e14');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    // віньєтка (стандарт) + затемнення (за потреби)
+    var rg = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, W * .62);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.38)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    if (v('dark')) { ctx.fillStyle = 'rgba(0,0,0,' + v('dark') / 100 + ')'; ctx.fillRect(0, 0, W, H); }
+    // легке зерно
+    if (!grain) grain = makeGrain();
+    ctx.save(); ctx.globalAlpha = .06; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain, 0, 0); ctx.restore();
+    if (!fontReady) return;
+    // текст: великий рядок 145/600/трекінг 6, малий 48/450/17, проміжок 30, дата 34/520/3
+    var t1 = $('t1').value.trim().toUpperCase(), t2 = $('t2').value.trim().toUpperCase(), t3 = $('t3').value.trim().toUpperCase();
+    var h1 = t1 ? measureH(t1, 145, 600) : 0, h2 = t2 ? measureH(t2, 48, 450) : 0, gap = t1 && t2 ? 30 : 0;
+    var y = v('ty') - (h1 + gap + h2) / 2;
+    if (t1) y += spaced(t1, 145, 600, 6, W / 2, y, 1120) + gap;
+    if (t2) spaced(t2, 48, 450, 17, W / 2, y, 1120);
+    if (t3) { var h3 = measureH(t3, 34, 520); spaced(t3, 34, 520, 3, W / 2, v('dy') - h3 / 2, 1000); }
+  }
+
+  ['zoom', 'dark', 'fx', 'fy', 'ty', 'dy'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  ['t1', 't2', 't3'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  $('reset').onclick = function () { Object.keys(DEF).forEach(function (k) { $(k).value = DEF[k]; }); draw(); };
+
+  // ---- фон ----
+  function loadFile(f) {
+    if (!f || !/^image\//.test(f.type)) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      img = im; $('info').textContent = 'Фон: ' + f.name + ' · ' + im.naturalWidth + '×' + im.naturalHeight +
+        (im.naturalWidth < 1280 ? ' — замалий, може бути розмитим' : '');
+      draw();
+    };
+    im.src = url;
+  }
+  $('drop').onclick = function () { $('file').click(); };
+  $('file').onchange = function (e) { loadFile(e.target.files[0]); e.target.value = ''; };
+  [$('drop'), cv].forEach(function (el) {
+    el.addEventListener('dragover', function (e) { e.preventDefault(); $('drop').classList.add('over'); });
+    el.addEventListener('dragleave', function () { $('drop').classList.remove('over'); });
+    el.addEventListener('drop', function (e) { e.preventDefault(); $('drop').classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+  });
+  window.addEventListener('paste', function (e) {
+    var it = [].slice.call((e.clipboardData || {}).items || []).find(function (x) { return /^image\//.test(x.type); });
+    if (it) loadFile(it.getAsFile());
+  });
+
+  $('dl').onclick = function () {
+    cv.toBlob(function (b) {
+      var a = document.createElement('a'), d = $('t3').value.trim().replace(/\s+/g, '-').toLowerCase() || 'preview';
+      a.href = URL.createObjectURL(b); a.download = 'prevyu-' + d + '.jpg'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }, 'image/jpeg', .92);
+  };
+
+  // ---- промпт для Gemini ----
+  var THEMES = [
+    ['Зимовий ліс', 'winter night, snowy fir forest, soft falling snow, deep blue and dark green tones, a faint warm light far in the distance at the bottom of the frame'],
+    ['Різдво', 'night landscape, quiet hills of Bethlehem under a deep blue starry sky, one bright star high at the very top center, a few distant warm village lights at the bottom'],
+    ['Світанок', 'dawn over quiet hills, a single morning star still visible in the sky, soft first light on the horizon at the bottom of the frame, deep blue sky above'],
+    ['Весна', 'early spring morning, blooming branches at the edges of the frame, soft mist, gentle pastel light, blurred background'],
+    ['Пасха', 'sunrise over a quiet garden, an empty stone tomb far in the distance, warm golden light breaking through morning mist'],
+    ['Літо', 'summer evening, wheat field at golden hour, warm low sun at the edge of the frame, soft haze'],
+    ['Осінь', 'autumn forest path, warm orange and brown leaves at the edges of the frame, soft fog, muted tones'],
+    ['Свічки', 'close-up of several lit candles at the bottom and sides of the frame on a dark wooden table, warm golden light, blurred dark background']
+  ];
+  var theme = THEMES[0][1];
+  THEMES.forEach(function (t, i) {
+    var b = document.createElement('button'); b.textContent = t[0]; if (!i) b.className = 'on';
+    b.onclick = function () { [].forEach.call($('themes').children, function (x) { x.className = ''; }); b.className = 'on'; theme = t[1]; $('scene').value = ''; mkPrompt(); };
+    $('themes').appendChild(b);
+  });
+  function mkPrompt() {
+    var sc = $('scene').value.trim() || theme;
+    $('prompt').value = 'Cinematic photo, ' + sc + '. Calm, dark, empty space in the center of the frame for a large title. ' +
+      'Peaceful, reverent mood, muted natural colors, soft light, shallow depth of field, subtle film grain. ' +
+      'Wide 16:9 landscape format. No text, no letters, no logos, no people.';
+  }
+  $('scene').addEventListener('input', function () { [].forEach.call($('themes').children, function (x) { x.className = ''; }); mkPrompt(); });
+  $('copy').onclick = function () {
+    var done = function () { $('copied').textContent = 'Скопійовано ✓'; setTimeout(function () { $('copied').textContent = ''; }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText($('prompt').value).then(done, function () { $('prompt').select(); document.execCommand('copy'); done(); });
+    else { $('prompt').select(); document.execCommand('copy'); done(); }
+  };
+  mkPrompt();
+  draw();
+})();
+</script>
+</body>
+</html>
