@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v7</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v8</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -131,7 +131,7 @@ button:disabled{opacity:.45;cursor:default}
   $('t3').value = nextSunday();
 
   var PRESETS = [['Неділя', 'НЕДІЛЬНЕ', 'БОГОСЛУЖІННЯ'], ['Середа', 'МОЛИТОВНЕ', 'ЗІБРАННЯ'], ['Святкове', 'СВЯТКОВЕ', 'БОГОСЛУЖІННЯ'],
-                 ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ']];
+                 ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Різдвяне', 'РІЗДВЯНЕ', 'БОГОСЛУЖІННЯ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ']];
   PRESETS.forEach(function (p) {
     var b = document.createElement('button'); b.textContent = p[0];
     b.onclick = function () { $('t1').value = p[1]; $('t2').value = p[2]; draw(); };
@@ -297,7 +297,7 @@ button:disabled{opacity:.45;cursor:default}
     wed: { name: 'Молитовне служіння', what: 'молитовного служіння', title: 'МОЛИТОВНЕ|СЛУЖІННЯ',
       body: 'Запрошуємо на молитовне служіння: разом молимося за церкву, родини, Україну та одне за одного. Залишайте свої молитовні потреби в коментарях — ми помолимося за вас.',
       tags: ['#МолитовнеСлужіння', '#Молитва'], next: 'у неділю о 10.00' },
-    xmas: { name: 'Різдвяне служіння', what: 'святкового різдвяного служіння', title: 'РІЗДВО|ХРИСТОВЕ',
+    xmas: { name: 'Різдвяне служіння', what: 'святкового різдвяного служіння', title: 'РІЗДВЯНЕ|БОГОСЛУЖІННЯ',
       body: 'Запрошуємо вас розділити з нами радість Різдва Христового, долучитися до спільної молитви, прославлення та роздумів над Словом Божим. Нехай світло народженого Спасителя наповнить ваші серця миром, надією та любов\'ю!',
       tags: ['#Різдво', '#РіздвянеСлужіння'], next: 'у неділю о 10.00' },
     holiday: { name: 'Святкове служіння', what: 'святкового богослужіння', title: 'СВЯТКОВЕ|БОГОСЛУЖІННЯ',
@@ -333,7 +333,7 @@ button:disabled{opacity:.45;cursor:default}
     var head = '';
     if (dp) {
       var wd = new Date(dp.y, dp.m, dp.d).getDay();
-      head = ($('ytType').value === 'xmas' ? 'Різдво' : DAYS[wd]) + ' ' + String(dp.d).padStart(2, '0') + '.' + String(dp.m + 1).padStart(2, '0') + '.' + String(dp.y).slice(2) + ' | ';
+      head = ($('ytType').value === 'xmas' && dp.m === 11 && dp.d === 25 ? 'Різдво' : DAYS[wd]) + ' ' + String(dp.d).padStart(2, '0') + '.' + String(dp.m + 1).padStart(2, '0') + '.' + String(dp.y).slice(2) + ' | ';
     }
     $('ytTitle').value = head + t.name + ' церкви «Світанкова Зоря» м. Рівного' + (topic ? ' | ' + topic : '');
     if ($('ytTitle').value.length > 100) $('ytTitle').value = head + t.name + ' | «Світанкова Зоря»' + (topic ? ' | ' + topic : '');
