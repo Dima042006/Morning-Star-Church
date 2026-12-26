@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720</span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v3</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -122,7 +122,10 @@ button:disabled{opacity:.45;cursor:default}
 
   // ---- шрифт ----
   var ff = new FontFace('MontserratStd', 'url(Montserrat.ttf)', { weight: '100 900' });
-  ff.load().then(function (f) { document.fonts.add(f); fontReady = true; draw(); }).catch(function () { fontReady = true; draw(); });
+  ff.load().then(function (f) { document.fonts.add(f); fontReady = true; draw(); }).catch(function () {
+    fontReady = true; draw();
+    $('info').textContent = '⚠ Шрифт Montserrat не завантажився — текст буде іншим. Оновіть сторінку.'; $('info').style.color = '#ff3b30';
+  });
 
   // ---- зерно (один раз) ----
   function makeGrain() {   // шум ~N(0,1), фіксований — щоб прев'ю не «мерехтіло» між перемальовуваннями
