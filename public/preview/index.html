@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v3</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v4</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -237,14 +237,15 @@ button:disabled{opacity:.45;cursor:default}
 
   // ---- промпт для Gemini ----
   var THEMES = [
-    ['Зимовий ліс', 'winter night, snowy fir forest, soft falling snow, deep blue and dark green tones, a faint warm light far in the distance at the bottom of the frame'],
-    ['Різдво', 'night landscape, quiet hills of Bethlehem under a deep blue starry sky, one bright star high at the very top center, a few distant warm village lights at the bottom'],
-    ['Світанок', 'dawn over quiet hills, a single morning star still visible in the sky, soft first light on the horizon at the bottom of the frame, deep blue sky above'],
-    ['Весна', 'early spring morning, blooming branches at the edges of the frame, soft mist, gentle pastel light, blurred background'],
-    ['Пасха', 'sunrise over a quiet garden, an empty stone tomb far in the distance, warm golden light breaking through morning mist'],
-    ['Літо', 'summer evening, wheat field at golden hour, warm low sun at the edge of the frame, soft haze'],
-    ['Осінь', 'autumn forest path, warm orange and brown leaves at the edges of the frame, soft fog, muted tones'],
-    ['Свічки', 'close-up of several lit candles at the bottom and sides of the frame on a dark wooden table, warm golden light, blurred dark background']
+    ['Тепле сяйво', 'abstract soft warm golden-orange glow in the center fading into deep dark brown and black edges, like candlelight seen through fog, completely out of focus'],
+    ['Боке', 'abstract out-of-focus bokeh, large soft blurred circles of warm amber, rust and olive light on a dark background, no recognizable objects'],
+    ['Світлові відблиски', 'abstract analog film light leaks, soft streaks of warm orange, red and teal light sweeping across a dark frame, dreamy motion blur'],
+    ['Плівка', 'abstract textured background like expired film, heavy organic grain, muted green and brown tones, subtle dust and scratches, soft uneven light'],
+    ['Розмита природа', 'extremely out-of-focus close-up of foliage or pine branches, soft painterly shapes of dark green, moss and brown, gentle backlight, dreamy depth'],
+    ['Зимовий ліс', 'snowy fir branches at night, soft falling snow, deep green and dark blue tones, everything softly out of focus, a faint warm light far away'],
+    ['Промені', 'soft beams of warm light falling through darkness and dust, like light through a window in an old wooden room, hazy and out of focus'],
+    ['Квіти', 'close-up of flowers in soft natural light, shallow depth of field, petals partly blurred at the edges of the frame, dark moody background'],
+    ['Світанок', 'dawn sky over quiet hills, soft first light near the horizon, deep blue fading to warm gold, hazy and calm']
   ];
   var theme = THEMES[0][1];
   THEMES.forEach(function (t, i) {
@@ -254,8 +255,8 @@ button:disabled{opacity:.45;cursor:default}
   });
   function mkPrompt() {
     var sc = $('scene').value.trim() || theme;
-    $('prompt').value = 'Cinematic photo, ' + sc + '. Calm, dark, empty space in the center of the frame for a large title. ' +
-      'Peaceful, reverent mood, muted natural colors, soft light, shallow depth of field, subtle film grain. ' +
+    $('prompt').value = 'Cinematic photo, ' + sc + '. Calm darker area in the center of the frame for a large title. ' +
+      'Peaceful, reverent mood, rich but muted colors, soft light, shallow depth of field, visible analog film grain. ' +
       'Wide 16:9 landscape format. No text, no letters, no logos, no people.';
   }
   $('scene').addEventListener('input', function () { [].forEach.call($('themes').children, function (x) { x.className = ''; }); mkPrompt(); });
