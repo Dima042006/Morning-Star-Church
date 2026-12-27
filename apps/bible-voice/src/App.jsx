@@ -244,6 +244,16 @@ export default function App() {
   const [modeSaved, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
   const mode = modeSaved;   // голос і ручний — для всіх; адміну додатково камера й налаштування
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
+  // спільні посилання — однакові на всіх ноутбуках (вшиті в сайт)
+  const SHARED_NOTES = [
+    'https://docs.google.com/presentation/d/1ZBo-r1w5N7aBOVAoP95dO4B9Ve5SM9FH/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1jN5iTljglDFr-Lkx5oE_W4vl6R1xxqce/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1JMpHPtBNrNvZB4iCrlus7naxwj6ByUBc/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1ZU85YbUkTuiff17-d-wnvay2Au8RpiP3/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1pURrTeuvaPvqkN1EtdmWgUCctHJ1GtRS/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1PKk18tZlpg2rVE_oeYlwDzw2iuD5APHI/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1G09SA6VldToujAXD5clyev_GodYfvLhF/edit?usp=sharing'
+  ];
   const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
   // підпис посилання: текст у рядку перед ним, якщо це не інше посилання
@@ -863,9 +873,11 @@ export default function App() {
                 </div>}
                 {mode === 'notes' ? <div className="notes">
                   <div className="notes-links">
-                    {notes.split('\n').map((l) => l.trim()).filter((l) => /^https?:\/\//.test(l)).map((u, i) => (
+                    {SHARED_NOTES.map((u, i) => (
+                      <a key={'s' + i} className="note-link" href={u} target="_blank" rel="noopener noreferrer"><b>Презентація {i + 1}</b><span>спільна · для всіх ноутбуків</span></a>))}
+                    {notes.split('\n').map((l) => l.trim()).filter((l) => /^https?:\/\//.test(l) && SHARED_NOTES.indexOf(l) < 0).map((u, i) => (
                       <a key={i} className="note-link" href={u} target="_blank" rel="noopener noreferrer">
-                        <b>{/docs\.google\.com\/presentation/.test(u) ? 'Презентація ' + (i + 1) : /docs\.google\.com\/document/.test(u) ? 'Документ ' + (i + 1) : 'Посилання ' + (i + 1)}</b>
+                        <b>{/docs\.google\.com\/presentation/.test(u) ? 'Презентація ' + (SHARED_NOTES.length + i + 1) : /docs\.google\.com\/document/.test(u) ? 'Документ ' + (i + 1) : 'Посилання ' + (i + 1)}</b>
                         <span>{(notes.split('\n').find((l) => l.trim() === u) && noteLabel(notes, u)) || u.replace(/^https?:\/\//, '').slice(0, 60)}</span></a>))}
                   </div>
                   <label className="notes-label">Нотатки — посилання (кожне з нового рядка) стають кнопками вище. Зберігаються на цьому комп’ютері.</label>
