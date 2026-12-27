@@ -272,3 +272,11 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .hist-row span{font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hist-row.on button{background:rgba(0,113,227,.08)}
 .hist-row.live button{box-shadow:inset 3px 0 0 #e5484d}
+.notes{display:flex;flex-direction:column;gap:12px;padding:4px 2px}
+.notes-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.note-link{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line,#e3e3e8);border-radius:10px;text-decoration:none;color:inherit;background:var(--paper,#fff)}
+.note-link:hover{border-color:#0a84ff}
+.note-link b{font-size:14px}
+.note-link span{font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notes-label{font-size:12px;color:var(--muted,#8e8e93)}
+.notes-text{width:100%;min-height:220px;padding:10px 12px;border:1px solid var(--line,#e3e3e8);border-radius:10px;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--bg,#f5f5f7);color:inherit;resize:vertical}

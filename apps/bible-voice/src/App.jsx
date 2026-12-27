@@ -244,6 +244,10 @@ export default function App() {
   const [modeSaved, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
   const mode = modeSaved;   // голос і ручний — для всіх; адміну додатково камера й налаштування
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
+  const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
+  const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
+  // підпис посилання: текст у рядку перед ним, якщо це не інше посилання
+  const noteLabel = (all, u) => { const ls = all.split('\n').map((l) => l.trim()); const i = ls.indexOf(u); const prev = i > 0 ? ls[i - 1] : ''; return prev && !/^https?:/.test(prev) ? prev : ''; };
   const [pick, setPick] = useState({ book: 0, chapter: 1 });
   const recognition = useRef(null);
   const listeningRef = useRef(false);
@@ -855,7 +859,18 @@ export default function App() {
                     if (cur) setPick({ book: cur.book, chapter: cur.chapter });
                     switchMode('manual');
                   }}>☰ Вручну</button>
+                  <button className={mode === 'notes' ? 'on' : ''} onClick={() => switchMode('notes')}>✎ Нотатки</button>
                 </div>}
+                {mode === 'notes' ? <div className="notes">
+                  <div className="notes-links">
+                    {notes.split('\n').map((l) => l.trim()).filter((l) => /^https?:\/\//.test(l)).map((u, i) => (
+                      <a key={i} className="note-link" href={u} target="_blank" rel="noopener noreferrer">
+                        <b>{/docs\.google\.com\/presentation/.test(u) ? 'Презентація ' + (i + 1) : /docs\.google\.com\/document/.test(u) ? 'Документ ' + (i + 1) : 'Посилання ' + (i + 1)}</b>
+                        <span>{(notes.split('\n').find((l) => l.trim() === u) && noteLabel(notes, u)) || u.replace(/^https?:\/\//, '').slice(0, 60)}</span></a>))}
+                  </div>
+                  <label className="notes-label">Нотатки — посилання (кожне з нового рядка) стають кнопками вище. Зберігаються на цьому комп’ютері.</label>
+                  <textarea className="notes-text" value={notes} onChange={(e) => saveNotes(e.target.value)} placeholder="Вставте посилання на презентації, план служіння, оголошення…" />
+                </div> : null}
                 {mode === 'manual' ? (bible ? (
                   <div className="picker" ref={(el) => { if (el && !el.dataset.done) { el.dataset.done = 1; setTimeout(() => el.querySelectorAll('.books .on, .chapters .on, .verses .on').forEach((x) => x.scrollIntoView({ block: 'center' })), 0); } }}>
                     <div className="pick-col books">
@@ -945,7 +960,7 @@ export default function App() {
                 </div> : null}
               </section>
 
-              <section className={'panel preview-panel' + (mode === 'manual' ? ' manual' : '')}>
+              <section className={'panel preview-panel' + (mode !== 'voice' ? ' manual' : '')}>
                 <>
                 <div className="panel-head"><div><h2>Попередній перегляд</h2></div></div>
                 <div className="verse-card">
@@ -976,7 +991,7 @@ export default function App() {
                   {trHint ? <div className="tr-hint">Схоже, читає з перекладу <b>{trName(trHint)}</b>
                     <button onClick={() => setTrFor(trHint)}>Перемкнути</button><button className="ghost" onClick={() => { trIgnore.current = trHint; setTrHint(null); }}>Ні</button></div> : null}
                   <div className="live-card">{live ? <><strong>{live.label}{trs.length ? <em className="tr-tag" title="Переклад на екрані">{trName(live.tr || 'ogienko')}</em> : null}</strong><p>{live.text}</p></> : null}</div>
-                  {around.length && mode !== 'manual' ? <div className="around">
+                  {around.length && mode === 'voice' ? <div className="around">
                     <div className="around-head">{followHint ? <>Схоже, читає <b>{followHint.replace(/^.* (?=\d+:\d+$)/, '')}</b> · подвійний клік — показати</> : <>Поруч · клік — перегляд · <b>подвійний — у LIVE</b></>}</div>
                     <div className="around-list" ref={aroundBox}>
                     {around.map((v) => (<React.Fragment key={v.label}>
@@ -989,7 +1004,7 @@ export default function App() {
                     </div>
                   </div> : null}
                   <div className="live-controls">
-                    {mode !== 'manual' ? <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button> : null}
+                    {mode === 'voice' ? <button className="outline" onClick={openLive}>▣ Вивести на проєктор</button> : null}
                     <button className="outline" onClick={clear}>Очистити LIVE <kbd>{keyName(keys.clear)}</kbd></button>
                   </div>
                 </div>

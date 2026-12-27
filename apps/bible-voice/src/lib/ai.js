@@ -17,17 +17,25 @@ export const setAiEnabled = (on) => { try { localStorage.setItem('bv-ai', on ? '
 /** Посилання з адреси: ...bible/#key=...&api=... (як у Стандартизатора) */
 export function readKeyFromHash() {
   const h = location.hash;
-  const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/);
+  const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/), nt = h.match(/[#&]notes=([^&]+)/);
   try {
     // посилання-налаштування для ноутбука служіння: ключ Deepgram + адмін-режим, без ручного вставляння
     if (dg) { localStorage.setItem('bv-deepgram-key', decodeURIComponent(dg[1])); localStorage.setItem('bv-deepgram-own', '1'); localStorage.setItem('bv-engine', 'deepgram'); localStorage.setItem('bv-admin', '1'); }
+    // посилання з нотатками: додає рядки в «Нотатки» на цьому ноутбуці (без дублів)
+    if (nt) {
+      const add = decodeURIComponent(nt[1]).split('\n').map((x) => x.trim()).filter(Boolean);
+      const cur = (localStorage.getItem('bv-notes') || '').split('\n');
+      const out = cur.concat(add.filter((x) => cur.indexOf(x) < 0)).join('\n').replace(/^\n+/, '');
+      localStorage.setItem('bv-notes', out);
+      localStorage.setItem('bv-mode', 'notes');
+    }
     if (k) localStorage.setItem('apiKey', decodeURIComponent(k[1]));
     if (a) {
       const v = decodeURIComponent(a[1]);
       localStorage.setItem('apiUrl', v.startsWith('http') ? v : `https://script.google.com/macros/s/${v}/exec`);
     }
   } catch {}
-  if (k || a || dg) history.replaceState(null, '', location.pathname + location.search);
+  if (k || a || dg || nt) history.replaceState(null, '', location.pathname + location.search);
 }
 
 /** → [{ book, chapter, verse, verseEnd, confidence, ai: true }] — лише ті, що існують у Біблії */
