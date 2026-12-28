@@ -102,6 +102,9 @@ label.f { display:block; color:var(--faint); margin:18px 0 8px; }
 .photo-shots button.primary { background:var(--accent,#0b0b0c); color:var(--on-accent,#fff); border-color:transparent; }
 .photo-btn { display:inline-flex; align-items:center; gap:6px; margin:0 0 6px; padding:7px 14px; border-radius:999px; border:1px solid var(--line, #d9d9de); background:transparent; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
 .photo-btn:disabled { opacity:.5; }
+.photo-kind { display:inline-flex; margin:0 0 6px; border:1px solid var(--line, #d9d9de); border-radius:999px; overflow:hidden; }
+.photo-kind button { padding:7px 12px; border:0; background:transparent; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.photo-kind button.on { background:var(--ink, #1d1d1f); color:var(--paper, #fff); }
 .photo-msg { font-size:13px; line-height:1.45; margin:0 0 8px; padding:9px 12px; border-radius:10px; background:var(--soft, rgba(0,0,0,.05)); }
 .photo-msg.err { color:#b42318; }
 .panel > label.f:first-child, .panel .prog-grid > div > label.f:first-child { margin-top:0; }
@@ -556,6 +559,8 @@ html:not([data-admin]) .admin-only{display:none !important}
     <input id="title" type="text" placeholder="Напр.: Велика Божа любов" autocomplete="off">
     <div class="text-head"><label class="f" for="text">Текст</label>
       <span class="photo-btns">
+        <span class="photo-kind" role="group" aria-label="Що на фото">
+          <button type="button" data-kind="text" class="on">Текст</button><button type="button" data-kind="notes">Ноти</button></span>
         <button type="button" id="shootPhoto" class="photo-btn">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
           Сфотографувати</button>
@@ -629,7 +634,7 @@ html:not([data-admin]) .admin-only{display:none !important}
       <div class="row admin-only" id="claudeRow"><span>Ключ Claude (console.anthropic.com; зберігається лише в цьому браузері)</span><input id="claudeKey" type="password" placeholder="sk-ant-…"></div>
       <div class="row admin-only"><span>Ліміт витрат на ШІ за місяць, $ (коли досягнуто — працюють лише правила)</span><input id="aiLimit" type="number" min="0" step="0.5" style="max-width:110px"></div>
       <div class="row admin-only"><span>Використання ШІ</span><div class="ai-usage" id="aiUsageSettings"></div></div>
-      <div class="row admin-only"><span>Модель для фото (тест; «Авто» — порядок PHOTO_AUTO у Code.gs: DeepSeek → Gemini → Claude Opus)</span><select id="ocrModel"><option value="auto">Авто</option><option value="deepseek-flash">DeepSeek Flash</option><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.6-flash">Gemini 3.6 Flash</option><option value="gemini-3.5-flash">Gemini 3.5 Flash</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option><option value="claude-opus-5-5">Claude Opus</option><option value="claude-sonnet-5-5">Claude Sonnet</option><option value="claude-haiku-5-5">Claude Haiku</option></select></div>
+      <div class="row admin-only"><span>Модель для фото (тест; «Авто»: текст — DeepSeek, ноти — Claude Opus)</span><select id="ocrModel"><option value="auto">Авто</option><option value="deepseek-flash">DeepSeek Flash</option><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.6-flash">Gemini 3.6 Flash</option><option value="gemini-3.5-flash">Gemini 3.5 Flash</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option><option value="claude-opus-5-5">Claude Opus</option><option value="claude-sonnet-5-5">Claude Sonnet</option><option value="claude-haiku-5-5">Claude Haiku</option></select></div>
       <div class="row admin-only"><span>Режим адміністратора</span><button type="button" class="btn" id="adminExit">Вийти</button></div>
       <div class="row admin-only" id="geminiRow"><span>Ключ Gemini (aistudio.google.com; зберігається лише в цьому браузері)</span><input id="geminiKey" type="password" placeholder="вставте ключ"></div>
     </div>
@@ -804,6 +809,14 @@ var BUILTIN_KEY = 'VZepxGtfgeRPSryZ15pOX8ui';   // спільний ключ д�
 function apiKey() { try { return localStorage.getItem('apiKey') || BUILTIN_KEY; } catch (e) { return BUILTIN_KEY; } }
 /* ---- Пісня з фото: стискаємо фото на телефоні, Gemini (у Code.gs) переписує текст ---- */
 function photoMsg(t, err) { var m = $('photoMsg'); m.hidden = !t; m.textContent = t || ''; m.className = 'photo-msg' + (err ? ' err' : ''); }
+function photoKind() { try { return localStorage.getItem('photoKind') === 'notes' ? 'notes' : 'text'; } catch (e) { return 'text'; } }
+(function () {
+  function paint() { document.querySelectorAll('.photo-kind button').forEach(function (b) { b.classList.toggle('on', b.dataset.kind === photoKind()); }); }
+  document.querySelectorAll('.photo-kind button').forEach(function (b) {
+    b.addEventListener('click', function () { try { localStorage.setItem('photoKind', b.dataset.kind); } catch (e) {} paint(); });
+  });
+  paint();
+})();
 function shrinkPhoto(file, pageNo, total) {
   // Високий аркуш ріжемо на горизонтальні смуги з перекриттям: так склади під нотами виходять більшими для розпізнавання
   return new Promise(function (ok, fail) {
@@ -811,7 +824,7 @@ function shrinkPhoto(file, pageNo, total) {
     img.onload = function () {
       var W = img.naturalWidth, H = img.naturalHeight, r = H / W;
       // багато сторінок → менше смуг, щоб запит не був надто довгим (≈12 зображень максимум)
-      var maxN = !total || total <= 3 ? 3 : total <= 6 ? 2 : 1;
+      var maxN = photoKind() === 'text' ? 1 : !total || total <= 3 ? 3 : total <= 6 ? 2 : 1;
       var n = Math.min(maxN, r > 1.15 ? 3 : r > 0.8 ? 2 : 1), ov = Math.round(H * 0.05), out = [];
       for (var i = 0; i < n; i++) {
         var y0 = Math.max(0, Math.round(i * H / n) - ov), y1 = Math.min(H, Math.round((i + 1) * H / n) + ov);
@@ -861,7 +874,7 @@ async function songFromPhotos(files) {
     var res;
     var om = 'auto';
     try { if (document.documentElement.hasAttribute('data-admin')) om = localStorage.getItem('ocrModel') || 'auto'; } catch (e) {}
-    try { res = await server('ocrSong', imgs, { model: om }); }
+    try { res = await server('ocrSong', imgs, { model: om, kind: photoKind() }); }
     catch (e) {
       if (/Невідома дія/.test(e.message)) {
         res = await ocrViaClaude(imgs).catch(function () { return null; });
