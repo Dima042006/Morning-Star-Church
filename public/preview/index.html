@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v9</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v10</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -106,7 +106,8 @@ button:disabled{opacity:.45;cursor:default}
     <div><label>Служіння</label><select id="ytType">
       <option value="sunAm">Неділя, ранкове (10.00)</option><option value="sunPm">Неділя, вечірнє (18.00)</option>
       <option value="wed">Середа, молитовне (18.30)</option><option value="xmas">Різдвяне (Різдво і різдвяний тиждень)</option>
-      <option value="holiday">Святкове</option></select></div>
+      <option value="holiday">Святкове</option><option value="praise">Служіння хвали</option>
+      <option value="xmasPraise">Різдвяне служіння хвали</option></select></div>
     <div><label>Дата</label><input type="date" id="ytDate"></div>
     <div><label>Тема або проповідник (необов'язково)</label><input type="text" id="ytTopic" placeholder="напр. «Світло в темряві» · пастор Сергій"></div>
   </div>
@@ -131,13 +132,14 @@ button:disabled{opacity:.45;cursor:default}
   $('t3').value = nextSunday();
 
   var PRESETS = [['Неділя', 'НЕДІЛЬНЕ', 'БОГОСЛУЖІННЯ'], ['Середа', 'МОЛИТОВНЕ', 'ЗІБРАННЯ'], ['Святкове', 'СВЯТКОВЕ', 'БОГОСЛУЖІННЯ'],
-                 ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Різдвяне', 'РІЗДВЯНЕ', 'БОГОСЛУЖІННЯ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ']];
+                 ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Різдвяне', 'РІЗДВЯНЕ', 'БОГОСЛУЖІННЯ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ'],
+                 ['Хвала', 'СЛУЖІННЯ', 'ХВАЛИ'], ['Різдвяна хвала', 'РІЗДВЯНЕ', 'СЛУЖІННЯ ХВАЛИ']];
   PRESETS.forEach(function (p) {
     var b = document.createElement('button'); b.textContent = p[0];
     b.onclick = function () {
       $('t1').value = p[1]; $('t2').value = p[2]; draw();
       // той самий тип — і для назви та опису відео
-      var map = { 'Неділя': 'sunAm', 'Середа': 'wed', 'Святкове': 'holiday', 'Різдво': 'xmas', 'Різдвяне': 'xmas', 'Пасха': 'holiday', 'Молодь': 'holiday' };
+      var map = { 'Неділя': 'sunAm', 'Середа': 'wed', 'Святкове': 'holiday', 'Різдво': 'xmas', 'Різдвяне': 'xmas', 'Пасха': 'holiday', 'Молодь': 'holiday', 'Хвала': 'praise', 'Різдвяна хвала': 'xmasPraise' };
       var sel = document.getElementById('ytType');
       if (sel && map[p[0]] && !(p[0] === 'Неділя' && sel.value === 'sunPm')) { sel.value = map[p[0]]; sel.dispatchEvent(new Event('change')); }
     };
@@ -308,7 +310,13 @@ button:disabled{opacity:.45;cursor:default}
       tags: ['#Різдво', '#РіздвянеСлужіння'], next: 'у неділю о 10.00' },
     holiday: { name: 'Святкове служіння', what: 'святкового богослужіння', title: 'СВЯТКОВЕ|БОГОСЛУЖІННЯ',
       body: 'Запрошуємо вас розділити з нами радість свята, долучитися до спільної молитви, прославлення та роздумів над Словом Божим.',
-      tags: ['#СвятковеСлужіння', '#Богослужіння'], next: 'у неділю о 10.00' }
+      tags: ['#СвятковеСлужіння', '#Богослужіння'], next: 'у неділю о 10.00' },
+    praise: { name: 'Служіння хвали', what: 'служіння хвали', title: 'СЛУЖІННЯ|ХВАЛИ',
+      body: 'Запрошуємо вас разом із нами прославити Бога в піснях, молитві та подяці. Нехай цей час хвали наповнить ваше серце радістю, миром і близькістю до Господа!',
+      tags: ['#СлужінняХвали', '#Прославлення', '#Хвала'], next: 'у неділю о 10.00' },
+    xmasPraise: { name: 'Різдвяне служіння хвали', what: 'різдвяного служіння хвали', title: 'РІЗДВЯНЕ|СЛУЖІННЯ ХВАЛИ',
+      body: 'Запрошуємо вас разом із нами прославити народженого Спасителя в різдвяних піснях, колядах, молитві та подяці. Нехай радість Різдва Христового наповнить ваші серця миром, надією та любов\'ю!',
+      tags: ['#Різдво', '#СлужінняХвали', '#Колядки'], next: 'у неділю о 10.00' }
   };
   (function () {   // дата за замовчуванням — найближча неділя
     var d = new Date(); d.setDate(d.getDate() + (7 - d.getDay()) % 7);
@@ -339,7 +347,7 @@ button:disabled{opacity:.45;cursor:default}
     var head = '';
     if (dp) {
       var wd = new Date(dp.y, dp.m, dp.d).getDay();
-      head = ($('ytType').value === 'xmas' && dp.m === 11 && dp.d === 25 ? 'Різдво' : DAYS[wd]) + ' ' + String(dp.d).padStart(2, '0') + '.' + String(dp.m + 1).padStart(2, '0') + '.' + String(dp.y).slice(2) + ' | ';
+      head = (/^xmas/.test($('ytType').value) && dp.m === 11 && dp.d === 25 ? 'Різдво' : DAYS[wd]) + ' ' + String(dp.d).padStart(2, '0') + '.' + String(dp.m + 1).padStart(2, '0') + '.' + String(dp.y).slice(2) + ' | ';
     }
     $('ytTitle').value = head + t.name + ' церкви «Світанкова Зоря» м. Рівного' + (topic ? ' | ' + topic : '');
     if ($('ytTitle').value.length > 100) $('ytTitle').value = head + t.name + ' | «Світанкова Зоря»' + (topic ? ' | ' + topic : '');
