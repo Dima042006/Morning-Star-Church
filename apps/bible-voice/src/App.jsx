@@ -983,19 +983,6 @@ export default function App() {
                   <button className="publish" disabled={!preview} onClick={() => publish(preview)}>Показати у LIVE <span>↗ {keyName(keys.publish)}</span></button>
                   <button className="outline add-prog" disabled={!preview} onClick={() => addToProgram(preview)} title="Додати цей вірш у програму служіння">+ У програму</button>
                 </div>
-                {hist.length ? <div className="hist-box">
-                  <div className="hist-head">Історія · виводилось у LIVE <span>{hist.length}</span>
-                    <button className="ghost small" onClick={() => { if (confirm('Очистити історію?')) saveHist([]); }}>Очистити</button></div>
-                  <ol className="hist-list">
-                    {bible ? hist.map((x, i) => {
-                      const v = programVerse(x);
-                      const cls = (live && live.label === x.label && i === 0 ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
-                      return <li key={x.t + '-' + i} className={'hist-row' + cls}>
-                        <button onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — знову в LIVE">
-                          <i>{histTime(x.t)}</i><b>{x.label}</b><span>{v.text}</span></button></li>;
-                    }) : null}
-                  </ol>
-                </div> : null}
                 </>
 
                 <div className="live-section">
@@ -1020,6 +1007,20 @@ export default function App() {
                     <button className="outline" onClick={clear}>Очистити LIVE <kbd>{keyName(keys.clear)}</kbd></button>
                   </div>
                 </div>
+                {/* історія — лише в ручному режимі, під «Зараз в ефірі» */}
+                {hist.length && mode !== 'voice' ? <div className="hist-box">
+                  <div className="hist-head">Історія · виводилось у LIVE <span>{hist.length}</span>
+                    <button className="ghost small" onClick={() => { if (confirm('Очистити історію?')) saveHist([]); }}>Очистити</button></div>
+                  <ol className="hist-list">
+                    {bible ? hist.map((x, i) => {
+                      const v = programVerse(x);
+                      const cls = (live && live.label === x.label && i === 0 ? ' live' : '') + (preview && preview.label === x.label ? ' on' : '');
+                      return <li key={x.t + '-' + i} className={'hist-row' + cls}>
+                        <button onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — знову в LIVE">
+                          <i>{histTime(x.t)}</i><b>{x.label}</b><span>{v.text}</span></button></li>;
+                    }) : null}
+                  </ol>
+                </div> : null}
               </section>
             </div>
           ) : (
