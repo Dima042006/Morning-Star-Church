@@ -9,6 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
+import { expandRef, toManual, SPEAKERS_SEED } from './lib/speakers.js';
 import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
@@ -255,6 +256,27 @@ export default function App() {
     'https://docs.google.com/presentation/d/11Bv6HcIKkbdofkwYQvgalec0FtSNm7s5/edit?usp=sharing'
   ];
   const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
+  // Спікери: заготовлені вірші кожного проповідника (зберігаються на цьому комп'ютері; нові заготовки з сайту додаються один раз)
+  const [speakers, setSpeakers] = useState(() => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem('bv-speakers') || '[]'); } catch (e) {}
+    try {
+      const seen = (localStorage.getItem('bv-speakers-seed') || '').split(',');
+      if (seen.indexOf(SPEAKERS_SEED.id) < 0) {
+        SPEAKERS_SEED.list.forEach((x) => { if (!list.some((y) => y.name === x.name)) list.push({ id: Math.random().toString(36).slice(2), ...x }); });
+        localStorage.setItem('bv-speakers-seed', seen.concat(SPEAKERS_SEED.id).filter(Boolean).join(','));
+        localStorage.setItem('bv-speakers', JSON.stringify(list));
+      }
+    } catch (e) {}
+    return list;
+  });
+  const [spkEdit, setSpkEdit] = useState(null);
+  const saveSpeakers = (l) => { setSpeakers(l); try { localStorage.setItem('bv-speakers', JSON.stringify(l)); } catch (e) {} };
+  const spkLine = (line) => {
+    if (!bible || !line.trim()) return null;
+    const r = findReferences(toManual(line), bible).filter((x) => x.verse != null)[0] || findReferences(expandRef(line), bible)[0];
+    return r ? toVerse(bible, { ...r, confidence: 1 }) : null;
+  };
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
   // підпис посилання: текст у рядку перед ним, якщо це не інше посилання
   const noteLabel = (all, u) => { const ls = all.split('\n').map((l) => l.trim()); const i = ls.indexOf(u); const prev = i > 0 ? ls[i - 1] : ''; return prev && !/^https?:/.test(prev) ? prev : ''; };
@@ -869,8 +891,38 @@ export default function App() {
                     if (cur) setPick({ book: cur.book, chapter: cur.chapter });
                     switchMode('manual');
                   }}>☰ Вручну</button>
+                  <button className={mode === 'speakers' ? 'on' : ''} onClick={() => switchMode('speakers')}>🎤 Спікери</button>
                   <button className={mode === 'notes' ? 'on' : ''} onClick={() => switchMode('notes')}>✎ Нотатки</button>
                 </div>}
+                {mode === 'speakers' ? <div className="spk">
+                  {speakers.map((sp, si) => {
+                    const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
+                    const editing = spkEdit === sp.id || !lines.length;
+                    const upd = (patch) => saveSpeakers(speakers.map((x) => x.id === sp.id ? { ...x, ...patch } : x));
+                    return <div className="spk-card" key={sp.id}>
+                      <div className="spk-head">
+                        <input className="spk-name" value={sp.name} onChange={(e) => upd({ name: e.target.value })} placeholder="Ім'я спікера" />
+                        <span className="spk-count">{lines.length} {lines.length === 1 ? 'місце' : 'місць'}</span>
+                        <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
+                        <button className="ghost small" title="Видалити спікера" onClick={() => { if (confirm('Видалити «' + sp.name + '»?')) saveSpeakers(speakers.filter((x) => x.id !== sp.id)); }}>✕</button>
+                      </div>
+                      {editing ? <textarea className="spk-text" value={sp.text} autoFocus={spkEdit === sp.id}
+                        onChange={(e) => upd({ text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
+                      {lines.length ? <ol className="spk-list">
+                        {lines.map((l, li) => {
+                          const v = spkLine(l);
+                          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
+                          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
+                          return <li key={li} className={'spk-row' + cls}>
+                            <button onClick={() => setPreview(v)} onDoubleClick={() => { setPreview(v); publish(v); }} title="Клік — перегляд · подвійний — у LIVE">
+                              <b>{v.label}</b><span>{v.text}</span></button></li>;
+                        })}
+                      </ol> : null}
+                    </div>;
+                  })}
+                  <button className="outline spk-add" onClick={() => { const id = Math.random().toString(36).slice(2); saveSpeakers([...speakers, { id, name: '', text: '' }]); setSpkEdit(id); }}>+ Додати спікера</button>
+                  <p className="spk-tip">Клік — у попередній перегляд, подвійний клік — одразу в LIVE. Заготовки зберігаються на цьому комп’ютері.</p>
+                </div> : null}
                 {mode === 'notes' ? <div className="notes">
                   <div className="notes-links">
                     {SHARED_NOTES.map((u, i) => (
