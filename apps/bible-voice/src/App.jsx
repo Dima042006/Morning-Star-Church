@@ -246,13 +246,12 @@ export default function App() {
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
   // спільні посилання — однакові на всіх ноутбуках (вшиті в сайт)
   const SHARED_NOTES = [
-    'https://docs.google.com/presentation/d/1ZBo-r1w5N7aBOVAoP95dO4B9Ve5SM9FH/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1jN5iTljglDFr-Lkx5oE_W4vl6R1xxqce/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1JMpHPtBNrNvZB4iCrlus7naxwj6ByUBc/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1ZU85YbUkTuiff17-d-wnvay2Au8RpiP3/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1pURrTeuvaPvqkN1EtdmWgUCctHJ1GtRS/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1PKk18tZlpg2rVE_oeYlwDzw2iuD5APHI/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1G09SA6VldToujAXD5clyev_GodYfvLhF/edit?usp=sharing'
+    'https://docs.google.com/presentation/d/1uEYagwwDoEGy4RWZq5j2KVxajoMsb3rU/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1wR0HXHV5J6mxmFQswmR-4LSToWh60gpj/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1rt8NsHuXl1q4m7QnhcvKt3DDjkRpf2V3/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1TQuepkBctdW78fNbdcHp1AyMvfbZGpsO/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/1X6NLZMbR9cOp75cLHeBuYmKlfEa45HAf/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/16uVruOQAEUZimgeVUVyzQg8LqFa-6YXa/edit?usp=sharing'
   ];
   const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
