@@ -251,7 +251,8 @@ export default function App() {
     'https://docs.google.com/presentation/d/1rt8NsHuXl1q4m7QnhcvKt3DDjkRpf2V3/edit?usp=sharing',
     'https://docs.google.com/presentation/d/1TQuepkBctdW78fNbdcHp1AyMvfbZGpsO/edit?usp=sharing',
     'https://docs.google.com/presentation/d/1X6NLZMbR9cOp75cLHeBuYmKlfEa45HAf/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/16uVruOQAEUZimgeVUVyzQg8LqFa-6YXa/edit?usp=sharing'
+    'https://docs.google.com/presentation/d/16uVruOQAEUZimgeVUVyzQg8LqFa-6YXa/edit?usp=sharing',
+    'https://docs.google.com/presentation/d/11Bv6HcIKkbdofkwYQvgalec0FtSNm7s5/edit?usp=sharing'
   ];
   const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
