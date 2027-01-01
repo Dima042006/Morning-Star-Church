@@ -297,3 +297,6 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .spk-row.bad span{display:block;padding:8px 12px;color:var(--red);font-size:12.5px}
 .spk-add{align-self:flex-start}
 .spk-tip{margin:0;font-size:12px;color:var(--muted)}
+.spk-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.spk-tr{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--ctl);color:var(--ink);max-width:140px}
+.spk-on{font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap}
