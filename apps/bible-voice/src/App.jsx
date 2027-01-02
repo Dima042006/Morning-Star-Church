@@ -381,7 +381,7 @@ export default function App() {
       </div>
       {supMode === 'books' ? <div className="sup-books">
         {supBooks.map((x) => <button key={x.book} className="outline small" title={x.n ? 'Цитували ' + x.n + ' раз(и)' : ''}
-          onClick={() => setVpick({ browse: true, q: '', book: x.book, chapter: x.chapter, from: null })}>{BOOKS[x.book].name}</button>)}
+          onClick={() => setVpick({ browse: true, q: '', book: x.book, chapter: x.chapter, from: x.verse ? { a: x.verse, b: x.verse } : null, scroll: Date.now() })}>{BOOKS[x.book].name}</button>)}
       </div> : <>
         {group('Класичні місця', SUPPER.classic, 'sc')}
         {group('Цитували на останніх Споминах', SUPPER.recent, 'sr')}
@@ -462,7 +462,8 @@ export default function App() {
           <button className="outline small" disabled={!typed}>{vpick.browse ? 'Показати' : 'Додати'}</button>
         </form>
         {vpick.q.trim() ? <p className="vp-hint">{typed ? <><b>{typed.label}</b> — {typed.text.slice(0, 110)}{typed.text.length > 110 ? '…' : ''}</> : 'Не розпізнав посилання'}</p> : null}
-        <div className="vp-cols">
+        <div className="vp-cols" key={vpick.scroll || 0} ref={(el) => { if (!el || el.dataset.done) return; el.dataset.done = '1';
+          requestAnimationFrame(() => el.querySelectorAll('.vp-col').forEach((col) => { const on = col.querySelector('button.on'); if (on) col.scrollTop = Math.max(0, on.offsetTop - col.offsetTop - col.clientHeight / 2 + on.offsetHeight / 2); })); }}>
           <div className="vp-col">{bible.books.map((b, i) => <button key={i} className={vpick.book === i ? 'on' : ''} onClick={() => set({ book: i, chapter: null, from: null })}>{b.name}</button>)}</div>
           <div className="vp-col vp-num">{vpick.book != null ? Array.from({ length: bible.chapterCount(vpick.book) }, (_, c) => <button key={c} className={vpick.chapter === c + 1 ? 'on' : ''} onClick={() => set({ chapter: c + 1, from: null })}>{c + 1}</button>) : <span className="vp-empty">книга</span>}</div>
           <div className="vp-col vp-verses">{vpick.book != null && vpick.chapter ? Array.from({ length: bible.verseCount(vpick.book, vpick.chapter) }, (_, k) => {
@@ -490,7 +491,7 @@ export default function App() {
     if (!bible) return [];
     const m = new Map();
     [...SUPPER.classic, ...SUPPER.recent].forEach((l) => { const v = spkLine(l); if (!v) return;
-      const o = m.get(v.book) || { book: v.book, n: 0, chapter: v.chapter }; o.n++; m.set(v.book, o); });
+      const o = m.get(v.book) || { book: v.book, n: 0, chapter: v.chapter, verse: v.verse }; o.n++; m.set(v.book, o); });
     SUPPER.books.forEach((n) => { const bi = BOOKS.findIndex((x) => x.name === n); if (bi >= 0 && !m.has(bi)) m.set(bi, { book: bi, n: 0, chapter: 1 }); });
     return [...m.values()].sort((x, y) => y.n - x.n || x.book - y.book);
   }, [bible]);
