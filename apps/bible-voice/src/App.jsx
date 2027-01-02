@@ -9,7 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
-import { expandRef, toManual, SPEAKERS_SEED, SCHEDULE, SEED_VERSES } from './lib/speakers.js';
+import { expandRef, toManual, SPEAKERS_SEED, SCHEDULE, SEED_VERSES, SUPPER } from './lib/speakers.js';
 import { server } from './lib/ai.js';
 import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
@@ -334,6 +334,54 @@ export default function App() {
   const svcKey = (svc) => svc.date + '|' + (svc.part || '');
   const svcLines = (sp, key) => String((sp.byDate || {})[key] || '').split('\n').map((l) => l.trim()).filter(Boolean);
   const setSvcLines = (sp, key, lines) => updSpeaker(sp.id, { byDate: { ...(sp.byDate || {}), [key]: lines.join('\n') } });
+  // Вірш з контекстом: клік — у перегляд лише ПЕРШИЙ вірш діапазону, під ним увесь розділ (решта діапазону підсвічена)
+  const [ctxKey, setCtxKey] = useState(null);
+  const oneVerse = (v, n) => toVerse(bible, { book: v.book, chapter: v.chapter, verse: n || v.verse, confidence: 1 });
+  const renderCtx = (v, trId) => {
+    const cnt = bible.verseCount(v.book, v.chapter), a = v.verse, b = v.verseEnd || v.verse;
+    let scrolled = false;
+    return <ol className="ctx-list" ref={(el) => { if (el && !el.dataset.done) { const f = el.querySelector('.in'); if (f) el.scrollTop = Math.max(0, f.offsetTop - el.offsetTop - 50); el.dataset.done = '1'; } }}>
+      <li className="ctx-h">{BOOKS[v.book].name} {v.chapter} · увесь розділ</li>
+      {Array.from({ length: cnt }, (_, k) => {
+        const n = k + 1, vv = oneVerse(v, n), shown = inTr(vv, trId);
+        const isLive = live && live.book === v.book && live.chapter === v.chapter && live.verse === n && !live.verseEnd;
+        const isPrev = preview && preview.book === v.book && preview.chapter === v.chapter && preview.verse === n && !preview.verseEnd;
+        return <li key={n} className={'ctx-v' + (n >= a && n <= b ? ' in' : '') + (isPrev ? ' on' : '') + (isLive ? ' live' : '')}>
+          <button onClick={() => setPreview(vv)} onDoubleClick={() => { setPreview(vv); publish(vv); }} title="Клік — перегляд · подвійний — у LIVE">
+            <i>{n}</i>{shown.text}</button></li>;
+      })}
+    </ol>;
+  };
+  // рядок заготовленого вірша; before — що зробити перед показом (напр. обрати проповідника)
+  const verseRow = (v0, trId, key, before, extra) => {
+    const v = inTr(v0, trId), first = oneVerse(v0);
+    const open = ctxKey === key;
+    const cls = (live && live.book === v0.book && live.chapter === v0.chapter && live.verse >= v0.verse && live.verse <= (v0.verseEnd || v0.verse) ? ' live' : '') + (open ? ' on' : '');
+    return <li key={key} className={'spk-row' + cls}>
+      <div className="spk-line">
+        <button onClick={() => { before && before(); setCtxKey(key); setPreview(first); }}
+          onDoubleClick={() => { before && before(); setCtxKey(key); setPreview(first); publish(first); }} title="Клік — перший вірш у перегляд · подвійний — у LIVE">
+          <b>{v.label}</b><span>{v.text}</span></button>
+        {open ? <button className="spk-x" title="Згорнути" onClick={() => setCtxKey(null)}>▴</button> : null}
+        {extra}
+      </div>
+      {open ? renderCtx(v0, trId) : null}
+    </li>;
+  };
+  // Спомин смерті: швидкі вірші й книги
+  const renderSupper = () => {
+    const tid = activeTr;
+    const group = (title, list, pre) => <div className="sup-group"><h4>{title}</h4><ol className="spk-list">
+      {list.map((l, i) => { const v0 = spkLine(l); return v0 ? verseRow(v0, tid, pre + i) : <li key={i} className="spk-row bad"><span>{l}</span></li>; })}</ol></div>;
+    return <div className="spk-card sup">
+      <div className="spk-head"><b className="spk-name">Спомин смерті · швидкі вірші</b></div>
+      {group('Класичні місця', SUPPER.classic, 'sc')}
+      {group('Цитували на останніх Споминах', SUPPER.recent, 'sr')}
+      <div className="sup-group"><h4>Часто цитовані книги</h4><div className="sup-books">
+        {SUPPER.books.map((n) => { const bi = BOOKS.findIndex((x) => x.name === n); return <button key={n} className="outline small" onClick={() => setVpick({ browse: true, q: '', book: bi, chapter: 1, from: null })}>{n}</button>; })}
+      </div></div>
+    </div>;
+  };
   // профіль проповідника: ім'я, переклад (і завантаження перекладу з файлу), видалення
   const renderProfile = (sp) => {
     const trId = trIdOf(sp);
@@ -377,14 +425,9 @@ export default function App() {
       {lines.length ? <ol className="spk-list">
         {lines.map((l, li) => {
           const v0 = spkLine(l);
-          const v = v0 && inTr(v0, trId);
-          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
-          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
-          return <li key={li} className={'spk-row' + cls}>
-            <button onClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); }}
-              onDoubleClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); publish(v0); }} title="Клік — перегляд · подвійний — у LIVE">
-              <b>{v.label}</b><span>{v.text}</span></button>
-            <button className="spk-x" title="Прибрати" onClick={() => setSvcLines(sp, key, lines.filter((_, k) => k !== li))}>✕</button></li>;
+          if (!v0) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
+          return verseRow(v0, trId, sp.id + '|' + key + '|' + li, () => { if (preacher !== sp.id) pickPreacher(sp.id); },
+            <button className="spk-x" title="Прибрати" onClick={() => setSvcLines(sp, key, lines.filter((_, k) => k !== li))}>✕</button>);
         })}
       </ol> : null}
       <div className="spk-foot"><button className="outline small" onClick={() => setVpick({ id: sp.id, key, q: '', book: null, chapter: null, from: null })}>+ Обрати вірш</button></div>
@@ -402,15 +445,15 @@ export default function App() {
   };
   const renderVpick = () => {
     if (!vpick || !bible) return null;
-    const sp = speakers.find((x) => x.id === vpick.id);
+    const sp = vpick.browse ? null : speakers.find((x) => x.id === vpick.id);
     const typed = vpick.q.trim() ? spkLine(vpick.q) : null;
     const set = (patch) => setVpick({ ...vpick, ...patch });
     return <div className="vp-back" onClick={(e) => { if (e.target === e.currentTarget) setVpick(null); }}>
       <div className="vp">
-        <div className="vp-head"><b>Вірш для: {sp ? sp.name : ''}</b><button className="ghost small" onClick={() => setVpick(null)}>Готово</button></div>
-        <form className="vp-type" onSubmit={(e) => { e.preventDefault(); if (typed) { addPicked(typed.label); set({ q: '' }); } }}>
+        <div className="vp-head"><b>{vpick.browse ? 'Перегляд: клік — у перегляд, подвійний — у LIVE' : 'Вірш для: ' + (sp ? sp.name : '')}</b><button className="ghost small" onClick={() => setVpick(null)}>Готово</button></div>
+        <form className="vp-type" onSubmit={(e) => { e.preventDefault(); if (typed) { if (vpick.browse) { setPreview(typed); } else addPicked(typed.label); set({ q: '' }); } }}>
           <input autoFocus value={vpick.q} onChange={(e) => set({ q: e.target.value })} placeholder="Вписати: Рим 8:28, Луки 21:34-37, Ів 3 16…" />
-          <button className="outline small" disabled={!typed}>Додати</button>
+          <button className="outline small" disabled={!typed}>{vpick.browse ? 'Показати' : 'Додати'}</button>
         </form>
         {vpick.q.trim() ? <p className="vp-hint">{typed ? <><b>{typed.label}</b> — {typed.text.slice(0, 110)}{typed.text.length > 110 ? '…' : ''}</> : 'Не розпізнав посилання'}</p> : null}
         <div className="vp-cols">
@@ -419,14 +462,16 @@ export default function App() {
           <div className="vp-col vp-verses">{vpick.book != null && vpick.chapter ? Array.from({ length: bible.verseCount(vpick.book, vpick.chapter) }, (_, k) => {
             const vn = k + 1, inRange = vpick.from && vn >= vpick.from.a && vn <= vpick.from.b;
             return <button key={vn} className={inRange ? 'on' : ''} title="Клік — вірш; Shift+клік — до цього вірша"
-              onClick={(e) => { if (e.shiftKey && vpick.from) set({ from: { a: Math.min(vpick.from.a, vn), b: Math.max(vpick.from.a, vn) } }); else set({ from: { a: vn, b: vn } }); }}>
+              onClick={(e) => { if (vpick.browse) { set({ from: { a: vn, b: vn } }); setPreview(toVerse(bible, { book: vpick.book, chapter: vpick.chapter, verse: vn, confidence: 1 })); return; }
+                if (e.shiftKey && vpick.from) set({ from: { a: Math.min(vpick.from.a, vn), b: Math.max(vpick.from.a, vn) } }); else set({ from: { a: vn, b: vn } }); }}
+              onDoubleClick={() => { if (vpick.browse) { const vv = toVerse(bible, { book: vpick.book, chapter: vpick.chapter, verse: vn, confidence: 1 }); setPreview(vv); publish(vv); } }}>
               <i>{vn}</i> {bible.text(vpick.book, vpick.chapter, vn)}</button>;
           }) : <span className="vp-empty">розділ</span>}</div>
         </div>
-        <div className="vp-foot">
+        {vpick.browse ? null : <div className="vp-foot">
           <span>{vpick.from ? bible.books[vpick.book].name + ' ' + vpick.chapter + ':' + vpick.from.a + (vpick.from.b > vpick.from.a ? '–' + vpick.from.b : '') : 'Оберіть вірш (Shift+клік — кілька віршів)'}</span>
           <button className="small primary-btn" disabled={!vpick.from} onClick={() => { addPicked(bible.books[vpick.book].name + ' ' + vpick.chapter + ':' + vpick.from.a + (vpick.from.b > vpick.from.a ? '-' + vpick.from.b : '')); set({ from: null }); }}>Додати вірш</button>
-        </div>
+        </div>}
       </div>
     </div>;
   };
@@ -1109,12 +1154,13 @@ export default function App() {
                   <div className="spk-tabs">
                     <button className={spkView === 'calendar' ? 'on' : ''} onClick={() => { setSpkView('calendar'); setSpkOpen(null); }}>Календар</button>
                     <button className={spkView === 'people' ? 'on' : ''} onClick={() => { setSpkView('people'); setSpkOpen(null); }}>Проповідники · {liveSpeakers.length}</button>
+                    <button className={spkView === 'supper' ? 'on' : ''} onClick={() => { setSpkView('supper'); setSpkOpen(null); }}>Спомин смерті</button>
                     <span className="spk-sync">{spkSync}</span>
                   </div>
                   {spkOpen && speakers.find((x) => x.id === spkOpen && !x.deleted) ? <>
                     <button className="ghost small spk-back" onClick={() => setSpkOpen(null)}>‹ Назад</button>
                     {renderProfile(speakers.find((x) => x.id === spkOpen && !x.deleted))}
-                  </> : spkView === 'people' ? <>
+                  </> : spkView === 'supper' ? renderSupper() : spkView === 'people' ? <>
                     <div className="plist">{liveSpeakers.map((sp) => personRow(sp))}</div>
                     <button className="outline spk-add" onClick={() => { const id = 'p_' + Math.random().toString(36).slice(2); saveSpeakers([...speakersRef.current, { id, name: '', tr: 'ogienko', trShort: 'Огієнко', text: '', upd: Date.now() }]); setSpkOpen(id); }}>+ Додати проповідника</button>
                   </> : spkDay ? <>
@@ -1124,6 +1170,7 @@ export default function App() {
                     </div>
                     {schedule.filter((x) => x.date === spkDay).map((svc, k) => <div key={k} className="svc-block">
                       <h3 className="svc-title">{svc.part || 'Служіння'}{svc.note ? <span> · {svc.note}</span> : null}</h3>
+                      {/Спомин/.test(svc.note || '') ? renderSupper() : null}
                       {svc.people.map((n, i) => renderSvcPerson(findSpeaker(n), n, svc, i + 1))}
                     </div>)}
                   </> : <>
