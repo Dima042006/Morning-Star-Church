@@ -17,7 +17,7 @@ export const setAiEnabled = (on) => { try { localStorage.setItem('bv-ai', on ? '
 /** Посилання з адреси: ...bible/#key=...&api=... (як у Стандартизатора) */
 export function readKeyFromHash() {
   const h = location.hash;
-  const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/), nt = h.match(/[#&]notes=([^&]+)/);
+  const k = h.match(/[#&]key=([^&]+)/), a = h.match(/api=([^&]+)/), dg = h.match(/dg=([^&]+)/), nt = h.match(/[#&]notes=([^&]+)/), ro = h.match(/[#&]roster=([^&]+)/);
   try {
     // посилання-налаштування для ноутбука служіння: ключ Deepgram + адмін-режим, без ручного вставляння
     if (dg) { localStorage.setItem('bv-deepgram-key', decodeURIComponent(dg[1])); localStorage.setItem('bv-deepgram-own', '1'); localStorage.setItem('bv-engine', 'deepgram'); localStorage.setItem('bv-admin', '1'); }
@@ -29,13 +29,15 @@ export function readKeyFromHash() {
       localStorage.setItem('bv-notes', out);
       localStorage.setItem('bv-mode', 'notes');
     }
+    // розклад і контакти проповідників: лише в цьому браузері (номери телефонів не потрапляють у код сайту)
+    if (ro) { localStorage.setItem('bv-roster-import', decodeURIComponent(ro[1])); localStorage.setItem('bv-mode', 'speakers'); }
     if (k) localStorage.setItem('apiKey', decodeURIComponent(k[1]));
     if (a) {
       const v = decodeURIComponent(a[1]);
       localStorage.setItem('apiUrl', v.startsWith('http') ? v : `https://script.google.com/macros/s/${v}/exec`);
     }
   } catch {}
-  if (k || a || dg || nt) history.replaceState(null, '', location.pathname + location.search);
+  if (k || a || dg || nt || ro) history.replaceState(null, '', location.pathname + location.search);
 }
 
 /** → [{ book, chapter, verse, verseEnd, confidence, ai: true }] — лише ті, що існують у Біблії */

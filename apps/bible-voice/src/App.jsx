@@ -203,6 +203,12 @@ export function Output() {
 
 // Додаткові переклади: додаються з файлу в налаштуваннях (лише в цьому браузері). За кожним проповідником закріплено свій переклад.
 const EXTRA_TRANSLATIONS = true;
+/** «Наумчик В», «Наумчик Віктор Іванович» → «наумчик в» (прізвище + перша літера імені) */
+const personKey = (n) => { const w = String(n || '').toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean); return (w[0] || '') + ' ' + ((w[1] || '')[0] || ''); };
+const SVC_DAYS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const svcLabel = (x) => { const d = new Date(x.date + 'T12:00:00'); return SVC_DAYS[d.getDay()] + ' ' + x.date.slice(8, 10) + '.' + x.date.slice(5, 7) + (x.part ? ' · ' + x.part : '') + (x.note ? ' · ' + x.note : ''); };
+const telHref = (p) => 'tel:' + String(p).replace(/[^\d+]/g, '').replace(/^0/, '+380');
+const viberHref = (p) => 'viber://chat?number=' + encodeURIComponent(String(p).replace(/[^\d+]/g, '').replace(/^0/, '+380'));
 
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 /** Адмін-режим: ?admin — увімкнути (запам'ятовується), ?admin=0 — вимкнути. Без нього — лише ручний пошук. */
@@ -258,8 +264,32 @@ export default function App() {
         localStorage.setItem('bv-speakers', JSON.stringify(list));
       }
     } catch (e) {}
+    // імпорт розкладу й контактів із посилання #roster=… (разово)
+    try {
+      const raw = localStorage.getItem('bv-roster-import');
+      if (raw) {
+        const r = JSON.parse(raw);
+        (r.people || []).forEach((p) => {
+          const k = personKey(p.name);
+          const ex = list.find((y) => personKey(y.name) === k);
+          if (ex) { if (p.phone) ex.phone = p.phone; if (p.name.length > ex.name.length) ex.name = p.name; }
+          else list.push({ id: Math.random().toString(36).slice(2), name: p.name, phone: p.phone || '', tr: 'ogienko', text: '' });
+        });
+        list.sort((x, y) => x.name.localeCompare(y.name, 'uk'));
+        if (r.schedule) localStorage.setItem('bv-schedule', JSON.stringify(r.schedule));
+        localStorage.setItem('bv-speakers', JSON.stringify(list));
+        localStorage.removeItem('bv-roster-import');
+      }
+    } catch (e) {}
     return list;
   });
+  const [schedule] = useState(() => { try { return JSON.parse(localStorage.getItem('bv-schedule') || '[]'); } catch (e) { return []; } });
+  const todayIso = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  const upcoming = schedule.filter((x) => x.date >= todayIso && !(x.date === todayIso && x.part === 'Ранок' && new Date().getHours() >= 14));
+  const [svcIdx, setSvcIdx] = useState(0);
+  const [onlySvc, setOnlySvc] = useState(true);
+  const svc = upcoming[Math.min(svcIdx, upcoming.length - 1)] || null;
+  const svcPeople = svc ? svc.people.map((n) => speakers.find((y) => personKey(y.name) === personKey(n)) || { id: '', name: n }) : [];
   const [spkEdit, setSpkEdit] = useState(null);
   const saveSpeakers = (l) => { setSpeakers(l); try { localStorage.setItem('bv-speakers', JSON.stringify(l)); } catch (e) {} };
   const spkLine = (line) => {
@@ -936,9 +966,26 @@ export default function App() {
                   <button className={mode === 'notes' ? 'on' : ''} onClick={() => switchMode('notes')}>✎ Нотатки</button>
                 </div>}
                 {mode === 'speakers' ? <div className="spk">
-                  {speakers.map((sp, si) => {
+                  {upcoming.length ? <div className="svc-card">
+                    <div className="svc-head">
+                      <b>Розклад</b>
+                      <select value={Math.min(svcIdx, upcoming.length - 1)} onChange={(e) => setSvcIdx(+e.target.value)}>
+                        {upcoming.map((x, i) => <option key={i} value={i}>{svcLabel(x)}</option>)}
+                      </select>
+                      <label className="svc-only"><input type="checkbox" checked={onlySvc} onChange={(e) => setOnlySvc(e.target.checked)} /> лише ці</label>
+                    </div>
+                    <div className="svc-people">
+                      {svcPeople.map((p, i) => <div key={i} className={'svc-person' + (p.id && preacher === p.id ? ' on' : '')}>
+                        <span className="svc-n">{i + 1}</span>
+                        <b>{p.name}</b>
+                        {p.phone ? <><a href={viberHref(p.phone)} title={'Viber ' + p.phone}>Viber</a><a href={telHref(p.phone)} title="Подзвонити">{p.phone}</a></> : <span className="svc-nophone">немає номера</span>}
+                        {p.id ? (preacher === p.id ? <span className="spk-on">● зараз</span> : <button className="ghost small" onClick={() => pickPreacher(p.id)}>Обрати</button>) : null}
+                      </div>)}
+                    </div>
+                  </div> : null}
+                  {(onlySvc && svc ? svcPeople.map((p) => speakers.find((y) => y.id === p.id)).filter(Boolean) : speakers).map((sp, si) => {
                     const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
-                    const editing = spkEdit === sp.id || !lines.length;
+                    const editing = spkEdit === sp.id;
                     const upd = (patch) => saveSpeakers(speakers.map((x) => x.id === sp.id ? { ...x, ...patch } : x));
                     return <div className={'spk-card' + (preacher === sp.id ? ' active' : '')} key={sp.id}>
                       <div className="spk-head">
@@ -949,12 +996,14 @@ export default function App() {
                         </select>
                         {preacher === sp.id ? <span className="spk-on">● зараз</span>
                           : <button className="ghost small" onClick={() => pickPreacher(sp.id)} title="Зробити поточним проповідником: на екрані буде його переклад">Обрати</button>}
+                        {sp.phone ? <a className="spk-phone" href={viberHref(sp.phone)} title={'Написати у Viber: ' + sp.phone}>Viber</a> : null}
                         <span className="spk-count">{lines.length}</span>
                         <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
                         <button className="ghost small" title="Видалити спікера" onClick={() => { if (confirm('Видалити «' + sp.name + '»?')) { saveSpeakers(speakers.filter((x) => x.id !== sp.id)); if (preacher === sp.id) pickPreacher(''); } }}>✕</button>
                       </div>
                       {editing ? <textarea className="spk-text" value={sp.text} autoFocus={spkEdit === sp.id}
                         onChange={(e) => upd({ text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
+                      {!lines.length && !editing ? <p className="spk-empty">Віршів ще немає — натисніть «Редагувати», щоб додати.</p> : null}
                       {lines.length ? <ol className="spk-list">
                         {lines.map((l, li) => {
                           const v0 = spkLine(l);
@@ -970,6 +1019,7 @@ export default function App() {
                     </div>;
                   })}
                   <button className="outline spk-add" onClick={() => { const id = Math.random().toString(36).slice(2); saveSpeakers([...speakers, { id, name: '', tr: 'ogienko', text: '' }]); setSpkEdit(id); }}>+ Додати проповідника</button>
+                  {onlySvc && svc ? <button className="ghost small spk-all" onClick={() => setOnlySvc(false)}>Показати всіх проповідників ({speakers.length})</button> : null}
                   <p className="spk-tip">Оберіть проповідника (тут або вгорі) — на екрані буде його переклад і в голосовому, і в ручному пошуку. Клік на вірш — у перегляд, подвійний — одразу в LIVE. Інші переклади додаються в налаштуваннях (адмін-режим).</p>
                 </div> : null}
                 {mode === 'notes' ? <div className="notes">
