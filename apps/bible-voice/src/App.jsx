@@ -269,7 +269,7 @@ export default function App() {
       if (seenV.indexOf(SEED_VERSES.id) < 0) {
         SEED_VERSES.list.forEach((v) => {
           const sp = list.find((y) => !y.deleted && personKey(y.name) === personKey(v.person));
-          if (sp && !(sp.byDate && sp.byDate[v.key])) { sp.byDate = { ...(sp.byDate || {}), [v.key]: v.text }; if (v.trShort) sp.trShort = v.trShort; sp.upd = Date.now(); }
+          if (sp && (v.force || !(sp.byDate && sp.byDate[v.key]))) { sp.byDate = { ...(sp.byDate || {}), [v.key]: v.text }; if (v.trShort) sp.trShort = v.trShort; sp.upd = Date.now(); }
         });
         localStorage.setItem('bv-verses-seed', seenV.concat(SEED_VERSES.id).filter(Boolean).join(','));
         localStorage.setItem('bv-speakers', JSON.stringify(list));
