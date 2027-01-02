@@ -10,6 +10,7 @@ import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
 import { expandRef, toManual, SPEAKERS_SEED } from './lib/speakers.js';
+import { server } from './lib/ai.js';
 import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
 
@@ -244,16 +245,6 @@ export default function App() {
   const [modeSaved, setMode] = useState(() => localStorage.getItem('bv-mode') || 'voice');
   const mode = modeSaved;   // голос і ручний — для всіх; адміну додатково камера й налаштування
   const switchMode = (m) => { setMode(m); localStorage.setItem('bv-mode', m); };
-  // спільні посилання — однакові на всіх ноутбуках (вшиті в сайт)
-  const SHARED_NOTES = [
-    'https://docs.google.com/presentation/d/1uEYagwwDoEGy4RWZq5j2KVxajoMsb3rU/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1wR0HXHV5J6mxmFQswmR-4LSToWh60gpj/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1rt8NsHuXl1q4m7QnhcvKt3DDjkRpf2V3/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1TQuepkBctdW78fNbdcHp1AyMvfbZGpsO/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/1X6NLZMbR9cOp75cLHeBuYmKlfEa45HAf/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/16uVruOQAEUZimgeVUVyzQg8LqFa-6YXa/edit?usp=sharing',
-    'https://docs.google.com/presentation/d/11Bv6HcIKkbdofkwYQvgalec0FtSNm7s5/edit?usp=sharing'
-  ];
   const [notes, setNotes] = useState(() => { try { return localStorage.getItem('bv-notes') || ''; } catch (e) { return ''; } });
   // Спікери: заготовлені вірші кожного проповідника (зберігаються на цьому комп'ютері; нові заготовки з сайту додаються один раз)
   const [speakers, setSpeakers] = useState(() => {
@@ -279,6 +270,56 @@ export default function App() {
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
   // підпис посилання: текст у рядку перед ним, якщо це не інше посилання
   const noteLabel = (all, u) => { const ls = all.split('\n').map((l) => l.trim()); const i = ls.indexOf(u); const prev = i > 0 ? ls[i - 1] : ''; return prev && !/^https?:/.test(prev) ? prev : ''; };
+  // Спільна програма служіння (пісні/презентації): зберігається в Google Drive через Стандартизатор — однакова на всіх ноутбуках
+  const nextService = () => { const d = new Date(); while ([0, 3].indexOf(d.getDay()) < 0) d.setDate(d.getDate() + 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const [progDate, setProgDate] = useState(nextService);
+  const [shared, setShared] = useState(() => { try { return JSON.parse(localStorage.getItem('bv-shared-prog') || 'null'); } catch (e) { return null; } });
+  const [sharedMsg, setSharedMsg] = useState('');
+  const [sharedEdit, setSharedEdit] = useState(null);   // текст редактора або null
+  const loadShared = async (date = progDate, quiet) => {
+    if (!quiet) setSharedMsg('Завантажую програму…');
+    try {
+      const p = (await server('getProgram', [date])) || { date, items: [] };
+      setShared(p); try { localStorage.setItem('bv-shared-prog', JSON.stringify(p)); } catch (e) {}
+      setSharedMsg(p.items && p.items.length ? 'Оновлено ' + new Date().toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' }) : 'На цю дату програми ще немає');
+    } catch (e) { setSharedMsg('Не вдалося завантажити: ' + e.message); }
+  };
+  useEffect(() => {
+    if (mode !== 'notes') return;
+    loadShared(progDate);
+    const t = setInterval(() => loadShared(progDate, true), 60000);   // інші ноутбуки підхоплюють зміни щохвилини
+    return () => clearInterval(t);
+  }, [mode, progDate]);
+  const linkOf = (it) => it.type === 'song' && it.id ? 'https://docs.google.com/presentation/d/' + it.id + '/edit'
+    : (String(it.url || it.text || '').match(/https?:\/\/\S+/) || [''])[0];
+  const itemsToText = (items) => (items || []).map((it) => { const u = linkOf(it); const n = it.name || (it.type === 'song' ? '' : '');
+    return u ? (n ? n + ' | ' + u : u) : (it.text || ''); }).join('\n');
+  const textToItems = (txt) => {
+    const out = []; let label = '';
+    txt.split('\n').map((l) => l.trim()).forEach((l, i, all) => {
+      if (!l) { label = ''; return; }
+      const m = l.match(/https?:\/\/\S+/);
+      if (m) {
+        let u = m[0];
+        const slides = u.match(/docs\.google\.com\/presentation\/d\/([\w-]+)/);
+        if (slides) u = 'https://docs.google.com/presentation/d/' + slides[1] + '/edit';
+        const name = l.slice(0, m.index).replace(/[\s|:—–-]+$/, '').trim() || label;
+        out.push({ type: 'note', text: u, name });
+        label = '';
+      } else if (all[i + 1] && /https?:\/\//.test(all[i + 1]) && !/https?:\/\//.test(all[i + 1].split('http')[0])) label = l;
+      else out.push({ type: 'note', text: l });
+    });
+    return out;
+  };
+  const saveShared = async () => {
+    setSharedMsg('Зберігаю для всіх…');
+    try {
+      const p = { ...(shared && shared.date === progDate ? shared : {}), date: progDate, items: textToItems(sharedEdit || '') };
+      await server('saveProgram', [p, false]);
+      setSharedEdit(null); await loadShared(progDate, true); setSharedMsg('Збережено — інші ноутбуки побачать за хвилину');
+    } catch (e) { setSharedMsg('Не вдалося зберегти: ' + e.message); }
+  };
   const [pick, setPick] = useState({ book: 0, chapter: 1 });
   const recognition = useRef(null);
   const listeningRef = useRef(false);
@@ -932,16 +973,32 @@ export default function App() {
                   <p className="spk-tip">Оберіть проповідника (тут або вгорі) — на екрані буде його переклад і в голосовому, і в ручному пошуку. Клік на вірш — у перегляд, подвійний — одразу в LIVE. Інші переклади додаються в налаштуваннях (адмін-режим).</p>
                 </div> : null}
                 {mode === 'notes' ? <div className="notes">
-                  <div className="notes-links">
-                    {SHARED_NOTES.map((u, i) => (
-                      <a key={'s' + i} className="note-link" href={u} target="_blank" rel="noopener noreferrer"><b>Презентація {i + 1}</b><span>спільна · для всіх ноутбуків</span></a>))}
-                    {notes.split('\n').map((l) => l.trim()).filter((l) => /^https?:\/\//.test(l) && SHARED_NOTES.indexOf(l) < 0).map((u, i) => (
-                      <a key={i} className="note-link" href={u} target="_blank" rel="noopener noreferrer">
-                        <b>{/docs\.google\.com\/presentation/.test(u) ? 'Презентація ' + (SHARED_NOTES.length + i + 1) : /docs\.google\.com\/document/.test(u) ? 'Документ ' + (i + 1) : 'Посилання ' + (i + 1)}</b>
-                        <span>{(notes.split('\n').find((l) => l.trim() === u) && noteLabel(notes, u)) || u.replace(/^https?:\/\//, '').slice(0, 60)}</span></a>))}
+                  <div className="prog-shared">
+                    <div className="prog-shared-head">
+                      <b>Програма служіння</b>
+                      <input type="date" value={progDate} onChange={(e) => setProgDate(e.target.value)} />
+                      <button className="ghost small" onClick={() => loadShared(progDate)}>⟳ Оновити</button>
+                      {sharedEdit == null
+                        ? <button className="outline small" onClick={() => setSharedEdit(itemsToText(shared && shared.date === progDate ? shared.items : []))}>Редагувати</button>
+                        : <><button className="small primary-btn" onClick={saveShared}>Зберегти для всіх</button><button className="ghost small" onClick={() => setSharedEdit(null)}>Скасувати</button></>}
+                    </div>
+                    {sharedEdit != null ? <textarea className="notes-text" value={sharedEdit} onChange={(e) => setSharedEdit(e.target.value)} autoFocus
+                      placeholder={'Кожна пісня з нового рядка: назва | посилання, напр.:\nНова радість стала | https://docs.google.com/presentation/d/…\nабо просто посилання'} /> : null}
+                    <div className="notes-links">
+                      {(shared && shared.date === progDate ? shared.items || [] : []).map((it, i) => {
+                        const u = linkOf(it);
+                        return u ? <a key={i} className="note-link" href={u} target="_blank" rel="noopener noreferrer"><b>{i + 1}. {it.name || 'Презентація ' + (i + 1)}</b><span>{it.type === 'song' ? 'зі Стандартизатора' : u.replace(/^https?:\/\//, '').slice(0, 50)}</span></a>
+                          : <div key={i} className="note-text-item">— {it.text}</div>;
+                      })}
+                    </div>
+                    <p className="notes-label">{sharedMsg} · Одна програма для всіх ноутбуків: змінили на одному — на інших оновиться протягом хвилини.</p>
                   </div>
-                  <label className="notes-label">Нотатки — посилання (кожне з нового рядка) стають кнопками вище. Зберігаються на цьому комп’ютері.</label>
-                  <textarea className="notes-text" value={notes} onChange={(e) => saveNotes(e.target.value)} placeholder="Вставте посилання на презентації, план служіння, оголошення…" />
+                  <label className="notes-label">Мої нотатки (лише цей комп’ютер) — посилання стають кнопками:</label>
+                  <div className="notes-links">
+                    {notes.split('\n').map((l) => l.trim()).filter((l) => /^https?:\/\//.test(l)).map((u, i) => (
+                      <a key={i} className="note-link" href={u} target="_blank" rel="noopener noreferrer"><b>{noteLabel(notes, u) || 'Посилання ' + (i + 1)}</b><span>{u.replace(/^https?:\/\//, '').slice(0, 50)}</span></a>))}
+                  </div>
+                  <textarea className="notes-text small-notes" value={notes} onChange={(e) => saveNotes(e.target.value)} placeholder="Особисті нотатки, посилання, оголошення…" />
                 </div> : null}
                 {mode === 'manual' ? (bible ? (
                   <div className="picker" ref={(el) => { if (el && !el.dataset.done) { el.dataset.done = 1; setTimeout(() => el.querySelectorAll('.books .on, .chapters .on, .verses .on').forEach((x) => x.scrollIntoView({ block: 'center' })), 0); } }}>

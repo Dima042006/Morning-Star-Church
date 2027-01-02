@@ -66,3 +66,19 @@ export async function askAI(text, bible, timeoutMs = 20000, fn = 'bibleAI') {   
 
 /** Уривок / переказ / цитата з іншого перекладу → місця в Біблії (до 3). */
 export const askAIQuote = (text, bible) => askAI(text, bible, 20000, 'bibleQuote');
+
+/** Загальний виклик бекенду (Apps Script): server('getProgram', '2027-01-03') */
+export async function server(fn, args = [], timeoutMs = 30000) {
+  const { key, url } = aiConfig();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key, fn, args }), signal: ctrl.signal });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    return data.result;
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'сервер не відповів вчасно' : e.message);
+  } finally { clearTimeout(timer); }
+}
