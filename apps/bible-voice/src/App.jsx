@@ -368,18 +368,24 @@ export default function App() {
       {open ? renderCtx(v0, trId) : null}
     </li>;
   };
-  // Спомин смерті: швидкі вірші й книги
+  // Спомин смерті: швидкий доступ — перемикач «Книги / Вірші»
+  const [supMode, setSupMode] = useState(() => localStorage.getItem('bv-sup-mode') || 'books');
   const renderSupper = () => {
     const tid = activeTr;
+    const setMode = (m) => { setSupMode(m); try { localStorage.setItem('bv-sup-mode', m); } catch (e) {} };
     const group = (title, list, pre) => <div className="sup-group"><h4>{title}</h4><ol className="spk-list">
       {list.map((l, i) => { const v0 = spkLine(l); return v0 ? verseRow(v0, tid, pre + i) : <li key={i} className="spk-row bad"><span>{l}</span></li>; })}</ol></div>;
     return <div className="spk-card sup">
-      <div className="spk-head"><b className="spk-name">Спомин смерті · швидкі вірші</b></div>
-      {group('Класичні місця', SUPPER.classic, 'sc')}
-      {group('Цитували на останніх Споминах', SUPPER.recent, 'sr')}
-      <div className="sup-group"><h4>Часто цитовані книги</h4><div className="sup-books">
-        {SUPPER.books.map((n) => { const bi = BOOKS.findIndex((x) => x.name === n); return <button key={n} className="outline small" onClick={() => setVpick({ browse: true, q: '', book: bi, chapter: 1, from: null })}>{n}</button>; })}
-      </div></div>
+      <div className="spk-head"><b className="spk-name">Спомин смерті · швидкий доступ</b>
+        <div className="seg"><button className={supMode === 'books' ? 'on' : ''} onClick={() => setMode('books')}>Книги</button><button className={supMode === 'verses' ? 'on' : ''} onClick={() => setMode('verses')}>Вірші</button></div>
+      </div>
+      {supMode === 'books' ? <div className="sup-books">
+        {supBooks.map((x) => <button key={x.book} className="outline small" title={x.n ? 'Цитували ' + x.n + ' раз(и)' : ''}
+          onClick={() => setVpick({ browse: true, q: '', book: x.book, chapter: x.chapter, from: null })}>{BOOKS[x.book].name}</button>)}
+      </div> : <>
+        {group('Класичні місця', SUPPER.classic, 'sc')}
+        {group('Цитували на останніх Споминах', SUPPER.recent, 'sr')}
+      </>}
     </div>;
   };
   // профіль проповідника: ім'я, переклад (і завантаження перекладу з файлу), видалення
@@ -480,6 +486,14 @@ export default function App() {
     const r = findReferences(toManual(line), bible).filter((x) => x.verse != null)[0] || findReferences(expandRef(line), bible)[0];
     return r ? toVerse(bible, { ...r, confidence: 1 }) : null;
   };
+  const supBooks = useMemo(() => {
+    if (!bible) return [];
+    const m = new Map();
+    [...SUPPER.classic, ...SUPPER.recent].forEach((l) => { const v = spkLine(l); if (!v) return;
+      const o = m.get(v.book) || { book: v.book, n: 0, chapter: v.chapter }; o.n++; m.set(v.book, o); });
+    SUPPER.books.forEach((n) => { const bi = BOOKS.findIndex((x) => x.name === n); if (bi >= 0 && !m.has(bi)) m.set(bi, { book: bi, n: 0, chapter: 1 }); });
+    return [...m.values()].sort((x, y) => y.n - x.n || x.book - y.book);
+  }, [bible]);
   const saveNotes = (v) => { setNotes(v); try { localStorage.setItem('bv-notes', v); } catch (e) {} };
   // підпис посилання: текст у рядку перед ним, якщо це не інше посилання
   const noteLabel = (all, u) => { const ls = all.split('\n').map((l) => l.trim()); const i = ls.indexOf(u); const prev = i > 0 ? ls[i - 1] : ''; return prev && !/^https?:/.test(prev) ? prev : ''; };
@@ -1166,8 +1180,8 @@ export default function App() {
                     </div>
                     {schedule.filter((x) => x.date === spkDay).map((svc, k) => <div key={k} className="svc-block">
                       <h3 className="svc-title">{svc.part || 'Служіння'}{svc.note ? <span> · {svc.note}</span> : null}</h3>
-                      {/Спомин/.test(svc.note || '') ? renderSupper() : null}
                       {svc.people.map((n, i) => renderSvcPerson(findSpeaker(n), n, svc, i + 1))}
+                      {/Спомин/.test(svc.note || '') ? renderSupper() : null}
                     </div>)}
                   </> : <>
                   <div className="cal">

@@ -409,3 +409,7 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .sup-group h4{margin:6px 12px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .sup-books{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 8px}
 .spk-row{display:block}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--ctl);color:var(--ink);font:inherit;font-size:12.5px;padding:5px 12px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.sup .sup-books{padding:12px}
