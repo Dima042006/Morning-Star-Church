@@ -1274,8 +1274,10 @@ export default function App() {
                       {bible.books[pick.book].chapters.map((_, c) => (
                         <button key={c} className={pick.chapter === c + 1 ? 'on' : ''} onClick={() => setPick({ book: pick.book, chapter: c + 1 })}>{c + 1}</button>))}
                     </div>
-                    <div className="pick-col verses" key={pick.book + '-' + pick.chapter}>
-                      {(bible.books[pick.book].chapters[pick.chapter - 1] || []).map((t, v) => {
+                    <div className="pick-col verses" key={pick.book + '-' + pick.chapter + '-' + activeTr}>
+                      {(bible.books[pick.book].chapters[pick.chapter - 1] || []).map((t0, v) => {
+                        const trB = activeTr !== 'ogienko' && trs.find((x) => x.id === activeTr);
+                        const t = (t0 && trB && trB.bible.text(pick.book, pick.chapter, v + 1)) || t0;
                         const label = toVerse(bible, { book: pick.book, chapter: pick.chapter, verse: v + 1, confidence: 1 }).label;
                         const cls = (live && live.label === label ? ' live' : '') + (preview && preview.label === label ? ' on' : '');
                         const make = () => toVerse(bible, { book: pick.book, chapter: pick.chapter, verse: v + 1, confidence: 1 });
