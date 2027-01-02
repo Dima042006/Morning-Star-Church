@@ -336,3 +336,21 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .svc-block{display:flex;flex-direction:column;gap:10px}
 .svc-title{margin:4px 0 0;font-size:16px}
 .svc-title span{font-weight:400;color:var(--muted);font-size:14px}
+.spk-tabs{display:flex;align-items:center;gap:6px}
+.spk-tabs button{border:1px solid var(--line2);background:var(--ctl);color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.spk-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.spk-sync{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.spk-back{align-self:flex-start}
+.plist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow.on{background:var(--accent-soft)}
+.prow-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:4px 0}
+.prow-open b{font-size:14px}
+.prow-open:hover b{color:var(--accent)}
+.prow-meta{font-size:12px;color:var(--muted)}
+.prow.missing b{flex:1;font-size:14px}
+.spk-prof{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.spk-prof label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.spk-verses-h{margin-left:auto;font-size:13px;color:var(--muted)}
+.spk-warn{font-size:12px;color:var(--red)}

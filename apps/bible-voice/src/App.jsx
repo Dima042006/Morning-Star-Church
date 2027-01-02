@@ -205,6 +205,7 @@ export function Output() {
 const EXTRA_TRANSLATIONS = true;
 /** «Наумчик В», «Наумчик Віктор Іванович» → «наумчик в» (прізвище + перша літера імені) */
 const personKey = (n) => { const w = String(n || '').toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean); return (w[0] || '') + ' ' + ((w[1] || '')[0] || ''); };
+const keyId = (n) => 'p_' + personKey(n).trim().replace(/\s+/g, '_');
 const SVC_DAYS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const svcLabel = (x) => { const d = new Date(x.date + 'T12:00:00'); return SVC_DAYS[d.getDay()] + ' ' + x.date.slice(8, 10) + '.' + x.date.slice(5, 7) + (x.part ? ' · ' + x.part : '') + (x.note ? ' · ' + x.note : ''); };
 
@@ -263,6 +264,8 @@ export default function App() {
         localStorage.setItem('bv-speakers', JSON.stringify(list));
       }
     } catch (e) {}
+    // однакові id на всіх пристроях (за прізвищем та ім'ям) — щоб синхронізація не плодила дублікатів
+    list.forEach((x) => { if (!x.deleted && personKey(x.name).trim() && !/^p_/.test(x.id)) x.id = keyId(x.name); });
     return list;
   });
   const schedule = SCHEDULE;
@@ -273,43 +276,95 @@ export default function App() {
   const [calMonth, setCalMonth] = useState(firstSvc.slice(0, 7));   // показаний місяць 'YYYY-MM'
   const [showAll, setShowAll] = useState(false);
   const daySvcs = schedule.filter((x) => x.date === calDate);
-  const findSpeaker = (n) => speakers.find((y) => personKey(y.name) === personKey(n));
-  const renderSpeaker = (sp) => {
-                    const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
-                    const editing = spkEdit === sp.id;
-                    const upd = (patch) => saveSpeakers(speakers.map((x) => x.id === sp.id ? { ...x, ...patch } : x));
-                    return <div className={'spk-card' + (preacher === sp.id ? ' active' : '')} key={sp.id}>
-                      <div className="spk-head">
-                        <input className="spk-name" value={sp.name} onChange={(e) => upd({ name: e.target.value })} placeholder="Ім'я проповідника" />
-                        <select className="spk-tr" value={sp.tr || 'ogienko'} title="З якої Біблії читає"
-                          onChange={(e) => { upd({ tr: e.target.value }); if (preacher === sp.id) chooseTr(e.target.value, `Проповідник: ${sp.name} — переклад ${trName(e.target.value)}`); }}>
-                          {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}
-                        </select>
-                        {preacher === sp.id ? <span className="spk-on">● зараз</span>
-                          : <button className="ghost small" onClick={() => pickPreacher(sp.id)} title="Зробити поточним проповідником: на екрані буде його переклад">Обрати</button>}
-                        <span className="spk-count">{lines.length}</span>
-                        <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
-                        <button className="ghost small" title="Видалити спікера" onClick={() => { if (confirm('Видалити «' + sp.name + '»?')) { saveSpeakers(speakers.filter((x) => x.id !== sp.id)); if (preacher === sp.id) pickPreacher(''); } }}>✕</button>
-                      </div>
-                      {editing ? <textarea className="spk-text" value={sp.text} autoFocus={spkEdit === sp.id}
-                        onChange={(e) => upd({ text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
-                      {!lines.length && !editing ? <p className="spk-empty">Віршів ще немає — натисніть «Редагувати», щоб додати.</p> : null}
-                      {lines.length ? <ol className="spk-list">
-                        {lines.map((l, li) => {
-                          const v0 = spkLine(l);
-                          const v = v0 && inTr(v0, sp.tr || 'ogienko');
-                          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
-                          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
-                          return <li key={li} className={'spk-row' + cls}>
-                            <button onClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); }}
-                              onDoubleClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); publish(v0); }} title="Клік — перегляд · подвійний — у LIVE">
-                              <b>{v.label}</b><span>{v.text}</span></button></li>;
-                        })}
-                      </ol> : null}
-                    </div>;
-  };
+  const findSpeaker = (n) => speakers.find((y) => !y.deleted && personKey(y.name) === personKey(n));
   const [spkEdit, setSpkEdit] = useState(null);
-  const saveSpeakers = (l) => { setSpeakers(l); try { localStorage.setItem('bv-speakers', JSON.stringify(l)); } catch (e) {} };
+  const [spkView, setSpkView] = useState('calendar');   // 'calendar' | 'people'
+  const [spkOpen, setSpkOpen] = useState(null);         // id відкритого профілю
+  const [spkSync, setSpkSync] = useState('');
+  const liveSpeakers = speakers.filter((x) => !x.deleted);
+  const speakersRef = useRef(speakers); speakersRef.current = speakers;
+  const saveSpeakers = (l) => { setSpeakers(l); speakersRef.current = l; try { localStorage.setItem('bv-speakers', JSON.stringify(l)); } catch (e) {} };
+  const updSpeaker = (id, patch) => saveSpeakers(speakersRef.current.map((x) => x.id === id ? { ...x, ...patch, upd: Date.now() } : x));
+  // переклад профілю зберігається назвою (на кожному ноутбуці свій id імпортованого перекладу)
+  const trIdOf = (sp) => { if (!sp || !sp.trShort || sp.trShort === 'Огієнко') return sp && sp.tr && trsRef.current.some((t) => t.id === sp.tr) ? sp.tr : 'ogienko';
+    const t = trsRef.current.find((x) => x.short === sp.trShort || x.name === sp.trShort); return t ? t.id : 'ogienko'; };
+  // Синхронізація проповідників між пристроями: спільний файл у Drive (через Стандартизатор)
+  const SPK_STORE = '2000-01-01';
+  const lastSynced = useRef('');
+  const mergeSpeakers = (a, b) => {
+    const m = new Map();
+    [...a, ...b].forEach((x) => { const o = m.get(x.id); if (!o || (x.upd || 0) > (o.upd || 0)) m.set(x.id, x); });
+    let list = [...m.values()];
+    const byKey = new Map();
+    list.forEach((x) => { if (x.deleted || !personKey(x.name).trim()) return; const k = personKey(x.name), o = byKey.get(k); if (!o || (x.upd || 0) > (o.upd || 0)) byKey.set(k, x); });
+    list = list.filter((x) => x.deleted || !personKey(x.name).trim() || byKey.get(personKey(x.name)) === x);
+    return list.sort((x, y) => x.name.localeCompare(y.name, 'uk'));
+  };
+  const syncSpeakers = async () => {
+    try {
+      const remote = await server('getProgram', [SPK_STORE]);
+      const rlist = (remote && remote.preachers) || [];
+      const merged = mergeSpeakers(speakersRef.current, rlist);
+      const mj = JSON.stringify(merged);
+      if (mj !== JSON.stringify(speakersRef.current)) saveSpeakers(merged);
+      if (mj !== JSON.stringify(mergeSpeakers(rlist, []))) await server('saveProgram', [{ date: SPK_STORE, kind: 'preachers', preachers: merged }, false]);
+      lastSynced.current = mj;
+      setSpkSync('Синхронізовано ' + new Date().toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' }));
+    } catch (e) { setSpkSync('Не синхронізовано: ' + e.message); }
+  };
+  useEffect(() => { syncSpeakers(); const t = setInterval(syncSpeakers, 90000); return () => clearInterval(t); }, []);
+  useEffect(() => {   // зміни на цьому пристрої — відправити іншим за 2 с після останнього натискання
+    if (!lastSynced.current || JSON.stringify(speakers) === lastSynced.current) return;
+    setSpkSync('Зберігаю…');
+    const t = setTimeout(syncSpeakers, 2000); return () => clearTimeout(t);
+  }, [speakers]);
+  const renderProfile = (sp) => {
+    const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const editing = spkEdit === sp.id || !lines.length;
+    const trId = trIdOf(sp);
+    return <div className={'spk-card' + (preacher === sp.id ? ' active' : '')} key={sp.id}>
+      <div className="spk-head">
+        <input className="spk-name" value={sp.name} onChange={(e) => updSpeaker(sp.id, { name: e.target.value })} placeholder="Ім'я проповідника" />
+        {preacher === sp.id ? <span className="spk-on">● зараз</span>
+          : <button className="ghost small" onClick={() => pickPreacher(sp.id)} title="Зробити поточним проповідником: на екрані буде його переклад">Обрати</button>}
+        <button className="ghost small" title="Видалити проповідника" onClick={() => { if (confirm('Видалити «' + sp.name + '» на всіх пристроях?')) { updSpeaker(sp.id, { deleted: true }); if (preacher === sp.id) pickPreacher(''); setSpkOpen(null); } }}>✕</button>
+      </div>
+      <div className="spk-prof">
+        <label>Переклад
+          <select className="spk-tr" value={trId} onChange={(e) => { const id = e.target.value; updSpeaker(sp.id, { tr: id, trShort: trName(id) }); if (preacher === sp.id) chooseTr(id, `Проповідник: ${sp.name} — переклад ${trName(id)}`); }}>
+            {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}
+          </select></label>
+        {sp.trShort && sp.trShort !== 'Огієнко' && trId === 'ogienko' ? <span className="spk-warn">«{sp.trShort}» не додано на цьому комп’ютері — показую Огієнка</span> : null}
+        <span className="spk-verses-h">Вірші ({lines.length})</span>
+        <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
+      </div>
+      {editing ? <textarea className="spk-text" value={sp.text}
+        onChange={(e) => updSpeaker(sp.id, { text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
+      {lines.length ? <ol className="spk-list">
+        {lines.map((l, li) => {
+          const v0 = spkLine(l);
+          const v = v0 && inTr(v0, trId);
+          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
+          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
+          return <li key={li} className={'spk-row' + cls}>
+            <button onClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); }}
+              onDoubleClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); publish(v0); }} title="Клік — перегляд · подвійний — у LIVE">
+              <b>{v.label}</b><span>{v.text}</span></button></li>;
+        })}
+      </ol> : null}
+    </div>;
+  };
+  // короткий рядок проповідника в календарі / списку — клік відкриває профіль
+  const personRow = (sp, n, key, num) => {
+    if (!sp) return <div key={key} className="prow missing"><span className="svc-n">{num}</span><b>{n}</b><span className="prow-meta">немає профілю</span></div>;
+    const cnt = sp.text.split('\n').filter((l) => l.trim()).length;
+    return <div key={key} className={'prow' + (preacher === sp.id ? ' on' : '')}>
+      {num ? <span className="svc-n">{num}</span> : null}
+      <button className="prow-open" onClick={() => { setSpkOpen(sp.id); setSpkEdit(null); }}><b>{sp.name || 'Без імені'}</b>
+        <span className="prow-meta">{trName(trIdOf(sp)) === 'Огієнко' && sp.trShort && sp.trShort !== 'Огієнко' ? sp.trShort : trName(trIdOf(sp))} · {cnt ? cnt + ' віршів' : 'віршів немає'}</span></button>
+      {preacher === sp.id ? <span className="spk-on">● зараз</span> : <button className="ghost small" onClick={() => pickPreacher(sp.id)}>Обрати</button>}
+    </div>;
+  };
   const spkLine = (line) => {
     if (!bible || !line.trim()) return null;
     const r = findReferences(toManual(line), bible).filter((x) => x.verse != null)[0] || findReferences(expandRef(line), bible)[0];
@@ -424,18 +479,19 @@ export default function App() {
   };
   // Проповідники: у кожного свій переклад. Обрав проповідника — показуємо його переклад.
   // проповідники = картки у вкладці «Проповідники» (ім'я, переклад, заготовлені вірші)
-  const preachers = speakers;
+  const preachers = speakers.filter((x) => !x.deleted);
   const [preacher, setPreacherId] = useState(() => localStorage.getItem('bv-preacher') || '');
   const savePreachers = saveSpeakers;
   const pickPreacher = (id) => {
     setPreacherId(id); localStorage.setItem('bv-preacher', id); trIgnore.current = null;
     const p = preachers.find((x) => x.id === id);
-    chooseTr(p ? p.tr || 'ogienko' : 'ogienko', p ? `Проповідник: ${p.name || 'без імені'} — переклад ${trName(p.tr || 'ogienko')}` : 'Переклад церкви: Огієнко');
+    const tid = p ? trIdOf(p) : 'ogienko';
+    chooseTr(tid, p ? `Проповідник: ${p.name || 'без імені'} — переклад ${trName(tid)}` : 'Переклад церкви: Огієнко');
   };
   /** обрати переклад; якщо обрано проповідника — запам'ятати цей переклад за ним */
   const setTrFor = (id) => {
     chooseTr(id, `На екрані тепер переклад: ${trName(id)}`);
-    if (preacher) savePreachers(preachers.map((p) => (p.id === preacher ? { ...p, tr: id } : p)));
+    if (preacher) updSpeaker(preacher, { tr: id, trShort: trName(id) });
   };
   // з якого перекладу читає проповідник: порівнюємо сказане з віршем на екрані (і наступним) у всіх перекладах
   const trCheck = (interim) => {
@@ -926,7 +982,7 @@ export default function App() {
           <div className="top-actions">
             {preachers.length ? <select className="preacher-pick" value={preacher} onChange={(e) => pickPreacher(e.target.value)} title="Хто проповідує — від цього залежить переклад на екрані">
               <option value="">Проповідник: —  (Огієнко)</option>
-              {preachers.map((p) => <option key={p.id} value={p.id}>{p.name || 'Без імені'} · {trName(p.tr || 'ogienko')}</option>)}
+              {preachers.map((p) => <option key={p.id} value={p.id}>{p.name || 'Без імені'} · {trName(trIdOf(p))}</option>)}
             </select> : null}
             <span className="prog-btns">
               <button className={'outline small' + (progOpen ? ' on' : '')} onClick={() => setProgOpen(!progOpen)} title="Вірші, підготовлені заздалегідь">☰ Програма{program.length ? ' · ' + program.length : ''}</button>
@@ -984,6 +1040,15 @@ export default function App() {
                   <button className={mode === 'notes' ? 'on' : ''} onClick={() => switchMode('notes')}>✎ Нотатки</button>
                 </div>}
                 {mode === 'speakers' ? <div className="spk">
+                  <div className="spk-tabs">
+                    <button className={spkView === 'calendar' && !spkOpen ? 'on' : ''} onClick={() => { setSpkView('calendar'); setSpkOpen(null); }}>📅 Календар</button>
+                    <button className={spkView === 'people' && !spkOpen ? 'on' : ''} onClick={() => { setSpkView('people'); setSpkOpen(null); }}>👤 Проповідники ({liveSpeakers.length})</button>
+                    <span className="spk-sync">{spkSync}</span>
+                  </div>
+                  {spkOpen && speakers.find((x) => x.id === spkOpen && !x.deleted) ? <>
+                    <button className="ghost small spk-back" onClick={() => { setSpkOpen(null); setSpkEdit(null); }}>‹ Назад</button>
+                    {renderProfile(speakers.find((x) => x.id === spkOpen && !x.deleted))}
+                  </> : spkView === 'calendar' ? <>
                   <div className="cal">
                     <div className="cal-head">
                       <button className="ghost small" onClick={() => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); setCalMonth(isoOf(d).slice(0, 7)); }}>‹</button>
@@ -1006,14 +1071,15 @@ export default function App() {
                       })()}
                     </div>
                   </div>
-                  {daySvcs.length ? daySvcs.map((svc, k) => <div key={k} className="svc-block">
-                    <h3 className="svc-title">{svc.part || 'Служіння'}{svc.note ? <span> · {svc.note}</span> : null}</h3>
-                    {svc.people.map((n) => { const sp = findSpeaker(n); return sp ? renderSpeaker(sp) : <div key={n} className="spk-card"><div className="spk-head"><b className="spk-name">{n}</b></div></div>; })}
-                  </div>) : <p className="spk-empty">На {calDate.slice(8, 10)}.{calDate.slice(5, 7)} у графіку немає служіння. Дні зі служіннями позначені в календарі.</p>}
-                  <button className="ghost small spk-all" onClick={() => setShowAll(!showAll)}>{showAll ? 'Сховати список усіх' : 'Усі проповідники (' + speakers.length + ')'}</button>
-                  {showAll ? speakers.map((sp) => renderSpeaker(sp)) : null}
-                  <button className="outline spk-add" onClick={() => { const id = Math.random().toString(36).slice(2); saveSpeakers([...speakers, { id, name: '', tr: 'ogienko', text: '' }]); setSpkEdit(id); }}>+ Додати проповідника</button>
-                  <p className="spk-tip">Оберіть проповідника (тут або вгорі) — на екрані буде його переклад і в голосовому, і в ручному пошуку. Клік на вірш — у перегляд, подвійний — одразу в LIVE. Інші переклади додаються в налаштуваннях (адмін-режим).</p>
+                    {daySvcs.length ? daySvcs.map((svc, k) => <div key={k} className="svc-block">
+                      <h3 className="svc-title">{svc.part || 'Служіння'}{svc.note ? <span> · {svc.note}</span> : null}</h3>
+                      <div className="plist">{svc.people.map((n, i) => personRow(findSpeaker(n), n, n, i + 1))}</div>
+                    </div>) : <p className="spk-empty">На {calDate.slice(8, 10)}.{calDate.slice(5, 7)} у графіку немає служіння. Дні зі служіннями позначені в календарі.</p>}
+                  </> : <>
+                    <div className="plist">{liveSpeakers.map((sp) => personRow(sp, sp.name, sp.id))}</div>
+                    <button className="outline spk-add" onClick={() => { const id = 'p_' + Math.random().toString(36).slice(2); saveSpeakers([...speakersRef.current, { id, name: '', tr: 'ogienko', trShort: 'Огієнко', text: '', upd: Date.now() }]); setSpkOpen(id); setSpkEdit(id); }}>+ Додати проповідника</button>
+                  </>}
+                  <p className="spk-tip">Проповідники спільні для всіх пристроїв: додали чи змінили на одному — на інших оновиться за хвилину-дві. Обраний проповідник (тут або вгорі) — на екрані його переклад і в голосовому, і в ручному пошуку.</p>
                 </div> : null}
                 {mode === 'notes' ? <div className="notes">
                   <div className="prog-shared">
