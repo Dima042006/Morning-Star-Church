@@ -413,3 +413,5 @@ html[data-theme] .follow-chip{background:rgba(10,132,255,.12);color:#0a84ff}
 .seg button{border:0;background:var(--ctl);color:var(--ink);font:inherit;font-size:12.5px;padding:5px 12px;cursor:pointer}
 .seg button.on{background:var(--accent);color:#fff}
 .sup .sup-books{padding:12px}
+/* Попередній перегляд + LIVE завжди на екрані при прокрутці */
+@media(min-width:961px){.workspace .preview-panel{position:sticky;top:64px;max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin}}
