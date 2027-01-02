@@ -66,7 +66,7 @@ function finish(books, names) {
     bk.name = names[i];
     bk.chapters = Array.from(bk.chapters, (ch) => Array.from(ch || [], (x) => { if (x) verses++; return x || ''; }));
   });
-  if (verses < 500) throw new Error('У файлі не знайшлося віршів Біблії. Підходять модулі MyBible (.SQLite3), Zefania XML або OSIS XML.');
+  if (verses < 20) throw new Error('У файлі не знайшлося віршів Біблії. Підходять модулі MyBible (.SQLite3), Zefania XML або OSIS XML.');
   return { books, verses };
 }
 
