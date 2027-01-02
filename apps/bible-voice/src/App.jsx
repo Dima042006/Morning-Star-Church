@@ -9,7 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
-import { expandRef, toManual, SPEAKERS_SEED } from './lib/speakers.js';
+import { expandRef, toManual, SPEAKERS_SEED, SCHEDULE } from './lib/speakers.js';
 import { server } from './lib/ai.js';
 import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
@@ -207,8 +207,7 @@ const EXTRA_TRANSLATIONS = true;
 const personKey = (n) => { const w = String(n || '').toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean); return (w[0] || '') + ' ' + ((w[1] || '')[0] || ''); };
 const SVC_DAYS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const svcLabel = (x) => { const d = new Date(x.date + 'T12:00:00'); return SVC_DAYS[d.getDay()] + ' ' + x.date.slice(8, 10) + '.' + x.date.slice(5, 7) + (x.part ? ' · ' + x.part : '') + (x.note ? ' · ' + x.note : ''); };
-const telHref = (p) => 'tel:' + String(p).replace(/[^\d+]/g, '').replace(/^0/, '+380');
-const viberHref = (p) => 'viber://chat?number=' + encodeURIComponent(String(p).replace(/[^\d+]/g, '').replace(/^0/, '+380'));
+
 
 /* ======================= ПАНЕЛЬ ОПЕРАТОРА ======================= */
 /** Адмін-режим: ?admin — увімкнути (запам'ятовується), ?admin=0 — вимкнути. Без нього — лише ручний пошук. */
@@ -259,37 +258,56 @@ export default function App() {
     try {
       const seen = (localStorage.getItem('bv-speakers-seed') || '').split(',');
       if (seen.indexOf(SPEAKERS_SEED.id) < 0) {
-        SPEAKERS_SEED.list.forEach((x) => { if (!list.some((y) => y.name === x.name)) list.push({ id: Math.random().toString(36).slice(2), ...x }); });
+        SPEAKERS_SEED.list.forEach((x) => { const ex = list.find((y) => personKey(y.name) === personKey(x.name)); if (!ex) list.push({ id: Math.random().toString(36).slice(2), tr: 'ogienko', ...x }); else if (x.name.length > ex.name.length) ex.name = x.name; });
         localStorage.setItem('bv-speakers-seed', seen.concat(SPEAKERS_SEED.id).filter(Boolean).join(','));
         localStorage.setItem('bv-speakers', JSON.stringify(list));
       }
     } catch (e) {}
-    // імпорт розкладу й контактів із посилання #roster=… (разово)
-    try {
-      const raw = localStorage.getItem('bv-roster-import');
-      if (raw) {
-        const r = JSON.parse(raw);
-        (r.people || []).forEach((p) => {
-          const k = personKey(p.name);
-          const ex = list.find((y) => personKey(y.name) === k);
-          if (ex) { if (p.phone) ex.phone = p.phone; if (p.name.length > ex.name.length) ex.name = p.name; }
-          else list.push({ id: Math.random().toString(36).slice(2), name: p.name, phone: p.phone || '', tr: 'ogienko', text: '' });
-        });
-        list.sort((x, y) => x.name.localeCompare(y.name, 'uk'));
-        if (r.schedule) localStorage.setItem('bv-schedule', JSON.stringify(r.schedule));
-        localStorage.setItem('bv-speakers', JSON.stringify(list));
-        localStorage.removeItem('bv-roster-import');
-      }
-    } catch (e) {}
     return list;
   });
-  const [schedule] = useState(() => { try { return JSON.parse(localStorage.getItem('bv-schedule') || '[]'); } catch (e) { return []; } });
-  const todayIso = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const upcoming = schedule.filter((x) => x.date >= todayIso && !(x.date === todayIso && x.part === 'Ранок' && new Date().getHours() >= 14));
-  const [svcIdx, setSvcIdx] = useState(0);
-  const [onlySvc, setOnlySvc] = useState(true);
-  const svc = upcoming[Math.min(svcIdx, upcoming.length - 1)] || null;
-  const svcPeople = svc ? svc.people.map((n) => speakers.find((y) => personKey(y.name) === personKey(n)) || { id: '', name: n }) : [];
+  const schedule = SCHEDULE;
+  const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const todayIso = isoOf(new Date());
+  const firstSvc = (schedule.find((x) => x.date >= todayIso) || {}).date || todayIso;
+  const [calDate, setCalDate] = useState(firstSvc);                 // обраний день у календарі
+  const [calMonth, setCalMonth] = useState(firstSvc.slice(0, 7));   // показаний місяць 'YYYY-MM'
+  const [showAll, setShowAll] = useState(false);
+  const daySvcs = schedule.filter((x) => x.date === calDate);
+  const findSpeaker = (n) => speakers.find((y) => personKey(y.name) === personKey(n));
+  const renderSpeaker = (sp) => {
+                    const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
+                    const editing = spkEdit === sp.id;
+                    const upd = (patch) => saveSpeakers(speakers.map((x) => x.id === sp.id ? { ...x, ...patch } : x));
+                    return <div className={'spk-card' + (preacher === sp.id ? ' active' : '')} key={sp.id}>
+                      <div className="spk-head">
+                        <input className="spk-name" value={sp.name} onChange={(e) => upd({ name: e.target.value })} placeholder="Ім'я проповідника" />
+                        <select className="spk-tr" value={sp.tr || 'ogienko'} title="З якої Біблії читає"
+                          onChange={(e) => { upd({ tr: e.target.value }); if (preacher === sp.id) chooseTr(e.target.value, `Проповідник: ${sp.name} — переклад ${trName(e.target.value)}`); }}>
+                          {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}
+                        </select>
+                        {preacher === sp.id ? <span className="spk-on">● зараз</span>
+                          : <button className="ghost small" onClick={() => pickPreacher(sp.id)} title="Зробити поточним проповідником: на екрані буде його переклад">Обрати</button>}
+                        <span className="spk-count">{lines.length}</span>
+                        <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
+                        <button className="ghost small" title="Видалити спікера" onClick={() => { if (confirm('Видалити «' + sp.name + '»?')) { saveSpeakers(speakers.filter((x) => x.id !== sp.id)); if (preacher === sp.id) pickPreacher(''); } }}>✕</button>
+                      </div>
+                      {editing ? <textarea className="spk-text" value={sp.text} autoFocus={spkEdit === sp.id}
+                        onChange={(e) => upd({ text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
+                      {!lines.length && !editing ? <p className="spk-empty">Віршів ще немає — натисніть «Редагувати», щоб додати.</p> : null}
+                      {lines.length ? <ol className="spk-list">
+                        {lines.map((l, li) => {
+                          const v0 = spkLine(l);
+                          const v = v0 && inTr(v0, sp.tr || 'ogienko');
+                          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
+                          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
+                          return <li key={li} className={'spk-row' + cls}>
+                            <button onClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); }}
+                              onDoubleClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); publish(v0); }} title="Клік — перегляд · подвійний — у LIVE">
+                              <b>{v.label}</b><span>{v.text}</span></button></li>;
+                        })}
+                      </ol> : null}
+                    </div>;
+  };
   const [spkEdit, setSpkEdit] = useState(null);
   const saveSpeakers = (l) => { setSpeakers(l); try { localStorage.setItem('bv-speakers', JSON.stringify(l)); } catch (e) {} };
   const spkLine = (line) => {
@@ -966,60 +984,35 @@ export default function App() {
                   <button className={mode === 'notes' ? 'on' : ''} onClick={() => switchMode('notes')}>✎ Нотатки</button>
                 </div>}
                 {mode === 'speakers' ? <div className="spk">
-                  {upcoming.length ? <div className="svc-card">
-                    <div className="svc-head">
-                      <b>Розклад</b>
-                      <select value={Math.min(svcIdx, upcoming.length - 1)} onChange={(e) => setSvcIdx(+e.target.value)}>
-                        {upcoming.map((x, i) => <option key={i} value={i}>{svcLabel(x)}</option>)}
-                      </select>
-                      <label className="svc-only"><input type="checkbox" checked={onlySvc} onChange={(e) => setOnlySvc(e.target.checked)} /> лише ці</label>
+                  <div className="cal">
+                    <div className="cal-head">
+                      <button className="ghost small" onClick={() => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); setCalMonth(isoOf(d).slice(0, 7)); }}>‹</button>
+                      <b>{['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'][+calMonth.slice(5) - 1]} {calMonth.slice(0, 4)}</b>
+                      <button className="ghost small" onClick={() => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m, 1); setCalMonth(isoOf(d).slice(0, 7)); }}>›</button>
                     </div>
-                    <div className="svc-people">
-                      {svcPeople.map((p, i) => <div key={i} className={'svc-person' + (p.id && preacher === p.id ? ' on' : '')}>
-                        <span className="svc-n">{i + 1}</span>
-                        <b>{p.name}</b>
-                        {p.phone ? <><a href={viberHref(p.phone)} title={'Viber ' + p.phone}>Viber</a><a href={telHref(p.phone)} title="Подзвонити">{p.phone}</a></> : <span className="svc-nophone">немає номера</span>}
-                        {p.id ? (preacher === p.id ? <span className="spk-on">● зараз</span> : <button className="ghost small" onClick={() => pickPreacher(p.id)}>Обрати</button>) : null}
-                      </div>)}
+                    <div className="cal-grid">
+                      {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map((w) => <span key={w} className="cal-w">{w}</span>)}
+                      {(() => {
+                        const [y, m] = calMonth.split('-').map(Number);
+                        const first = new Date(y, m - 1, 1), pad = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+                        const cells = [];
+                        for (let i = 0; i < pad; i++) cells.push(<span key={'p' + i} />);
+                        for (let d = 1; d <= days; d++) {
+                          const iso = isoOf(new Date(y, m - 1, d)), has = schedule.some((x) => x.date === iso);
+                          cells.push(<button key={iso} className={'cal-d' + (has ? ' has' : '') + (iso === calDate ? ' on' : '') + (iso === todayIso ? ' today' : '')}
+                            onClick={() => setCalDate(iso)}>{d}</button>);
+                        }
+                        return cells;
+                      })()}
                     </div>
-                  </div> : null}
-                  {(onlySvc && svc ? svcPeople.map((p) => speakers.find((y) => y.id === p.id)).filter(Boolean) : speakers).map((sp, si) => {
-                    const lines = sp.text.split('\n').map((l) => l.trim()).filter(Boolean);
-                    const editing = spkEdit === sp.id;
-                    const upd = (patch) => saveSpeakers(speakers.map((x) => x.id === sp.id ? { ...x, ...patch } : x));
-                    return <div className={'spk-card' + (preacher === sp.id ? ' active' : '')} key={sp.id}>
-                      <div className="spk-head">
-                        <input className="spk-name" value={sp.name} onChange={(e) => upd({ name: e.target.value })} placeholder="Ім'я проповідника" />
-                        <select className="spk-tr" value={sp.tr || 'ogienko'} title="З якої Біблії читає"
-                          onChange={(e) => { upd({ tr: e.target.value }); if (preacher === sp.id) chooseTr(e.target.value, `Проповідник: ${sp.name} — переклад ${trName(e.target.value)}`); }}>
-                          {[{ id: 'ogienko', short: 'Огієнко' }, ...trs].map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}
-                        </select>
-                        {preacher === sp.id ? <span className="spk-on">● зараз</span>
-                          : <button className="ghost small" onClick={() => pickPreacher(sp.id)} title="Зробити поточним проповідником: на екрані буде його переклад">Обрати</button>}
-                        {sp.phone ? <a className="spk-phone" href={viberHref(sp.phone)} title={'Написати у Viber: ' + sp.phone}>Viber</a> : null}
-                        <span className="spk-count">{lines.length}</span>
-                        <button className="ghost small" onClick={() => setSpkEdit(spkEdit === sp.id ? null : sp.id)}>{spkEdit === sp.id ? 'Готово' : 'Редагувати'}</button>
-                        <button className="ghost small" title="Видалити спікера" onClick={() => { if (confirm('Видалити «' + sp.name + '»?')) { saveSpeakers(speakers.filter((x) => x.id !== sp.id)); if (preacher === sp.id) pickPreacher(''); } }}>✕</button>
-                      </div>
-                      {editing ? <textarea className="spk-text" value={sp.text} autoFocus={spkEdit === sp.id}
-                        onChange={(e) => upd({ text: e.target.value })} placeholder={'Кожне місце з нового рядка, напр.:\nБут 12:1\nЛуки 21:34-37\nПовт.Зак 8:14'} /> : null}
-                      {!lines.length && !editing ? <p className="spk-empty">Віршів ще немає — натисніть «Редагувати», щоб додати.</p> : null}
-                      {lines.length ? <ol className="spk-list">
-                        {lines.map((l, li) => {
-                          const v0 = spkLine(l);
-                          const v = v0 && inTr(v0, sp.tr || 'ogienko');
-                          if (!v) return <li key={li} className="spk-row bad"><span>Не зрозумів: «{l}»</span></li>;
-                          const cls = (live && live.label === v.label ? ' live' : '') + (preview && preview.label === v.label ? ' on' : '');
-                          return <li key={li} className={'spk-row' + cls}>
-                            <button onClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); }}
-                              onDoubleClick={() => { if (preacher !== sp.id) pickPreacher(sp.id); setPreview(v0); publish(v0); }} title="Клік — перегляд · подвійний — у LIVE">
-                              <b>{v.label}</b><span>{v.text}</span></button></li>;
-                        })}
-                      </ol> : null}
-                    </div>;
-                  })}
+                  </div>
+                  {daySvcs.length ? daySvcs.map((svc, k) => <div key={k} className="svc-block">
+                    <h3 className="svc-title">{svc.part || 'Служіння'}{svc.note ? <span> · {svc.note}</span> : null}</h3>
+                    {svc.people.map((n) => { const sp = findSpeaker(n); return sp ? renderSpeaker(sp) : <div key={n} className="spk-card"><div className="spk-head"><b className="spk-name">{n}</b></div></div>; })}
+                  </div>) : <p className="spk-empty">На {calDate.slice(8, 10)}.{calDate.slice(5, 7)} у графіку немає служіння. Дні зі служіннями позначені в календарі.</p>}
+                  <button className="ghost small spk-all" onClick={() => setShowAll(!showAll)}>{showAll ? 'Сховати список усіх' : 'Усі проповідники (' + speakers.length + ')'}</button>
+                  {showAll ? speakers.map((sp) => renderSpeaker(sp)) : null}
                   <button className="outline spk-add" onClick={() => { const id = Math.random().toString(36).slice(2); saveSpeakers([...speakers, { id, name: '', tr: 'ogienko', text: '' }]); setSpkEdit(id); }}>+ Додати проповідника</button>
-                  {onlySvc && svc ? <button className="ghost small spk-all" onClick={() => setOnlySvc(false)}>Показати всіх проповідників ({speakers.length})</button> : null}
                   <p className="spk-tip">Оберіть проповідника (тут або вгорі) — на екрані буде його переклад і в голосовому, і в ручному пошуку. Клік на вірш — у перегляд, подвійний — одразу в LIVE. Інші переклади додаються в налаштуваннях (адмін-режим).</p>
                 </div> : null}
                 {mode === 'notes' ? <div className="notes">
