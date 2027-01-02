@@ -924,11 +924,7 @@ export default function App() {
     pushHist(v);
     setStatus(`У LIVE: ${v.label}`);
   };
-  // у режимі спікера слухання вмикається саме, щойно завантажилась Біблія
-  const autoStarted = useRef(false);
-  useEffect(() => {
-    if (admin && (speakerMode || followMode) && bibleReady && !autoStarted.current && !listeningRef.current) { autoStarted.current = true; start(); }
-  });
+  // слухання НЕ вмикається само при завантаженні сторінки — лише кнопкою «Слухати» (або педаллю спікера)
   // Проповідник читає текст Біблії — знаходимо вірш за самими словами, як би (і чи) не назвали місце.
   const readingCheck = (interim) => {
     const find = readingRef.current, now = Date.now();
