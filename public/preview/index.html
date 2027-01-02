@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v10</b></span></header>
+<header><h1>Прев'ю трансляції</h1><span>Єдиний стандарт для YouTube · 1280×720 · <b id="ver">стандарт 13.12 · v11</b></span></header>
 <main>
   <section class="card stage">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -107,7 +107,8 @@ button:disabled{opacity:.45;cursor:default}
       <option value="sunAm">Неділя, ранкове (10.00)</option><option value="sunPm">Неділя, вечірнє (18.00)</option>
       <option value="wed">Середа, молитовне (18.30)</option><option value="xmas">Різдвяне (Різдво і різдвяний тиждень)</option>
       <option value="holiday">Святкове</option><option value="praise">Служіння хвали</option>
-      <option value="xmasPraise">Різдвяне служіння хвали</option></select></div>
+      <option value="xmasPraise">Різдвяне служіння хвали</option>
+      <option value="supper">Спомин смерті Господньої</option></select></div>
     <div><label>Дата</label><input type="date" id="ytDate"></div>
     <div><label>Тема або проповідник (необов'язково)</label><input type="text" id="ytTopic" placeholder="напр. «Світло в темряві» · пастор Сергій"></div>
   </div>
@@ -133,15 +134,17 @@ button:disabled{opacity:.45;cursor:default}
 
   var PRESETS = [['Неділя', 'НЕДІЛЬНЕ', 'БОГОСЛУЖІННЯ'], ['Середа', 'МОЛИТОВНЕ', 'ЗІБРАННЯ'], ['Святкове', 'СВЯТКОВЕ', 'БОГОСЛУЖІННЯ'],
                  ['Різдво', 'РІЗДВО', 'ХРИСТОВЕ'], ['Різдвяне', 'РІЗДВЯНЕ', 'БОГОСЛУЖІННЯ'], ['Пасха', 'ХРИСТОС', 'ВОСКРЕС'], ['Молодь', 'МОЛОДІЖНЕ', 'ЗІБРАННЯ'],
-                 ['Хвала', 'СЛУЖІННЯ', 'ХВАЛИ'], ['Різдвяна хвала', 'РІЗДВЯНЕ', 'СЛУЖІННЯ ХВАЛИ']];
+                 ['Хвала', 'СЛУЖІННЯ', 'ХВАЛИ'], ['Різдвяна хвала', 'РІЗДВЯНЕ', 'СЛУЖІННЯ ХВАЛИ'], ['Спомин смерті', 'СПОМИН СМЕРТІ', 'ГОСПОДНЬОЇ']];
   PRESETS.forEach(function (p) {
     var b = document.createElement('button'); b.textContent = p[0];
     b.onclick = function () {
       $('t1').value = p[1]; $('t2').value = p[2]; draw();
       // той самий тип — і для назви та опису відео
-      var map = { 'Неділя': 'sunAm', 'Середа': 'wed', 'Святкове': 'holiday', 'Різдво': 'xmas', 'Різдвяне': 'xmas', 'Пасха': 'holiday', 'Молодь': 'holiday', 'Хвала': 'praise', 'Різдвяна хвала': 'xmasPraise' };
+      var map = { 'Неділя': 'sunAm', 'Середа': 'wed', 'Святкове': 'holiday', 'Різдво': 'xmas', 'Різдвяне': 'xmas', 'Пасха': 'holiday', 'Молодь': 'holiday', 'Хвала': 'praise', 'Різдвяна хвала': 'xmasPraise', 'Спомин смерті': 'supper' };
       var sel = document.getElementById('ytType');
       if (sel && map[p[0]] && !(p[0] === 'Неділя' && sel.value === 'sunPm')) { sel.value = map[p[0]]; sel.dispatchEvent(new Event('change')); }
+      // для Спомину смерті — одразу тематичний промпт для фону
+      if (p[0] === 'Спомин смерті' && window.pickTheme) window.pickTheme('Хліб і чаша');
     };
     $('presets').appendChild(b);
   });
@@ -271,9 +274,13 @@ button:disabled{opacity:.45;cursor:default}
     ['Зимовий ліс', 'snowy fir branches at night, soft falling snow, deep green and dark blue tones, everything softly out of focus, a faint warm light far away'],
     ['Промені', 'soft beams of warm light falling through darkness and dust, like light through a window in an old wooden room, hazy and out of focus'],
     ['Квіти', 'close-up of flowers in soft natural light, shallow depth of field, petals partly blurred at the edges of the frame, dark moody background'],
-    ['Світанок', 'dawn sky over quiet hills, soft first light near the horizon, deep blue fading to warm gold, hazy and calm']
+    ['Світанок', 'dawn sky over quiet hills, soft first light near the horizon, deep blue fading to warm gold, hazy and calm'],
+    ['Хліб і чаша', 'a simple round loaf of bread and a plain clay cup of dark red wine on an old rough wooden table, soft warm side light from a window, deep dark background, the bread and cup small and placed low at the edge of the frame, mostly out of focus, quiet and solemn'],
+    ['Хрест на світанку', 'a simple rough wooden cross on a distant hill seen in silhouette, soft first light of dawn behind it, hazy air, muted blue and warm gold tones, the cross small and off-center, calm and solemn'],
+    ['Колоски й виноград', 'ripe wheat ears and a cluster of dark grapes close-up in soft evening light, shallow depth of field, muted golden and deep purple tones on a dark background']
   ];
   var theme = THEMES[0][1];
+  window.pickTheme = function (name) { [].forEach.call($('themes').children, function (x) { if (x.textContent === name) x.click(); }); };
   THEMES.forEach(function (t, i) {
     var b = document.createElement('button'); b.textContent = t[0]; if (!i) b.className = 'on';
     b.onclick = function () { [].forEach.call($('themes').children, function (x) { x.className = ''; }); b.className = 'on'; theme = t[1]; $('scene').value = ''; mkPrompt(); };
@@ -314,6 +321,9 @@ button:disabled{opacity:.45;cursor:default}
     praise: { name: 'Служіння хвали', what: 'служіння хвали', title: 'СЛУЖІННЯ|ХВАЛИ',
       body: 'Запрошуємо вас разом із нами прославити Бога в піснях, молитві та подяці. Нехай цей час хвали наповнить ваше серце радістю, миром і близькістю до Господа!',
       tags: ['#СлужінняХвали', '#Прославлення', '#Хвала'], next: 'у неділю о 10.00' },
+    supper: { name: 'Спомин смерті Господньої', what: 'служіння Спомину смерті Господньої', title: 'СПОМИН СМЕРТІ|ГОСПОДНЬОЇ',
+      body: 'Запрошуємо вас до особливого служіння, Спомину смерті Господа Ісуса Христа. Разом згадаємо Його жертву на хресті, Його любов і спасіння, яке Він подарував кожному, хто вірує. «Це чиніть на спомин про Мене!» (Луки 22:19)',
+      tags: ['#СпоминСмерті', '#ВечеряГосподня', '#Хлібопереломлення'], next: 'сьогодні о 18.00' },
     xmasPraise: { name: 'Різдвяне служіння хвали', what: 'різдвяного служіння хвали', title: 'РІЗДВЯНЕ|СЛУЖІННЯ ХВАЛИ',
       body: 'Запрошуємо вас разом із нами прославити народженого Спасителя в різдвяних піснях, колядах, молитві та подяці. Нехай радість Різдва Христового наповнить ваші серця миром, надією та любов\'ю!',
       tags: ['#Різдво', '#СлужінняХвали', '#Колядки'], next: 'у неділю о 10.00' }
