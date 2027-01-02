@@ -9,7 +9,7 @@ import { makeSearch } from './lib/search.js';
 import { BOOKS } from './lib/books.js';
 import { stems, matchNext, pickTranslation } from './lib/follow.js';
 import { makeReadingIndex } from './lib/reading.js';
-import { expandRef, toManual, SPEAKERS_SEED, SCHEDULE } from './lib/speakers.js';
+import { expandRef, toManual, SPEAKERS_SEED, SCHEDULE, SEED_VERSES } from './lib/speakers.js';
 import { server } from './lib/ai.js';
 import { CloudRecognition, getEngine, setEngine, getCloudKey, setCloudKey } from './lib/cloud-stt.js';
 import { listTranslations, saveTranslation, deleteTranslation, importFile } from './lib/translations.js';
@@ -261,6 +261,17 @@ export default function App() {
       if (seen.indexOf(SPEAKERS_SEED.id) < 0) {
         SPEAKERS_SEED.list.forEach((x) => { const ex = list.find((y) => personKey(y.name) === personKey(x.name)); if (!ex) list.push({ id: Math.random().toString(36).slice(2), tr: 'ogienko', ...x }); else if (x.name.length > ex.name.length) ex.name = x.name; });
         localStorage.setItem('bv-speakers-seed', seen.concat(SPEAKERS_SEED.id).filter(Boolean).join(','));
+        localStorage.setItem('bv-speakers', JSON.stringify(list));
+      }
+    } catch (e) {}
+    try {
+      const seenV = (localStorage.getItem('bv-verses-seed') || '').split(',');
+      if (seenV.indexOf(SEED_VERSES.id) < 0) {
+        SEED_VERSES.list.forEach((v) => {
+          const sp = list.find((y) => !y.deleted && personKey(y.name) === personKey(v.person));
+          if (sp && !(sp.byDate && sp.byDate[v.key])) { sp.byDate = { ...(sp.byDate || {}), [v.key]: v.text }; if (v.trShort) sp.trShort = v.trShort; sp.upd = Date.now(); }
+        });
+        localStorage.setItem('bv-verses-seed', seenV.concat(SEED_VERSES.id).filter(Boolean).join(','));
         localStorage.setItem('bv-speakers', JSON.stringify(list));
       }
     } catch (e) {}
