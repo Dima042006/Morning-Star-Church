@@ -269,7 +269,8 @@ export default function App() {
       if (seenV.indexOf(SEED_VERSES.id) < 0) {
         SEED_VERSES.list.forEach((v) => {
           const sp = list.find((y) => !y.deleted && personKey(y.name) === personKey(v.person));
-          if (sp && (v.force || !(sp.byDate && sp.byDate[v.key]))) { sp.byDate = { ...(sp.byDate || {}), [v.key]: v.text }; if (v.trShort) sp.trShort = v.trShort; sp.upd = Date.now(); }
+          if (sp && !v.key && v.trShort) { sp.trShort = v.trShort; sp.upd = Date.now(); }
+          else if (sp && (v.force || !(sp.byDate && sp.byDate[v.key]))) { sp.byDate = { ...(sp.byDate || {}), [v.key]: v.text }; if (v.trShort) sp.trShort = v.trShort; sp.upd = Date.now(); }
         });
         localStorage.setItem('bv-verses-seed', seenV.concat(SEED_VERSES.id).filter(Boolean).join(','));
         localStorage.setItem('bv-speakers', JSON.stringify(list));
@@ -640,6 +641,29 @@ export default function App() {
       return t;
     } catch (e) { setTrBusy('Не вийшло: ' + e.message); }
   };
+  // Переклади з Google Drive («Стандартизатор презентацій / Переклади») — кожен ноутбук підтягує їх сам, один раз
+  const driveTrDone = useRef(false);
+  useEffect(() => {
+    if (!bible || !EXTRA_TRANSLATIONS || driveTrDone.current) return;
+    driveTrDone.current = true;
+    (async () => {
+      let files;
+      try { files = await server('listTranslationFiles', []); } catch (e) { return; }   // старий Code.gs — мовчки пропускаємо
+      let done = {}; try { done = JSON.parse(localStorage.getItem('bv-tr-drive') || '{}'); } catch (e) {}
+      for (const f of files || []) {
+        const stamp = f.id + ':' + f.updated;
+        if (done[f.id] === stamp) continue;
+        try {
+          setTrBusy('Завантажую переклад з Drive: ' + f.name + '…');
+          const r = await server('getFileBase64', [f.id], 180000);
+          const bin = atob(r.data), u8 = new Uint8Array(bin.length);
+          for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+          const t = await addTranslation(new File([u8], f.name));
+          if (t) { done[f.id] = stamp; localStorage.setItem('bv-tr-drive', JSON.stringify(done)); }
+        } catch (e) { setTrBusy('Не вдалося завантажити ' + f.name + ': ' + e.message); }
+      }
+    })();
+  }, [bible]);
   const removeTranslation = async (id) => {
     await deleteTranslation(id);
     setTrs(await listTranslations());
